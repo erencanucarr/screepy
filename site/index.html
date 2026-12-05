@@ -139,6 +139,7 @@
           <button data-tab="arch">Arch</button>
           <button data-tab="nix">Nix</button>
           <button data-tab="tar">Other</button>
+          <button data-tab="bsd">FreeBSD</button>
           <button data-tab="src">Source</button>
         </div>
         <span class="meta"><span class="badge ok"><svg><use href="#i-check"/></svg>install-tested each release</span></span>
@@ -169,6 +170,15 @@ programs.screepy.enable = true;</pre></div>
 install -Dm755 screepy-v*-x86_64-linux/screepy ~/.local/bin/screepy</pre></div>
         <div class="body"><p class="note">Needs glibc 2.41+, GTK 4.14+ and gtk4-layer-shell, plus the <a href="#tools">runtime tools</a> you want.</p></div>
       </div>
+      <div data-panel="bsd" hidden>
+        <div class="code"><pre>doas pkg install rust gtk4 gtk4-layer-shell wayland libxkbcommon pkgconf
+git clone https://github.com/erencanucarr/screepy
+cd screepy
+cargo build --release
+mkdir -p ~/.local/bin
+install -m 755 target/release/screepy ~/.local/bin/screepy</pre></div>
+        <div class="body"><p class="note">Build from source until a FreeBSD package exists, then add the <a href="#tools">runtime tools</a>. Thanks to <a href="https://github.com/erencanucarr/screepy/pull/5">chester-berkeley</a> for testing it.</p></div>
+      </div>
       <div data-panel="src" hidden>
         <div class="code"><pre>git clone https://github.com/erencanucarr/screepy
 cd screepy
@@ -198,6 +208,7 @@ install -Dm755 target/release/screepy ~/.local/bin/screepy</pre></div>
             <button data-tab="t-deb">Debian / Ubuntu</button>
             <button data-tab="t-rpm">Fedora</button>
             <button data-tab="t-arch">Arch</button>
+            <button data-tab="t-bsd">FreeBSD</button>
           </div>
         </div>
         <div data-panel="t-deb"><div class="code"><pre>sudo apt install tesseract-ocr tesseract-ocr-eng \
@@ -207,6 +218,9 @@ install -Dm755 target/release/screepy ~/.local/bin/screepy</pre></div>
   zbar wf-recorder ffmpeg-free wireplumber \
   libnotify xdg-utils grim</pre></div></div>
         <div data-panel="t-arch" hidden><div class="code"><pre>sudo pacman -S tesseract tesseract-data-eng \
+  zbar wf-recorder ffmpeg wireplumber \
+  libnotify xdg-utils grim</pre></div></div>
+        <div data-panel="t-bsd" hidden><div class="code"><pre>doas pkg install tesseract tesseract-data \
   zbar wf-recorder ffmpeg wireplumber \
   libnotify xdg-utils grim</pre></div></div>
       </div>
