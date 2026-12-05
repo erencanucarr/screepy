@@ -439,6 +439,7 @@ You need Rust 1.92 or newer and the GTK 4 development files.
 | Fedora | `cargo gtk4-devel gtk4-layer-shell-devel wayland-devel libxkbcommon-devel` |
 | Debian / Ubuntu | `cargo libgtk-4-dev libgtk4-layer-shell-dev libwayland-dev libxkbcommon-dev pkg-config` |
 | Nix | `nix develop` gives you everything |
+| FreeBSD | `rust gtk4 gtk4-layer-shell wayland libxkbcommon pkgconf` |
 
 </details>
 
@@ -475,6 +476,9 @@ sudo dnf install tesseract tesseract-langpack-eng zbar wf-recorder ffmpeg-free w
 
 # Debian / Ubuntu
 sudo apt install tesseract-ocr tesseract-ocr-eng zbar-tools wf-recorder ffmpeg wireplumber libnotify-bin xdg-utils grim
+
+# FreeBSD
+doas pkg install tesseract tesseract-data zbar wf-recorder ffmpeg wireplumber libnotify xdg-utils grim
 ```
 
 Recording encodes with `libx264`, which Fedora's `ffmpeg-free` leaves out. If video and GIF
