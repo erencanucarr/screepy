@@ -6,7 +6,7 @@
 
 **Screenshots, recordings, OCR and QR for Wayland, in one small daemon.**
 
-[Features](#features) · [Install](#install) · [Bind your keys](#bind-your-keys) · [Usage](#usage) · [Configuration](#configuration) · [Building](#building-from-source) · [Contributing](#contributing)
+**[Guide](https://erencanucarr.github.io/screepy/)** · [Features](#features) · [Install](#install) · [Bind your keys](#bind-your-keys) · [Usage](#usage) · [Configuration](#configuration) · [Building](#building-from-source) · [Contributing](#contributing)
 
 <img src="docs/screenshots/demo.gif" alt="Selecting an area, annotating it and saving it with screepy">
 

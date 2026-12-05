@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>screepy · screenshots for Wayland</title>
+  <meta name="description" content="Screenshots, recordings, OCR and QR for Hyprland, Sway and other Wayland compositors, in one small daemon.">
+  <link rel="icon" href="../assets/logo/screepy.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    try { const t = localStorage.getItem("screepy-theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+  </script>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></symbol>
+  <symbol id="i-command" viewBox="0 0 24 24"><path d="M4 7l5 5-5 5"/><path d="M12 19h8"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M9 18l-6-6 6-6"/><path d="M15 6l6 6-6 6"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></symbol>
+  <symbol id="i-bug" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="13" rx="5"/><path d="M9 7a3 3 0 0 1 6 0M3 13h4M17 13h4M4 7l3 2M20 7l-3 2M4 19l3-2M20 19l-3-2"/></symbol>
+  <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-chev-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 4L8 20M16 4l-2 16"/></symbol>
+  <symbol id="i-bang" viewBox="0 0 24 24"><path d="M12 5v9M12 18h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><path d="M12 11v7M12 7h.01"/></symbol>
+</svg>
+
+<div class="shell">
+
+<nav class="side" id="side" aria-label="Navigation">
+  <div class="top">
+    <button class="item tip" id="fold" data-tip="Expand sidebar   [" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar   ["><svg><use href="#i-panel"/></svg></button>
+    <span class="brand fades"><span class="mark"><img src="../assets/logo/screepy.svg" alt=""></span>screepy</span>
+  </div>
+  <div class="group">
+    <span class="head fades">Guide</span>
+    <a class="item tip" data-tip="Overview" href="#overview"><svg><use href="#i-home"/></svg><span class="label fades">Overview</span></a>
+    <a class="item tip" data-tip="Features" href="#features"><svg><use href="#i-grid"/></svg><span class="label fades">Features</span></a>
+    <a class="item tip" data-tip="Install" href="#install"><svg><use href="#i-download"/></svg><span class="label fades">Install</span></a>
+    <a class="item tip" data-tip="Bind your keys" href="#keys"><svg><use href="#i-command"/></svg><span class="label fades">Bind your keys</span></a>
+    <a class="item tip" data-tip="Shortcuts" href="#shortcuts"><svg><use href="#i-keyboard"/></svg><span class="label fades">Shortcuts</span></a>
+    <a class="item tip" data-tip="Configuration" href="#config"><svg><use href="#i-sliders"/></svg><span class="label fades">Configuration</span></a>
+    <a class="item tip" data-tip="Troubleshooting" href="#help"><svg><use href="#i-help"/></svg><span class="label fades">Troubleshooting</span></a>
+    <a class="item tip" data-tip="Changelog" href="#changelog"><svg><use href="#i-history"/></svg><span class="label fades">Changelog</span></a>
+  </div>
+  <div class="group">
+    <span class="head fades">Project</span>
+    <a class="item tip" data-tip="Source on GitHub" href="https://github.com/erencanucarr/screepy"><svg><use href="#i-code"/></svg><span class="label fades">Source</span></a>
+    <a class="item tip" data-tip="Releases" href="https://github.com/erencanucarr/screepy/releases"><svg><use href="#i-tag"/></svg><span class="label fades">Releases</span></a>
+    <a class="item tip" data-tip="Report a problem" href="https://github.com/erencanucarr/screepy/issues"><svg><use href="#i-bug"/></svg><span class="label fades">Issues</span></a>
+  </div>
+  <div class="group foot">
+    <button class="item tip" id="theme" data-tip="Light or dark"><svg><use href="#i-contrast"/></svg><span class="label fades">Light or dark</span></button>
+  </div>
+</nav>
+
+<main class="panel">
+  <header>
+    <span class="dot ok" title="Latest release"></span>
+    <span class="name">screepy</span>
+    <span class="meta">v0.1.3 · screenshots, recording, OCR and QR for Wayland</span>
+    <span class="actions">
+      <button class="btn search" id="search-open"><svg><use href="#i-search"/></svg><span class="search-label">Search</span><kbd>Ctrl</kbd><kbd>K</kbd></button>
+      <a class="btn" href="https://github.com/erencanucarr/screepy/releases/latest"><svg><use href="#i-download"/></svg>Download</a>
+      <a class="btn" href="https://github.com/erencanucarr/screepy"><svg><use href="#i-code"/></svg>GitHub</a>
+    </span>
+  </header>
+
+  <div class="scroll" id="scroll">
+  <div class="doc">
+
+  <section id="overview">
+    <div class="hero">
+      <div>
+        <div class="badges">
+          <span class="badge warn"><svg><use href="#i-bang"/></svg>beta</span>
+          <span class="badge">Rust · GTK 4 · layer-shell</span>
+        </div>
+        <h1>Press a key, drag a box. It's on your clipboard.</h1>
+        <p class="lead">From the same overlay you can annotate the shot, pin it above your windows, pull the text out of it, read a QR code, or record that area as a video or GIF.</p>
+        <div class="row">
+          <a class="btn" href="#install"><svg><use href="#i-download"/></svg>Install</a>
+          <a class="btn" href="#keys"><svg><use href="#i-command"/></svg>Bind your keys</a>
+        </div>
+      </div>
+      <img class="shot" src="../docs/screenshots/demo.gif" alt="Selecting an area, annotating it and saving it with screepy">
+    </div>
+  </section>
+
+  <section id="features">
+    <h2>Features</h2>
+    <p class="sub">Everything starts from one overlay on a frozen frame, so what you select is exactly what you get.</p>
+    <div class="grid">
+      <div class="card"><img src="../docs/screenshots/overlay-dark.png" alt="" loading="lazy"><div class="body"><h4>Capture</h4><p>An area, a window or the whole screen, with a loupe, pixel coordinates and a 3 s or 10 s delay.</p></div></div>
+      <div class="card"><img src="../docs/screenshots/editor-dark.png" alt="" loading="lazy"><div class="body"><h4>Annotate</h4><p>Pen, highlighter, arrows, shapes, numbered steps, text and blur, with undo and movable marks.</p></div></div>
+      <div class="card"><img src="../docs/screenshots/ocr-dark.png" alt="" loading="lazy"><div class="body"><h4>Selectable OCR</h4><p>Drag across recognised words to copy them, or copy everything in reading order.</p></div></div>
+      <div class="card"><img src="../docs/screenshots/pins-dark.png" alt="" loading="lazy"><div class="body"><h4>Pins</h4><p>Keep any image above your windows. Zoom, fade, drag, copy or click through it.</p></div></div>
+      <div class="card"><img src="../docs/screenshots/scroll-dark.png" alt="" loading="lazy"><div class="body"><h4>Scrolling capture</h4><p>Scroll a long page and screepy stitches it into one tall image.</p></div></div>
+      <div class="card"><img src="../docs/screenshots/record-dark.png" alt="" loading="lazy"><div class="body"><h4>Recording</h4><p>MP4 (H.264) or GIF of an area or a screen, with optional desktop audio.</p></div></div>
+      <div class="card"><img src="../docs/screenshots/card-dark.png" alt="" loading="lazy"><div class="body"><h4>Result card</h4><p>Open, copy, pin or delete the file, and undo the clipboard change.</p></div></div>
+      <div class="card"><img src="../docs/screenshots/editor-light.png" alt="" loading="lazy"><div class="body"><h4>Light and dark</h4><p>Follows your desktop. Every colour and size is themeable. English and Turkish.</p></div></div>
+    </div>
+
+    <h3>Compositor support</h3>
+    <div class="card">
+      <table>
+        <tr><th></th><th>Hyprland</th><th>Sway</th><th>niri, river, COSMIC and other layer-shell compositors</th></tr>
+        <tr><td>Area and screen capture</td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td></tr>
+        <tr><td>Window mode</td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td class="dim">no, use area or screen</td></tr>
+        <tr><td>Pointer kept out of frames</td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td class="dim">no</td><td class="dim">no</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section id="install">
+    <h2>Install</h2>
+    <p class="sub">Packages pull in GTK 4, gtk4-layer-shell and the tools for OCR, QR codes and recording.</p>
+
+    <div class="card" data-tabs>
+      <div class="title">
+        <div class="segmented">
+          <button data-tab="deb">Debian / Ubuntu</button>
+          <button data-tab="rpm">Fedora</button>
+          <button data-tab="arch">Arch</button>
+          <button data-tab="nix">Nix</button>
+          <button data-tab="tar">Other</button>
+          <button data-tab="src">Source</button>
+        </div>
+        <span class="meta"><span class="badge ok"><svg><use href="#i-check"/></svg>install-tested each release</span></span>
+      </div>
+
+      <div data-panel="deb">
+        <div class="code"><pre>sudo apt install ./screepy_*_amd64.deb</pre></div>
+        <div class="body"><p class="note">Download the <code>.deb</code> from the <a href="https://github.com/erencanucarr/screepy/releases/latest">latest release</a>. Debian 13 or newer, Ubuntu 25.04 or newer; <code>arm64</code> on ARM.</p></div>
+      </div>
+      <div data-panel="rpm" hidden>
+        <div class="code"><pre>sudo dnf install ./screepy-*.x86_64.rpm</pre></div>
+        <div class="body"><p class="note">Download the <code>.rpm</code> from the <a href="https://github.com/erencanucarr/screepy/releases/latest">latest release</a>. Fedora 42 or newer. Fedora's <code>ffmpeg-free</code> can't encode H.264, so recording needs <code>ffmpeg</code> from <a href="https://rpmfusion.org/Howto/Multimedia">RPM Fusion</a>.</p></div>
+      </div>
+      <div data-panel="arch" hidden>
+        <div class="code"><pre>git clone https://github.com/erencanucarr/screepy
+cd screepy/packaging/aur &amp;&amp; makepkg -si</pre></div>
+        <div class="body"><p class="note">An AUR package is coming; until then, build the bundled PKGBUILD.</p></div>
+      </div>
+      <div data-panel="nix" hidden>
+        <div class="code"><pre>inputs.screepy.url = "github:erencanucarr/screepy";
+
+imports = [ inputs.screepy.homeManagerModules.default ];
+programs.screepy.enable = true;</pre></div>
+        <div class="body"><p class="note">The Home Manager module installs every runtime tool, writes the config and runs the daemon as a systemd user service.</p></div>
+      </div>
+      <div data-panel="tar" hidden>
+        <div class="code"><pre>tar -xzf screepy-v*-x86_64-linux.tar.gz
+install -Dm755 screepy-v*-x86_64-linux/screepy ~/.local/bin/screepy</pre></div>
+        <div class="body"><p class="note">Needs glibc 2.41+, GTK 4.14+ and gtk4-layer-shell, plus the <a href="#tools">runtime tools</a> you want.</p></div>
+      </div>
+      <div data-panel="src" hidden>
+        <div class="code"><pre>git clone https://github.com/erencanucarr/screepy
+cd screepy
+cargo build --release
+install -Dm755 target/release/screepy ~/.local/bin/screepy</pre></div>
+        <div class="body"><p class="note">Rust 1.92+ and the GTK 4 development files; <code>nix develop</code> has everything. Add the <a href="#tools">runtime tools</a> yourself.</p></div>
+      </div>
+    </div>
+
+    <h3 id="tools">Runtime tools</h3>
+    <p class="sub">Packages install these for you. With a tarball or a source build, add the ones you need. If one is missing, the feature that needs it says so.</p>
+    <div class="cols">
+      <div class="card">
+        <table>
+          <tr><th>Tool</th><th>Enables</th></tr>
+          <tr><td><code>tesseract</code></td><td>text recognition, with a language pack</td></tr>
+          <tr><td><code>zbarimg</code></td><td>QR codes</td></tr>
+          <tr><td><code>wf-recorder</code> <code>ffmpeg</code></td><td>video and GIF recording</td></tr>
+          <tr><td><code>wireplumber</code></td><td>desktop audio in recordings</td></tr>
+          <tr><td><code>grim</code></td><td>capture on older compositors</td></tr>
+          <tr><td><code>notify-send</code> <code>xdg-open</code></td><td>notifications, opening files</td></tr>
+        </table>
+      </div>
+      <div class="card" data-tabs>
+        <div class="title">
+          <div class="segmented">
+            <button data-tab="t-deb">Debian / Ubuntu</button>
+            <button data-tab="t-rpm">Fedora</button>
+            <button data-tab="t-arch">Arch</button>
+          </div>
+        </div>
+        <div data-panel="t-deb"><div class="code"><pre>sudo apt install tesseract-ocr tesseract-ocr-eng \
+  zbar-tools wf-recorder ffmpeg wireplumber \
+  libnotify-bin xdg-utils grim</pre></div></div>
+        <div data-panel="t-rpm" hidden><div class="code"><pre>sudo dnf install tesseract tesseract-langpack-eng \
+  zbar wf-recorder ffmpeg-free wireplumber \
+  libnotify xdg-utils grim</pre></div></div>
+        <div data-panel="t-arch" hidden><div class="code"><pre>sudo pacman -S tesseract tesseract-data-eng \
+  zbar wf-recorder ffmpeg wireplumber \
+  libnotify xdg-utils grim</pre></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="keys">
+    <h2>Bind your keys</h2>
+    <p class="sub">screepy binds no keys itself. Add these to your compositor once; the daemon starts by itself on the first capture.</p>
+
+    <div class="card term" id="term">
+      <div class="title"><span class="lights"><i></i><i></i><i></i></span><h4>Terminal</h4><span class="meta">screepy setup detects your compositor and prints exactly the lines below</span></div>
+      <pre class="screen" aria-label="screepy setup output"></pre>
+    </div>
+
+    <div class="card" data-tabs>
+      <div class="title">
+        <div class="segmented">
+          <button data-tab="k-hypr">Hyprland</button>
+          <button data-tab="k-hlua">Hyprland (Lua)</button>
+          <button data-tab="k-sway">Sway</button>
+          <button data-tab="k-niri">niri</button>
+          <button data-tab="k-river">river</button>
+          <button data-tab="k-cosmic">COSMIC</button>
+        </div>
+        <span class="meta" data-file></span>
+      </div>
+
+      <div data-panel="k-hypr" data-file="~/.config/hypr/hyprland.conf"><div class="code"><pre>bind = , Print, exec, screepy open
+bind = SHIFT, Print, exec, screepy screen
+bind = CTRL, Print, exec, screepy record
+bind = CTRL SHIFT, Print, exec, screepy gif
+bind = ALT, Print, exec, screepy scroll
+bind = SUPER SHIFT, T, exec, screepy text
+bind = SUPER SHIFT, Q, exec, screepy qr
+
+layerrule = noanim, ^screepy</pre></div></div>
+
+      <div data-panel="k-hlua" data-file="~/.config/hypr/hyprland.lua" hidden><div class="code"><pre>local function shot(cmd) return hl.dsp.exec_cmd("screepy " .. cmd) end
+
+hl.bind("Print", shot("open"))
+hl.bind("SHIFT + Print", shot("screen"))
+hl.bind("CTRL + Print", shot("record"))
+hl.bind("CTRL + SHIFT + Print", shot("gif"))
+hl.bind("ALT + Print", shot("scroll"))
+hl.bind("SUPER + SHIFT + T", shot("text"))
+hl.bind("SUPER + SHIFT + Q", shot("qr"))
+
+hl.layer_rule({ name = "screepy", match = { namespace = "^screepy" }, no_anim = true })</pre></div></div>
+
+      <div data-panel="k-sway" data-file="~/.config/sway/config" hidden><div class="code"><pre>bindsym Print exec screepy open
+bindsym Shift+Print exec screepy screen
+bindsym Ctrl+Print exec screepy record
+bindsym Ctrl+Shift+Print exec screepy gif
+bindsym Alt+Print exec screepy scroll
+bindsym Mod4+Shift+t exec screepy text
+bindsym Mod4+Shift+q exec screepy qr</pre></div></div>
+
+      <div data-panel="k-niri" data-file="~/.config/niri/config.kdl" hidden>
+        <div class="code"><pre>binds {
+    Print { spawn "screepy" "open"; }
+    Shift+Print { spawn "screepy" "screen"; }
+    Ctrl+Print { spawn "screepy" "record"; }
+    Ctrl+Shift+Print { spawn "screepy" "gif"; }
+    Alt+Print { spawn "screepy" "scroll"; }
+    Super+Shift+T { spawn "screepy" "text"; }
+    Super+Shift+Q { spawn "screepy" "qr"; }
+}</pre></div>
+        <div class="body"><p class="note">Merge the lines into your existing binds block and remove niri's default Print, Ctrl+Print and Alt+Print screenshot binds.</p></div>
+      </div>
+
+      <div data-panel="k-river" data-file="~/.config/river/init" hidden>
+        <div class="code"><pre>riverctl map normal None Print spawn "screepy open"
+riverctl map normal Shift Print spawn "screepy screen"
+riverctl map normal Control Print spawn "screepy record"
+riverctl map normal Control+Shift Print spawn "screepy gif"
+riverctl map normal Alt Print spawn "screepy scroll"
+riverctl map normal Super+Shift T spawn "screepy text"
+riverctl map normal Super+Shift Q spawn "screepy qr"</pre></div>
+        <div class="body"><p class="note">riverctl is river 0.3 and river-classic; on river 0.4 and later bind the commands in your window manager.</p></div>
+      </div>
+
+      <div data-panel="k-cosmic" data-file="COSMIC Settings" hidden>
+        <div class="body"><p>Open <b>COSMIC Settings → Input devices → Keyboard → Keyboard shortcuts → Custom shortcuts</b>. For each row choose <b>Add shortcut</b>, enter a name and the command, then type the keys. Print is already used by "Take a screenshot"; choose <b>Replace</b> when asked.</p></div>
+        <table>
+          <tr><td><kbd>Print</kbd></td><td><code>screepy open</code></td></tr>
+          <tr><td><kbd>Shift</kbd> <kbd>Print</kbd></td><td><code>screepy screen</code></td></tr>
+          <tr><td><kbd>Ctrl</kbd> <kbd>Print</kbd></td><td><code>screepy record</code></td></tr>
+          <tr><td><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Print</kbd></td><td><code>screepy gif</code></td></tr>
+          <tr><td><kbd>Alt</kbd> <kbd>Print</kbd></td><td><code>screepy scroll</code></td></tr>
+          <tr><td><kbd>Super</kbd> <kbd>Shift</kbd> <kbd>T</kbd></td><td><code>screepy text</code></td></tr>
+          <tr><td><kbd>Super</kbd> <kbd>Shift</kbd> <kbd>Q</kbd></td><td><code>screepy qr</code></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <h3>Commands</h3>
+    <div class="cols">
+      <div class="card"><table>
+        <tr><th>Capture</th><th></th></tr>
+        <tr><td><code>screepy open</code></td><td>overlay for a screenshot</td></tr>
+        <tr><td><code>screepy screen</code></td><td>save and copy the focused screen right away</td></tr>
+        <tr><td><code>screepy record</code> <code>gif</code></td><td>start a recording, or stop the running one</td></tr>
+        <tr><td><code>screepy scroll</code></td><td>scrolling (long) screenshot</td></tr>
+        <tr><td><code>screepy text</code></td><td>recognise text in an area</td></tr>
+        <tr><td><code>screepy qr</code></td><td>read a QR code in an area</td></tr>
+      </table></div>
+      <div class="card"><table>
+        <tr><th>Everything else</th><th></th></tr>
+        <tr><td><code>screepy pin &lt;file&gt;</code></td><td>pin any image to the screen</td></tr>
+        <tr><td><code>screepy unpin-all</code></td><td>close every pin</td></tr>
+        <tr><td><code>screepy stop</code> <code>cancel</code></td><td>finish or cancel a recording</td></tr>
+        <tr><td><code>screepy restore-clipboard</code></td><td>undo the last clipboard change</td></tr>
+        <tr><td><code>screepy setup</code></td><td>print key bindings for your compositor</td></tr>
+        <tr><td><code>screepy ping</code> <code>quit</code></td><td>check or stop the daemon</td></tr>
+      </table></div>
+    </div>
+  </section>
+
+  <section id="shortcuts">
+    <h2>Shortcuts</h2>
+    <p class="sub">Inside the overlay, the editor and pins, everything has a single-key shortcut.</p>
+    <div class="cols">
+      <div class="card"><div class="title"><h4>Overlay</h4></div><table>
+        <tr><td>drag</td><td>select an area</td></tr>
+        <tr><td><kbd>Space</kbd></td><td>window mode</td></tr>
+        <tr><td><kbd>Tab</kbd> <kbd>Shift</kbd><kbd>Tab</kbd></td><td>area → window → screen</td></tr>
+        <tr><td><kbd>R</kbd></td><td>photo, video, GIF, text, QR</td></tr>
+        <tr><td><kbd>T</kbd></td><td>delay 0, 3 or 10 s</td></tr>
+        <tr><td><kbd>A</kbd></td><td>audio on or off</td></tr>
+        <tr><td><kbd>Enter</kbd> <kbd>Esc</kbd></td><td>capture, cancel</td></tr>
+      </table></div>
+      <div class="card"><div class="title"><h4>Editor</h4></div><table>
+        <tr><td><kbd>P</kbd> <kbd>H</kbd> <kbd>L</kbd> <kbd>A</kbd></td><td>pen, highlighter, line, arrow</td></tr>
+        <tr><td><kbd>R</kbd> <kbd>E</kbd> <kbd>N</kbd> <kbd>T</kbd> <kbd>B</kbd></td><td>rectangle, ellipse, step, text, blur</td></tr>
+        <tr><td><kbd>V</kbd> <kbd>Del</kbd></td><td>move, delete a mark</td></tr>
+        <tr><td><kbd>1</kbd>–<kbd>8</kbd> <kbd>I</kbd></td><td>colour, eyedropper</td></tr>
+        <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>thinner, thicker</td></tr>
+        <tr><td><kbd>Ctrl</kbd><kbd>Z</kbd> <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>Z</kbd></td><td>undo, redo</td></tr>
+        <tr><td><kbd>O</kbd> <kbd>Ctrl</kbd><kbd>P</kbd></td><td>read text, pin</td></tr>
+        <tr><td><kbd>Ctrl</kbd><kbd>C</kbd></td><td>copy without saving</td></tr>
+        <tr><td><kbd>Enter</kbd> <kbd>Ctrl</kbd><kbd>S</kbd></td><td>save and copy</td></tr>
+      </table></div>
+      <div class="card"><div class="title"><h4>Pins</h4></div><table>
+        <tr><td>drag</td><td>move</td></tr>
+        <tr><td>scroll <kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd></td><td>zoom, reset</td></tr>
+        <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>opacity</td></tr>
+        <tr><td><kbd>T</kbd></td><td>let clicks pass through</td></tr>
+        <tr><td><kbd>Ctrl</kbd><kbd>C</kbd> <kbd>Ctrl</kbd><kbd>S</kbd></td><td>copy, save as</td></tr>
+        <tr><td><kbd>O</kbd> <kbd>Esc</kbd></td><td>open, close</td></tr>
+        <tr><td>right-click</td><td>menu</td></tr>
+      </table></div>
+    </div>
+  </section>
+
+  <section id="config">
+    <h2>Configuration</h2>
+    <p class="sub">screepy works without a config file. Create <code>~/.config/screepy/config.toml</code> to change something; every key is optional and changes apply as soon as you save.</p>
+    <div class="card" data-tabs>
+      <div class="title">
+        <div class="segmented">
+          <button data-tab="c-ref">Reference</button>
+          <button data-tab="c-theme">Theming</button>
+        </div>
+        <span class="meta">~/.config/screepy/config.toml</span>
+      </div>
+      <div data-panel="c-ref">
+        <div class="code"><pre>appearance = "auto"          <span class="c"># auto | light | dark</span>
+
+[folders]
+pictures = "Screenshots"     <span class="c"># inside your XDG pictures directory</span>
+videos = "Screen Recordings" <span class="c"># inside your XDG videos directory</span>
+
+[video]
+fps = 60                     <span class="c"># 1–240</span>
+quality = 20                 <span class="c"># x264 CRF 0–51, lower is better</span>
+
+[gif]
+fps = 15                     <span class="c"># 1–50</span>
+maxWidth = 960               <span class="c"># pixels</span>
+
+[ocr]
+enable = true
+languages = ["eng"]          <span class="c"># tesseract models, must be installed</span>
+
+[qr]
+enable = true
+
+[scroll]
+interval = 150               <span class="c"># ms between frames, 30–2000</span>
+maxHeight = 30000            <span class="c"># stop growing at this height</span></pre></div>
+        <div class="body"><p class="note">Out-of-range numbers are clamped. <code>man screepy</code> has the same reference.</p></div>
+      </div>
+      <div data-panel="c-theme" hidden>
+        <div class="code"><pre>[theme]
+accent = "#5FB3C8"
+radius = 4
+family = "Inter"
+mono = "JetBrains Mono"
+inks = ["#E06C75", "#E0B45C", "#6CC490", "#5FB3C8", "#C678DD", "#F5F7FA", "#111111", "#8794A6"]
+strokes = [2, 4, 8]
+
+[theme.light]
+accent = "#2B8AA3"</pre></div>
+        <div class="body"><p class="note"><code>[theme]</code> applies to both appearances; <code>[theme.light]</code> and <code>[theme.dark]</code> override one. Colours are <code>"#RRGGBB"</code> or <code>"#AARRGGBB"</code>. Every token is listed in the <a href="https://github.com/erencanucarr/screepy#configuration">README</a>.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="help">
+    <h2>Troubleshooting</h2>
+    <p class="sub">The questions people actually asked. Something else? <a href="https://github.com/erencanucarr/screepy/issues/new">Open an issue</a>.</p>
+    <div class="card">
+      <details class="qa"><summary><span class="badge info"><svg><use href="#i-info"/></svg>setup</span>Nothing happens when I press Print<svg><use href="#i-chev"/></svg></summary><div class="detail">
+        <p>screepy binds no keys itself. Run <code>screepy setup</code> and paste its output into your compositor config, or see <a href="#keys">Bind your keys</a>. If you already did, check that your desktop doesn't keep Print for its own screenshot tool.</p>
+      </div></details>
+      <details class="qa"><summary><span class="badge info"><svg><use href="#i-info"/></svg>setup</span>OCR says "tesseract is not installed" or finds no text<svg><use href="#i-chev"/></svg></summary><div class="detail">
+        <p>Install tesseract and a language pack (see <a href="#tools">Runtime tools</a>). For other languages add their data, for example <code>tesseract-ocr-tur</code>, and list them in <code>[ocr] languages</code>.</p>
+      </div></details>
+      <details class="qa"><summary><span class="badge ok"><svg><use href="#i-check"/></svg>fixed in v0.1.1</span>The whole screen turns one colour after a capture<svg><use href="#i-chev"/></svg></summary><div class="detail">
+        <p>Your <code>~/.config/gtk-4.0/gtk.css</code> painted over the result card's transparent layer. Update to v0.1.1 or newer. (<a href="https://github.com/erencanucarr/screepy/issues/2">#2</a>)</p>
+      </div></details>
+      <details class="qa"><summary><span class="badge warn"><svg><use href="#i-bang"/></svg>Fedora</span>Recording fails<svg><use href="#i-chev"/></svg></summary><div class="detail">
+        <p>Recording encodes with libx264, which <code>ffmpeg-free</code> leaves out. Install <code>ffmpeg</code> from <a href="https://rpmfusion.org/Howto/Multimedia">RPM Fusion</a>.</p>
+      </div></details>
+      <details class="qa"><summary><span class="badge info"><svg><use href="#i-info"/></svg>by design</span>Window mode is missing<svg><use href="#i-chev"/></svg></summary><div class="detail">
+        <p>Window selection asks the compositor where windows are, which screepy can do on Hyprland and Sway. Elsewhere use area or screen mode.</p>
+      </div></details>
+      <details class="qa"><summary><span class="badge info"><svg><use href="#i-info"/></svg>tip</span>A capture replaced something I had copied<svg><use href="#i-chev"/></svg></summary><div class="detail">
+        <p>Click undo on the result card, or run <code>screepy restore-clipboard</code>.</p>
+      </div></details>
+      <details class="qa"><summary><span class="badge info"><svg><use href="#i-info"/></svg>tip</span>How do I see what went wrong?<svg><use href="#i-chev"/></svg></summary><div class="detail">
+        <p>Stop the daemon with <code>screepy quit</code>, run <code>screepy daemon</code> in a terminal and try again. Errors print there; paste them into an issue.</p>
+      </div></details>
+    </div>
+  </section>
+
+  <section id="changelog">
+    <h2>Changelog</h2>
+    <p class="sub">Every release is on <a href="https://github.com/erencanucarr/screepy/releases">GitHub</a> with binaries, <code>.deb</code> and <code>.rpm</code> packages.</p>
+    <ol class="timeline">
+      <li>
+        <span class="dot ok"></span>
+        <div class="card">
+          <div class="title"><h4>v0.1.3</h4><span class="badge ok"><svg><use href="#i-check"/></svg>latest</span><span class="meta">5 Dec 2026</span></div>
+          <div class="body"><ul>
+            <li><code>screepy setup</code> prints key bindings for Hyprland, Sway, niri, river and COSMIC.</li>
+            <li>Capture commands run from a terminal suggest binding a key, once.</li>
+            <li>The README and this guide put key binding right after installing.</li>
+          </ul></div>
+        </div>
+      </li>
+      <li>
+        <span class="dot"></span>
+        <div class="card">
+          <div class="title"><h4>v0.1.2</h4><span class="meta">5 Dec 2026</span></div>
+          <div class="body"><ul>
+            <li><code>.deb</code> and <code>.rpm</code> packages for x86_64 and aarch64 (<a href="https://github.com/erencanucarr/screepy/issues/3">#3</a>).</li>
+            <li>Each release is install-tested on Debian, Ubuntu and Fedora, with a screenshot in a headless Sway.</li>
+          </ul></div>
+        </div>
+      </li>
+      <li>
+        <span class="dot"></span>
+        <div class="card">
+          <div class="title"><h4>v0.1.1</h4><span class="meta">5 Dec 2026</span></div>
+          <div class="body"><ul>
+            <li>A user <code>gtk.css</code> no longer floods the screen behind the result card (<a href="https://github.com/erencanucarr/screepy/issues/2">#2</a>).</li>
+            <li>OCR, QR and recording name the tool that is missing (<a href="https://github.com/erencanucarr/screepy/issues/1">#1</a>).</li>
+          </ul></div>
+        </div>
+      </li>
+      <li>
+        <span class="dot"></span>
+        <div class="card">
+          <div class="title"><h4>v0.1.0</h4><span class="badge warn"><svg><use href="#i-bang"/></svg>beta</span><span class="meta">4 Dec 2026</span></div>
+          <div class="body"><ul>
+            <li>First public release: capture, annotate, pins, OCR, QR, scrolling capture, MP4 and GIF recording.</li>
+          </ul></div>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  </div>
+  <footer class="foot-note">
+    <span>screepy · MIT licensed · by <a href="https://github.com/erencanucarr">Eren Can Uçar</a></span>
+    <span><a href="https://github.com/erencanucarr/screepy/releases">Releases</a> · <a href="https://github.com/erencanucarr/screepy/issues">Issues</a></span>
+  </footer>
+  </div>
+</main>
+
+</div>
+
+<div popover class="surface palette" id="palette">
+  <label class="field"><svg><use href="#i-search"/></svg><input id="palette-input" type="text" placeholder="Search commands, shortcuts and questions" autocomplete="off" spellcheck="false"></label>
+  <div class="results" id="palette-results" role="listbox"></div>
+  <div class="hints"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> go</span><span><kbd>Esc</kbd> close</span></div>
+</div>
+
+<div popover class="surface viewer" id="viewer">
+  <div class="title">
+    <h4 id="viewer-title"></h4>
+    <span class="meta" id="viewer-count"></span>
+    <span class="nav">
+      <button class="btn" id="viewer-prev" aria-label="Previous"><svg><use href="#i-chev-left"/></svg></button>
+      <button class="btn" id="viewer-next" aria-label="Next"><svg><use href="#i-chev"/></svg></button>
+      <button class="btn" popovertarget="viewer" popovertargetaction="hide">Close <kbd>Esc</kbd></button>
+    </span>
+  </div>
+  <img id="viewer-img" alt="">
+  <p class="caption" id="viewer-text"></p>
+</div>
+
+<script>
+  const side = document.getElementById("side");
+  const fold = document.getElementById("fold");
+  const scroll = document.getElementById("scroll");
+  const phone = matchMedia("(max-width: 820px)");
+
+  const setRail = (rail, remember) => {
+    side.classList.toggle("rail", rail);
+    fold.setAttribute("aria-expanded", String(!rail));
+    fold.setAttribute("aria-label", rail ? "Expand sidebar" : "Collapse sidebar");
+    fold.title = (rail ? "Expand sidebar" : "Collapse sidebar") + "   [";
+    fold.dataset.tip = fold.title;
+    if (remember && !phone.matches) { try { localStorage.setItem("screepy-rail", rail ? "1" : "0"); } catch {} }
+  };
+  let stored = null;
+  try { stored = localStorage.getItem("screepy-rail"); } catch {}
+  setRail(phone.matches ? true : stored === "1", false);
+  fold.addEventListener("click", () => setRail(!side.classList.contains("rail"), true));
+  addEventListener("keydown", (e) => {
+    if (e.key !== "[" || e.target.closest("input, textarea, select, [contenteditable]")) return;
+    setRail(!side.classList.contains("rail"), true);
+  });
+
+  const links = [...side.querySelectorAll('a[href^="#"]')];
+  links.forEach((a) => a.addEventListener("click", () => { if (phone.matches) setRail(true, false); }));
+  const sections = links.map((a) => document.querySelector(a.getAttribute("href")));
+  const mark = () => {
+    const top = scroll.getBoundingClientRect().top + 80;
+    let current = sections[0];
+    for (const s of sections) if (s.getBoundingClientRect().top <= top) current = s;
+    if (scroll.scrollTop + scroll.clientHeight >= scroll.scrollHeight - 4) current = sections[sections.length - 1];
+    links.forEach((a, i) => a.setAttribute("aria-current", String(sections[i] === current)));
+  };
+  scroll.addEventListener("scroll", mark, { passive: true });
+  mark();
+
+  document.querySelectorAll("[data-tabs]").forEach((box) => {
+    const tabs = box.querySelectorAll(":scope > .title [data-tab]");
+    const panels = box.querySelectorAll(":scope > [data-panel]");
+    const file = box.querySelector(":scope > .title [data-file]");
+    const show = (name) => {
+      tabs.forEach((t) => t.setAttribute("aria-pressed", String(t.dataset.tab === name)));
+      panels.forEach((p) => {
+        p.hidden = p.dataset.panel !== name;
+        if (!p.hidden && file) file.textContent = p.dataset.file || "";
+      });
+    };
+    tabs.forEach((t) => t.addEventListener("click", () => show(t.dataset.tab)));
+    show(tabs[0].dataset.tab);
+  });
+
+  document.querySelectorAll(".code").forEach((block) => {
+    const button = document.createElement("button");
+    button.className = "btn copy";
+    button.innerHTML = '<svg><use href="#i-copy"/></svg>Copy';
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(block.querySelector("pre").innerText);
+        button.classList.add("done");
+        button.lastChild.textContent = "Copied";
+        setTimeout(() => { button.classList.remove("done"); button.lastChild.textContent = "Copy"; }, 1400);
+      } catch {}
+    });
+    block.appendChild(button);
+  });
+
+  const viewer = document.getElementById("viewer");
+  const shots = [...document.querySelectorAll("#features .grid .card")];
+  let at = 0;
+  const open = (i) => {
+    at = (i + shots.length) % shots.length;
+    const card = shots[at];
+    document.getElementById("viewer-img").src = card.querySelector("img").src;
+    document.getElementById("viewer-img").alt = card.querySelector("h4").textContent;
+    document.getElementById("viewer-title").textContent = card.querySelector("h4").textContent;
+    document.getElementById("viewer-text").textContent = card.querySelector("p").textContent;
+    document.getElementById("viewer-count").textContent = `${at + 1} / ${shots.length}`;
+    if (!viewer.matches(":popover-open")) viewer.showPopover();
+  };
+  shots.forEach((card, i) => {
+    card.classList.add("zoomable");
+    card.tabIndex = 0;
+    card.setAttribute("role", "button");
+    card.addEventListener("click", () => open(i));
+    card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(i); } });
+  });
+  document.getElementById("viewer-prev").addEventListener("click", () => open(at - 1));
+  document.getElementById("viewer-next").addEventListener("click", () => open(at + 1));
+  document.getElementById("viewer-img").addEventListener("click", () => open(at + 1));
+  addEventListener("keydown", (e) => {
+    if (!viewer.matches(":popover-open")) return;
+    if (e.key === "ArrowRight") open(at + 1);
+    if (e.key === "ArrowLeft") open(at - 1);
+  });
+
+  const goTo = (el, before) => {
+    if (before) before();
+    if (el.tagName === "DETAILS") el.open = true;
+    el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    el.classList.remove("flash");
+    void el.offsetWidth;
+    el.classList.add("flash");
+  };
+
+  const entries = [];
+  links.forEach((a) => entries.push({ kind: "Section", label: a.textContent.trim(), icon: "i-hash", el: document.querySelector(a.getAttribute("href")) }));
+  document.querySelector("#install [data-tabs]").querySelectorAll(":scope > .title [data-tab]").forEach((b) => entries.push({
+    kind: "Install", label: `Install on ${b.textContent}`, icon: "i-download",
+    el: b.closest("[data-tabs]"), before: () => b.click() }));
+  document.querySelectorAll("#keys .title [data-tab]").forEach((b) => entries.push({
+    kind: "Keys", label: `Bind keys on ${b.textContent}`, icon: "i-command",
+    el: b.closest("[data-tabs]"), before: () => b.click() }));
+  document.querySelectorAll("#keys .cols tr").forEach((tr) => {
+    const td = tr.querySelectorAll("td");
+    if (td.length === 2) entries.push({ kind: "Command", label: td[0].textContent.replace(/\s+/g, " ").trim(), note: td[1].textContent, icon: "i-command", el: tr });
+  });
+  document.querySelectorAll("#shortcuts .card").forEach((card) => {
+    const group = card.querySelector("h4").textContent;
+    card.querySelectorAll("tr").forEach((tr) => {
+      const td = tr.querySelectorAll("td");
+      entries.push({ kind: group, label: td[1].textContent, keys: td[0].innerHTML, icon: "i-keyboard", el: tr });
+    });
+  });
+  document.querySelectorAll("#help details").forEach((d) => {
+    const s = d.querySelector("summary").cloneNode(true);
+    s.querySelectorAll(".badge, svg").forEach((n) => n.remove());
+    entries.push({ kind: "Question", label: s.textContent.trim(), icon: "i-help", el: d });
+  });
+  document.querySelectorAll("#changelog .timeline > li").forEach((li) => entries.push({
+    kind: "Release", label: li.querySelector("h4").textContent, note: li.querySelector(".body li").textContent, icon: "i-history", el: li }));
+
+  const palette = document.getElementById("palette");
+  const input = document.getElementById("palette-input");
+  const results = document.getElementById("palette-results");
+  let shown = [], active = 0;
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const render = () => {
+    const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+    shown = entries.filter((e) => {
+      const hay = `${e.kind} ${e.label} ${e.note || ""} ${e.keys ? e.keys.replace(/<[^>]+>/g, " ") : ""}`.toLowerCase();
+      return words.every((w) => hay.includes(w));
+    }).slice(0, 40);
+    active = Math.min(active, Math.max(shown.length - 1, 0));
+    if (!shown.length) { results.innerHTML = '<div class="empty">No matches</div>'; return; }
+    let last = "";
+    results.innerHTML = shown.map((e, i) => {
+      const head = e.kind !== last ? `<div class="group-head">${esc(e.kind)}</div>` : "";
+      last = e.kind;
+      return `${head}<div class="opt" role="option" data-i="${i}" aria-selected="${i === active}">
+        <svg><use href="#${e.icon}"/></svg><span class="text">${esc(e.label)}${e.note ? `<span class="note">${esc(e.note)}</span>` : ""}</span>
+        ${e.keys ? `<span class="keys">${e.keys}</span>` : ""}</div>`;
+    }).join("");
+    results.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
+  };
+  const choose = (i) => {
+    const e = shown[i];
+    if (!e) return;
+    palette.hidePopover();
+    goTo(e.el, e.before);
+  };
+  const openPalette = () => {
+    if (palette.matches(":popover-open")) return;
+    input.value = ""; active = 0; render();
+    palette.showPopover();
+    input.focus();
+  };
+  document.getElementById("search-open").addEventListener("click", openPalette);
+  addEventListener("keydown", (e) => {
+    const typing = e.target.closest("input, textarea, select, [contenteditable]");
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); palette.matches(":popover-open") ? palette.hidePopover() : openPalette(); }
+    else if (e.key === "/" && !typing) { e.preventDefault(); openPalette(); }
+  });
+  input.addEventListener("input", () => { active = 0; render(); });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") { e.preventDefault(); active = (active + 1) % Math.max(shown.length, 1); render(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); active = (active - 1 + shown.length) % Math.max(shown.length, 1); render(); }
+    else if (e.key === "Enter") { e.preventDefault(); choose(active); }
+  });
+  results.addEventListener("click", (e) => { const o = e.target.closest(".opt"); if (o) choose(+o.dataset.i); });
+  results.addEventListener("pointermove", (e) => {
+    const o = e.target.closest(".opt");
+    if (o && +o.dataset.i !== active) { active = +o.dataset.i; results.querySelectorAll(".opt").forEach((n) => n.setAttribute("aria-selected", String(+n.dataset.i === active))); }
+  });
+
+  const term = document.querySelector("#term .screen");
+  const script = [
+    ["cmd", "screepy setup"],
+    ["out", "Detected compositor: Hyprland"],
+    ["out", "screepy binds no keys itself; add these bindings to your compositor."],
+    ["out", ""],
+    ["out", "Paste this into ~/.config/hypr/hyprland.conf:"],
+    ["out", ""],
+    ["out", "bind = , Print, exec, screepy open"],
+    ["out", "bind = SHIFT, Print, exec, screepy screen"],
+    ["dim", "…"],
+  ];
+  const line = (kind, text) => kind === "cmd"
+    ? `<span class="prompt">$</span> <span class="typed">${esc(text)}</span>`
+    : `<span class="${kind === "dim" ? "c" : ""}">${esc(text)}</span>`;
+  const full = () => { term.innerHTML = script.map(([k, t]) => line(k, t)).join("\n"); };
+  const play = async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    term.innerHTML = '<span class="prompt">$</span> <span class="typed"></span><span class="caret"></span>';
+    const typed = term.querySelector(".typed");
+    for (const ch of script[0][1]) { typed.textContent += ch; await wait(55 + Math.random() * 50); }
+    await wait(350);
+    term.querySelector(".caret").remove();
+    for (const [k, t] of script.slice(1)) { term.insertAdjacentHTML("beforeend", "\n" + line(k, t)); await wait(t ? 90 : 40); }
+    term.insertAdjacentHTML("beforeend", '\n<span class="prompt">$</span> <span class="caret"></span>');
+  };
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) full();
+  else {
+    term.innerHTML = '<span class="prompt">$</span> <span class="caret"></span>';
+    const seen = new IntersectionObserver((list) => {
+      if (list.some((x) => x.isIntersecting)) { seen.disconnect(); play(); }
+    }, { root: scroll, threshold: 0.6 });
+    seen.observe(term);
+  }
+
+  document.querySelectorAll("#features .grid .card").forEach((card) => {
+    card.addEventListener("pointermove", (e) => {
+      const r = card.getBoundingClientRect();
+      card.style.setProperty("--mx", `${e.clientX - r.left}px`);
+      card.style.setProperty("--my", `${e.clientY - r.top}px`);
+    });
+  });
+
+  const root = document.documentElement;
+  document.getElementById("theme").addEventListener("click", () => {
+    const next = root.dataset.theme === "light" ? "dark" : "light";
+    root.dataset.theme = next;
+    try { localStorage.setItem("screepy-theme", next); } catch {}
+  });
+</script>
+</body>
+</html>
