@@ -73,16 +73,10 @@ Hyprland, Sway and other wlr-layer-shell compositors.
 
 Frames come from `ext-image-copy-capture-v1`. If that is missing screepy uses
 `wlr-screencopy`, and `grim` as a last resort.
-Recordings use `wf-recorder` where `wlr-screencopy` exists. `wf-recorder` cannot record on
-compositors that only offer `ext-image-copy-capture-v1`, such as COSMIC, and older screepy
-releases failed there with:
 
-```
-compositor doesn't support wlr-screencopy-unstable-v1
-screepy: no recording
-```
-
-On those compositors screepy now captures the frames itself and encodes them with `ffmpeg`.
+Recordings use `wf-recorder` where `wlr-screencopy` exists. On compositors that only offer
+`ext-image-copy-capture-v1`, such as COSMIC, screepy captures the frames itself and encodes
+them with `ffmpeg`.
 
 ## Install
 
