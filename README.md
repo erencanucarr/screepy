@@ -294,6 +294,7 @@ With your keys bound (see [above](#bind-your-keys)), these are the commands and 
 |---|---|
 | `screepy open` | Open the overlay for a screenshot |
 | `screepy screen` | Save and copy the focused screen right away |
+| `screepy screen --all` | Save and copy every display in one image |
 | `screepy scroll` | Scrolling (long) screenshot |
 | `screepy record` · `gif` | Start a recording, or stop the running one |
 | `screepy text` | Recognise text in an area |
@@ -323,6 +324,7 @@ Exit status: `0` success, `1` failure or no daemon running, `2` invalid argument
 | drag | select an area |
 | <kbd>Space</kbd> | window mode |
 | <kbd>Tab</kbd> · <kbd>Shift</kbd><kbd>Tab</kbd> | area → window → screen |
+| <kbd>Ctrl</kbd><kbd>A</kbd> | select every display |
 | <kbd>R</kbd> | photo · video · GIF · text · QR |
 | <kbd>T</kbd> | delay 0 · 3 · 10 s |
 | <kbd>A</kbd> | audio on or off |

@@ -12,7 +12,10 @@ const CELLS: f64 = 13.0;
 pub fn paint(o: &Overlay, w: &PaintArea, s: &gtk4::Snapshot, width: f64, height: f64) {
     let app = o.app();
     let t = app.theme.borrow();
-    s.append_texture(o.texture(), &draw::rect(0.0, 0.0, width, height));
+    for i in 0..o.0.surfaces.len() {
+        let r = o.surface_rect(i);
+        s.append_texture(&o.0.surfaces[i].texture, &draw::rect(r.x, r.y, r.w, r.h));
+    }
     let layer = o.layer();
     if let Some(l) = &layer {
         l.snapshot(o, s);
@@ -65,7 +68,7 @@ pub fn paint(o: &Overlay, w: &PaintArea, s: &gtk4::Snapshot, width: f64, height:
 
 pub fn loupe_hex(o: &Overlay) -> String {
     let (px, py) = loupe_pixel(o);
-    let [r, g, b, _] = o.frame().pixel(px, py);
+    let [r, g, b, _] = o.probe(o.mouse()).0.pixel(px, py);
     Color {
         r: f32::from(r) / 255.0,
         g: f32::from(g) / 255.0,
@@ -77,12 +80,12 @@ pub fn loupe_hex(o: &Overlay) -> String {
 
 fn loupe_pixel(o: &Overlay) -> (u32, u32) {
     let m = o.mouse();
-    let k = o.k();
-    let fw = f64::from(o.frame().width().saturating_sub(1));
-    let fh = f64::from(o.frame().height().saturating_sub(1));
+    let (frame, _, k, at) = o.probe(m);
+    let fw = f64::from(frame.width().saturating_sub(1));
+    let fh = f64::from(frame.height().saturating_sub(1));
     (
-        (m.x * k).floor().clamp(0.0, fw) as u32,
-        (m.y * k).floor().clamp(0.0, fh) as u32,
+        ((m.x - at.x) * k).floor().clamp(0.0, fw) as u32,
+        ((m.y - at.y) * k).floor().clamp(0.0, fh) as u32,
     )
 }
 
@@ -90,6 +93,7 @@ fn loupe(o: &Overlay, w: &PaintArea, s: &gtk4::Snapshot, width: f64, height: f64
     let (px, py) = loupe_pixel(o);
     let hex = loupe_hex(o);
     let m = o.mouse();
+    let (frame, texture, _, bounds) = o.probe(m);
     let size = CELLS * ZOOM + 2.0;
 
     let coords = draw::layout(
@@ -105,12 +109,12 @@ fn loupe(o: &Overlay, w: &PaintArea, s: &gtk4::Snapshot, width: f64, height: f64
     let readout_h = ch + 10.0;
     let total_h = size + readout_h + 6.0;
 
-    let x = if m.x + 24.0 + size > width {
+    let x = if m.x + 24.0 + size > bounds.right().min(width) {
         m.x - 24.0 - size
     } else {
         m.x + 24.0
     };
-    let y = if m.y + 24.0 + total_h > height {
+    let y = if m.y + 24.0 + total_h > bounds.bottom().min(height) {
         m.y - 24.0 - total_h
     } else {
         m.y + 24.0
@@ -125,10 +129,10 @@ fn loupe(o: &Overlay, w: &PaintArea, s: &gtk4::Snapshot, width: f64, height: f64
     let img = Rect::new(
         x + 1.0 + (half - f64::from(px)) * ZOOM,
         y + 1.0 + (half - f64::from(py)) * ZOOM,
-        f64::from(o.frame().width()) * ZOOM,
-        f64::from(o.frame().height()) * ZOOM,
+        f64::from(frame.width()) * ZOOM,
+        f64::from(frame.height()) * ZOOM,
     );
-    draw::texture_nearest(s, o.texture(), &img);
+    draw::texture_nearest(s, texture, &img);
     let cell = Rect::new(
         x + 1.0 + half * ZOOM - 1.0,
         y + 1.0 + half * ZOOM - 1.0,
@@ -147,7 +151,7 @@ fn loupe(o: &Overlay, w: &PaintArea, s: &gtk4::Snapshot, width: f64, height: f64
     draw::text(s, &coords, cx, ty, t.c("bright"));
     cx += cw + 8.0;
     let sw = Rect::new(cx, panel.y + (readout_h - 10.0) / 2.0, 10.0, 10.0);
-    let [pr, pg, pb, _] = o.frame().pixel(px, py);
+    let [pr, pg, pb, _] = frame.pixel(px, py);
     let pix = Color {
         r: f32::from(pr) / 255.0,
         g: f32::from(pg) / 255.0,

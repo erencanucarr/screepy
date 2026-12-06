@@ -16,6 +16,7 @@ pub use server::{listen, remove_socket};
 pub enum Command {
     Open { kind: Kind },
     Screen,
+    ScreenAll,
     Stop,
     Cancel,
     Capture,
@@ -34,6 +35,7 @@ impl Command {
             self,
             Command::Open { .. }
                 | Command::Screen
+                | Command::ScreenAll
                 | Command::Pin { .. }
                 | Command::RestoreClipboard
         )
@@ -88,6 +90,7 @@ pub fn parse_args(args: &[String]) -> Result<Invocation, String> {
         ["text"] => open(Kind::Text),
         ["qr"] => open(Kind::Qr),
         ["screen"] => Ok(Invocation::Send(Command::Screen)),
+        ["screen", "--all"] => Ok(Invocation::Send(Command::ScreenAll)),
         ["stop"] => Ok(Invocation::Send(Command::Stop)),
         ["cancel"] => Ok(Invocation::Send(Command::Cancel)),
         ["capture"] => Ok(Invocation::Send(Command::Capture)),
@@ -121,6 +124,7 @@ pub fn parse_args(args: &[String]) -> Result<Invocation, String> {
 
 pub const USAGE: &str = "usage: screepy daemon
        screepy open|screen|scroll|record|gif|text|qr|stop|cancel|capture
+       screepy screen --all
        screepy mode region|window|screen
        screepy unpin-all|restore-clipboard|reload|quit
        screepy pin <file>";
@@ -174,6 +178,7 @@ mod tests {
         let starts = [
             Command::Open { kind: Kind::Photo },
             Command::Screen,
+            Command::ScreenAll,
             Command::Pin {
                 path: PathBuf::from("/tmp/a.png"),
             },

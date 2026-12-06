@@ -263,7 +263,8 @@ impl Editor {
     }
 
     fn place(&self, o: &Overlay) {
-        let (vw, vh) = o.view_size();
+        let home = o.stage_rect();
+        let (vw, vh) = (home.w, home.h);
         let app = o.app();
         let m = app.theme.borrow().m.clone();
         let layout = bar::layout_for(vw - 16.0, &m, app.theme.borrow().inks.len());
@@ -273,7 +274,8 @@ impl Editor {
             self.bar.sync(&self.view());
         }
         let (bw, bh) = natural_size(&self.bar.root);
-        let p = bar::place(&o.selection(), bw, bh, vw, vh);
+        let sel = o.selection().translate(-home.x, -home.y);
+        let p = bar::place(&sel, bw, bh, vw, vh);
         self.bar.root.set_margin_start(p.x.max(0.0) as i32);
         self.bar.root.set_margin_top(p.y.max(0.0) as i32);
 
@@ -313,7 +315,8 @@ impl Editor {
             return;
         };
         let (at_x, at_y) = (f64::from(at.x()), f64::from(at.y()));
-        let (vw, vh) = o.view_size();
+        let home = o.stage_rect();
+        let (vw, vh) = (home.w, home.h);
         let app = o.app();
         let m = app.theme.borrow().m.clone();
         let (pw, ph) = natural_size(&self.bar.pop);
@@ -457,9 +460,11 @@ impl Editor {
         self.entry.set_text("");
         self.entry.set_width_chars(1);
         self.fit_entry();
+        let home = o.stage_rect();
         self.entry_box
-            .set_margin_start((top.x - 4.0).max(0.0) as i32);
-        self.entry_box.set_margin_top((top.y - 4.0).max(0.0) as i32);
+            .set_margin_start((top.x - home.x - 4.0).max(0.0) as i32);
+        self.entry_box
+            .set_margin_top((top.y - home.y - 4.0).max(0.0) as i32);
         self.entry_box.set_visible(true);
         self.entry.grab_focus();
     }
@@ -533,15 +538,16 @@ impl Editor {
         let renderer = o.window().renderer()?;
         let app = o.app();
         let theme = app.theme.borrow();
+        let frame = o.frame();
         let canvas = o.canvas().clone().upcast::<gtk4::Widget>();
         let painter = Painter {
             widget: &canvas,
             theme: &theme,
-            frame: o.frame(),
+            frame: &frame,
             k: o.k(),
             blur: &self.blur,
         };
-        render::flatten(&painter, &renderer, o.texture(), o.view_size(), c, &marks)
+        render::flatten(&painter, &renderer, &o.texture(), o.view_size(), c, &marks)
     }
 
     fn settle(&self) {
@@ -585,10 +591,7 @@ impl Editor {
         self.st.borrow_mut().busy = true;
         self.refresh();
         let app = o.app();
-        let area = crate::shot::Area {
-            output: o.output().name.clone(),
-            rect: Self::page(o),
-        };
+        let area = o.area_of(Self::page(o));
         let weak = o.downgrade();
         let me = self.me.clone();
         glib::spawn_future_local(async move {
@@ -880,11 +883,12 @@ impl OverlayLayer for Editor {
         }
         let app = o.app();
         let theme = app.theme.borrow();
+        let frame = o.frame();
         let canvas = o.canvas().clone().upcast::<gtk4::Widget>();
         let painter = Painter {
             widget: &canvas,
             theme: &theme,
-            frame: o.frame(),
+            frame: &frame,
             k: o.k(),
             blur: &self.blur,
         };
@@ -927,8 +931,7 @@ impl OverlayLayer for Editor {
                 if pressed && self.st.borrow().op.is_some() {
                     self.drag(o, at);
                 } else {
-                    o.canvas()
-                        .set_cursor_from_name(Some(self.cursor_for(o, at)));
+                    o.set_cursor(self.cursor_for(o, at));
                     if self.st.borrow().picking {
                         o.queue_draw();
                     }
@@ -972,6 +975,6 @@ impl OverlayLayer for Editor {
         if let Some(display) = gdk::Display::default() {
             gtk4::style_context_remove_provider_for_display(&display, &self.css);
         }
-        o.canvas().set_cursor_from_name(Some("crosshair"));
+        o.set_cursor("crosshair");
     }
 }

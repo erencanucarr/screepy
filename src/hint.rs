@@ -14,7 +14,9 @@ pub fn should_show(action: &Action, terminal: bool, seen: bool) -> bool {
         && !seen
         && matches!(
             action,
-            Action::Run(Invocation::Send(Command::Open { .. } | Command::Screen))
+            Action::Run(Invocation::Send(
+                Command::Open { .. } | Command::Screen | Command::ScreenAll
+            ))
         )
 }
 

@@ -4,8 +4,10 @@ use std::sync::Arc;
 
 use gtk4::{gdk, gio, glib, prelude::*};
 
+use crate::compositor::OutputInfo;
 use crate::compositor::{self, Compositor};
 use crate::config::{self, Config};
+use crate::geom::Rect;
 use crate::i18n::{self, Strings};
 use crate::ipc::{self, Command, Reply};
 use crate::pins::Pins;
@@ -14,7 +16,7 @@ use crate::result_card::ResultCard;
 use crate::scroll::Scroller;
 use crate::shot::Kind;
 use crate::theme::{self, Theme};
-use crate::ui::overlay::Overlay;
+use crate::ui::overlay::{Overlay, Shot};
 use crate::{capture, clipboard, deliver, notify, ui};
 
 pub const APP_ID: &str = "dev.screepy.Screepy";
@@ -100,7 +102,7 @@ impl App {
 
     pub(crate) fn overlay_closed(&self, o: &Overlay) {
         let mut slot = self.overlay.borrow_mut();
-        if slot.as_ref().is_some_and(|cur| cur.window() == o.window()) {
+        if slot.as_ref().is_some_and(|cur| cur.same(o)) {
             *slot = None;
         }
     }
@@ -151,18 +153,35 @@ impl App {
             notify::send(self.t.app, self.t.failed, "");
             return;
         };
-        let info = ui::output_info(&monitor);
+        let focused = ui::output_info(&monitor);
+        let mut monitors = ui::monitors();
+        if monitors.is_empty() {
+            monitors.push(monitor);
+        }
+        let infos: Vec<OutputInfo> = monitors.iter().map(ui::output_info).collect();
+        let home = infos
+            .iter()
+            .position(|o| o.name == focused.name)
+            .unwrap_or(0);
         self.freezing.set(true);
         let ticket = self.freeze_gen.get();
         let app = self.clone();
         glib::spawn_future_local(async move {
             app.pins.settle().await;
             let comp = app.compositor.clone();
-            let out = info.clone();
+            let outs = infos.clone();
             let job = gio::spawn_blocking(move || {
-                let frame = capture::grab_output(&out.name, comp.as_ref())?;
-                let windows = comp.windows(&out);
-                anyhow::Ok((frame, windows))
+                let frames = capture::grab_outputs(&outs, &outs[home].name, Some(comp.as_ref()))?;
+                let b = capture::bounds(&outs);
+                let windows: Vec<Rect> = outs
+                    .iter()
+                    .flat_map(|o| {
+                        comp.windows(o)
+                            .into_iter()
+                            .map(|w| w.translate(o.x - b.x, o.y - b.y))
+                    })
+                    .collect();
+                anyhow::Ok((frames, windows))
             })
             .await;
             app.freezing.set(false);
@@ -170,8 +189,18 @@ impl App {
                 return;
             }
             match job {
-                Ok(Ok((frame, windows))) => {
-                    let o = Overlay::open(&app, kind, frame, info, &monitor, windows);
+                Ok(Ok((frames, windows))) => {
+                    let shots = infos
+                        .into_iter()
+                        .zip(monitors)
+                        .zip(frames)
+                        .map(|((output, monitor), frame)| Shot {
+                            output,
+                            monitor,
+                            frame,
+                        })
+                        .collect();
+                    let o = Overlay::open(&app, kind, shots, home, windows);
                     app.overlay.replace(Some(o));
                 }
                 Ok(Err(e)) => {
@@ -183,7 +212,7 @@ impl App {
         });
     }
 
-    pub fn screen(self: &Rc<Self>) {
+    pub fn screen(self: &Rc<Self>, all: bool) {
         if self.overlay.borrow().is_some()
             || self.freezing.get()
             || self.recorder.busy()
@@ -191,7 +220,11 @@ impl App {
         {
             return;
         }
-        deliver::screen(self);
+        if all {
+            deliver::screen_all(self);
+        } else {
+            deliver::screen(self);
+        }
     }
 
     pub fn set_capturing(&self, on: bool) {
@@ -201,7 +234,8 @@ impl App {
     pub fn dispatch(self: &Rc<Self>, cmd: Command) -> Reply {
         match cmd {
             Command::Open { kind } => self.open(kind),
-            Command::Screen => self.screen(),
+            Command::Screen => self.screen(false),
+            Command::ScreenAll => self.screen(true),
             Command::Stop => {
                 if self.scroller.busy() {
                     self.scroller.finish(self);

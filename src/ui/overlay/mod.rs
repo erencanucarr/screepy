@@ -6,11 +6,11 @@ use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::time::{Duration, Instant};
 
-use gtk4::{gdk, glib, prelude::*};
+use gtk4::{gdk, glib, graphene, prelude::*};
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
 
 use crate::app::App;
-use crate::capture::Frame;
+use crate::capture::{self, Frame};
 use crate::compositor::OutputInfo;
 use crate::geom::{self, Handle, PixelRect, Point, Rect};
 use crate::shot::{Area, DELAYS, Kind, Mode};
@@ -45,21 +45,34 @@ struct State {
     what: Option<String>,
 }
 
-pub struct Inner {
-    app: Rc<App>,
+pub struct Shot {
+    pub output: OutputInfo,
+    pub monitor: gdk::Monitor,
+    pub frame: Frame,
+}
+
+struct Surface {
     window: gtk4::Window,
     stage: gtk4::Overlay,
     canvas: PaintArea,
-    bar: CaptureBar,
+    output: OutputInfo,
+    rect: Rect,
     frame: Frame,
     texture: gdk::Texture,
-    output: OutputInfo,
+}
+
+pub struct Inner {
+    app: Rc<App>,
+    surfaces: Vec<Surface>,
+    home: Cell<usize>,
+    bar: CaptureBar,
+    desk: RefCell<Option<(f64, Frame, gdk::Texture)>>,
     windows: Vec<Rect>,
     kinds: Vec<Kind>,
     st: RefCell<State>,
     layer: RefCell<Option<Rc<dyn OverlayLayer>>>,
     closed: Cell<bool>,
-    hovering: Cell<bool>,
+    hover: Cell<Option<usize>>,
 }
 
 #[derive(Clone)]
@@ -87,36 +100,67 @@ fn frame_texture(frame: &Frame) -> gdk::Texture {
     .upcast()
 }
 
+fn surface_window(app: &Rc<App>, monitor: &gdk::Monitor, keyboard: bool) -> gtk4::Window {
+    let window = gtk4::Window::new();
+    window.set_application(Some(&app.gtk));
+    window.add_css_class("screepy");
+    window.set_decorated(false);
+    window.init_layer_shell();
+    window.set_layer(Layer::Overlay);
+    window.set_namespace(Some("screepy"));
+    for e in [Edge::Left, Edge::Right, Edge::Top, Edge::Bottom] {
+        window.set_anchor(e, true);
+    }
+    window.set_exclusive_zone(-1);
+    window.set_keyboard_mode(if keyboard {
+        KeyboardMode::Exclusive
+    } else {
+        KeyboardMode::None
+    });
+    window.set_monitor(Some(monitor));
+    window
+}
+
 impl Overlay {
     pub fn open(
         app: &Rc<App>,
         kind: Kind,
-        frame: Frame,
-        output: OutputInfo,
-        monitor: &gdk::Monitor,
+        shots: Vec<Shot>,
+        home: usize,
         windows: Vec<Rect>,
     ) -> Overlay {
-        let window = gtk4::Window::new();
-        window.set_application(Some(&app.gtk));
-        window.add_css_class("screepy");
-        window.set_decorated(false);
-        window.init_layer_shell();
-        window.set_layer(Layer::Overlay);
-        window.set_namespace(Some("screepy"));
-        for e in [Edge::Left, Edge::Right, Edge::Top, Edge::Bottom] {
-            window.set_anchor(e, true);
-        }
-        window.set_exclusive_zone(-1);
-        window.set_keyboard_mode(KeyboardMode::Exclusive);
-        window.set_monitor(Some(monitor));
+        let home = home.min(shots.len().saturating_sub(1));
+        let bounds = capture::bounds(shots.iter().map(|s| &s.output));
 
-        let stage = gtk4::Overlay::new();
-        let canvas = PaintArea::new();
-        canvas.set_hexpand(true);
-        canvas.set_vexpand(true);
-        canvas.set_cursor_from_name(Some("crosshair"));
-        stage.set_child(Some(&canvas));
-        window.set_child(Some(&stage));
+        let surfaces: Vec<Surface> = shots
+            .into_iter()
+            .enumerate()
+            .map(|(i, shot)| {
+                let window = surface_window(app, &shot.monitor, i == home);
+                let stage = gtk4::Overlay::new();
+                let canvas = PaintArea::new();
+                canvas.set_hexpand(true);
+                canvas.set_vexpand(true);
+                canvas.set_cursor_from_name(Some("crosshair"));
+                stage.set_child(Some(&canvas));
+                window.set_child(Some(&stage));
+                let rect = Rect::new(
+                    shot.output.x - bounds.x,
+                    shot.output.y - bounds.y,
+                    shot.output.width,
+                    shot.output.height,
+                );
+                Surface {
+                    window,
+                    stage,
+                    canvas,
+                    output: shot.output,
+                    rect,
+                    texture: frame_texture(&shot.frame),
+                    frame: shot.frame,
+                }
+            })
+            .collect();
 
         let config = app.config.borrow();
         let kinds: Vec<Kind> = Kind::ALL
@@ -138,17 +182,14 @@ impl Overlay {
             }
         });
         let bar = CaptureBar::new(app.t, &kinds, app.compositor.has_windows(), on_bar);
-        stage.add_overlay(&bar.root);
+        surfaces[home].stage.add_overlay(&bar.root);
 
         let inner = Rc::new(Inner {
             app: app.clone(),
-            window,
-            stage,
-            canvas,
+            surfaces,
+            home: Cell::new(home),
             bar,
-            texture: frame_texture(&frame),
-            frame,
-            output,
+            desk: RefCell::new(None),
             windows,
             kinds,
             st: RefCell::new(State {
@@ -165,13 +206,18 @@ impl Overlay {
             }),
             layer: RefCell::new(None),
             closed: Cell::new(false),
-            hovering: Cell::new(false),
+            hover: Cell::new(None),
         });
         let o = Overlay(inner);
         slot.replace(Some(o.downgrade()));
         o.wire();
         o.sync_bar();
-        o.0.window.present();
+        for (i, s) in o.0.surfaces.iter().enumerate() {
+            if i != home {
+                s.window.present();
+            }
+        }
+        o.0.surfaces[home].window.present();
         o
     }
 
@@ -179,60 +225,146 @@ impl Overlay {
         WeakOverlay(Rc::downgrade(&self.0))
     }
 
+    pub fn same(&self, other: &Overlay) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+
+    fn spans(&self) -> bool {
+        self.0.surfaces.len() > 1
+    }
+
     fn wire(&self) {
-        let weak = self.downgrade();
-        self.0.canvas.set_draw(move |w, s, width, height| {
-            if let Some(o) = weak.upgrade() {
-                view::paint(&o, w, s, width, height);
-            }
-        });
+        for (i, surface) in self.0.surfaces.iter().enumerate() {
+            let weak = self.downgrade();
+            surface.canvas.set_draw(move |w, s, _, _| {
+                if let Some(o) = weak.upgrade() {
+                    let r = o.surface_rect(i);
+                    let (vw, vh) = o.view_size();
+                    s.save();
+                    s.translate(&graphene::Point::new(-r.x as f32, -r.y as f32));
+                    view::paint(&o, w, s, vw, vh);
+                    s.restore();
+                }
+            });
 
-        let legacy = gtk4::EventControllerLegacy::new();
-        let weak = self.downgrade();
-        legacy.connect_event(move |_, ev| {
-            let Some(o) = weak.upgrade() else {
-                return glib::Propagation::Proceed;
-            };
-            o.pointer_event(ev)
-        });
-        self.0.canvas.add_controller(legacy);
+            let legacy = gtk4::EventControllerLegacy::new();
+            let weak = self.downgrade();
+            legacy.connect_event(move |_, ev| {
+                let Some(o) = weak.upgrade() else {
+                    return glib::Propagation::Proceed;
+                };
+                o.pointer_event(i, ev)
+            });
+            surface.canvas.add_controller(legacy);
 
-        let hover = gtk4::EventControllerMotion::new();
-        let weak = self.downgrade();
-        hover.connect_enter(move |_, x, y| {
-            let Some(o) = weak.upgrade() else {
-                return;
-            };
-            o.0.hovering.set(true);
-            if o.0.st.borrow().op.is_none() {
-                let p = o.clamp(x, y);
-                o.motion(p);
-            }
-        });
-        let weak = self.downgrade();
-        hover.connect_leave(move |_| {
-            if let Some(o) = weak.upgrade() {
-                o.0.hovering.set(false);
-                o.queue_draw();
-            }
-        });
-        self.0.canvas.add_controller(hover);
+            let hover = gtk4::EventControllerMotion::new();
+            let weak = self.downgrade();
+            hover.connect_enter(move |_, x, y| {
+                let Some(o) = weak.upgrade() else {
+                    return;
+                };
+                o.0.hover.set(Some(i));
+                if o.0.st.borrow().op.is_none() {
+                    let p = o.at(i, x, y);
+                    o.motion(p);
+                }
+            });
+            let weak = self.downgrade();
+            hover.connect_leave(move |_| {
+                if let Some(o) = weak.upgrade() {
+                    if o.0.hover.get() == Some(i) {
+                        o.0.hover.set(None);
+                    }
+                    o.queue_draw();
+                }
+            });
+            surface.canvas.add_controller(hover);
 
-        let keys = gtk4::EventControllerKey::new();
-        let weak = self.downgrade();
-        keys.connect_key_pressed(move |_, key, _, mods| match weak.upgrade() {
-            Some(o) if o.key(key, mods) => glib::Propagation::Stop,
-            _ => glib::Propagation::Proceed,
-        });
-        self.0.window.add_controller(keys);
+            let keys = gtk4::EventControllerKey::new();
+            let weak = self.downgrade();
+            keys.connect_key_pressed(move |_, key, _, mods| match weak.upgrade() {
+                Some(o) if o.key(key, mods) => glib::Propagation::Stop,
+                _ => glib::Propagation::Proceed,
+            });
+            surface.window.add_controller(keys);
 
-        let weak = self.downgrade();
-        self.0.window.connect_close_request(move |_| {
-            if let Some(o) = weak.upgrade() {
-                o.close();
-            }
-            glib::Propagation::Proceed
-        });
+            let weak = self.downgrade();
+            surface.window.connect_close_request(move |_| {
+                if let Some(o) = weak.upgrade() {
+                    o.close();
+                }
+                glib::Propagation::Proceed
+            });
+        }
+    }
+
+    // ---- surfaces
+
+    fn surface_rect(&self, i: usize) -> Rect {
+        if self.spans() {
+            self.0.surfaces[i].rect
+        } else {
+            self.view_rect()
+        }
+    }
+
+    fn surface_at(&self, p: Point) -> Option<usize> {
+        (0..self.0.surfaces.len()).find(|&i| self.surface_rect(i).contains(p))
+    }
+
+    fn surface_for(&self, r: &Rect) -> usize {
+        let best = (0..self.0.surfaces.len())
+            .map(|i| {
+                let a = r.clamp_to(&self.surface_rect(i));
+                (i, a.w * a.h)
+            })
+            .max_by(|a, b| a.1.total_cmp(&b.1));
+        match best {
+            Some((i, area)) if area > 0.0 => i,
+            _ => self.0.home.get(),
+        }
+    }
+
+    fn rehome(&self, i: usize) {
+        let old = self.0.home.replace(i);
+        if old == i {
+            return;
+        }
+        self.0.surfaces[old]
+            .window
+            .set_keyboard_mode(KeyboardMode::None);
+        self.0.surfaces[i]
+            .window
+            .set_keyboard_mode(KeyboardMode::Exclusive);
+    }
+
+    fn follow_selection(&self) {
+        if !self.spans() || self.phase() != Phase::Adjust {
+            return;
+        }
+        let i = self.surface_for(&self.selection());
+        if i == self.0.home.get() {
+            return;
+        }
+        let layer = self.layer();
+        if let Some(l) = &layer {
+            l.detach(self);
+        }
+        self.rehome(i);
+        self.queue_draw();
+    }
+
+    fn at(&self, i: usize, x: f64, y: f64) -> Point {
+        let r = self.surface_rect(i);
+        self.clamp(x + r.x, y + r.y)
+    }
+
+    pub(super) fn probe(&self, p: Point) -> (&Frame, &gdk::Texture, f64, Rect) {
+        let i = self.surface_at(p).unwrap_or(self.0.home.get());
+        let s = &self.0.surfaces[i];
+        let r = self.surface_rect(i);
+        let k = f64::from(s.frame.width()) / r.w.max(1.0);
+        (&s.frame, &s.texture, k, r)
     }
 
     // ---- accessors for feature layers
@@ -241,28 +373,83 @@ impl Overlay {
         self.0.app.clone()
     }
 
-    pub fn frame(&self) -> &Frame {
-        &self.0.frame
+    pub fn frame(&self) -> Frame {
+        self.desk(self.k()).0
     }
 
-    pub fn texture(&self) -> &gdk::Texture {
-        &self.0.texture
+    pub fn texture(&self) -> gdk::Texture {
+        self.desk(self.k()).1
     }
 
-    pub fn output(&self) -> &OutputInfo {
-        &self.0.output
+    fn desk(&self, k: f64) -> (Frame, gdk::Texture) {
+        if let [s] = self.0.surfaces.as_slice() {
+            return (s.frame.clone(), s.texture.clone());
+        }
+        if let Some((dk, f, t)) = self.0.desk.borrow().as_ref()
+            && *dk == k
+        {
+            return (f.clone(), t.clone());
+        }
+        let outputs: Vec<OutputInfo> = self.0.surfaces.iter().map(|s| s.output.clone()).collect();
+        let frames: Vec<Frame> = self.0.surfaces.iter().map(|s| s.frame.clone()).collect();
+        let frame = capture::desktop(&outputs, &frames, Some(k));
+        let texture = frame_texture(&frame);
+        self.0
+            .desk
+            .replace(Some((k, frame.clone(), texture.clone())));
+        (frame, texture)
+    }
+
+    fn scale_for(&self, r: &Rect) -> f64 {
+        let scales = self.0.surfaces.iter().enumerate().map(|(i, s)| {
+            let a = r.clamp_to(&self.surface_rect(i));
+            (
+                a.w * a.h > 0.0,
+                capture::scale_of(&s.output, &s.frame.image),
+            )
+        });
+        let touched = scales
+            .clone()
+            .filter(|(hit, _)| *hit)
+            .map(|(_, k)| k)
+            .fold(0.0, f64::max);
+        if touched > 0.0 {
+            touched
+        } else {
+            scales.map(|(_, k)| k).fold(f64::MIN_POSITIVE, f64::max)
+        }
+    }
+
+    fn crop_image(&self, r: &Rect) -> Option<image::RgbaImage> {
+        let c = self.crop_of(r)?;
+        let k = if self.spans() {
+            self.scale_for(r)
+        } else {
+            self.k()
+        };
+        Some(self.desk(k).0.crop(c))
     }
 
     pub fn window(&self) -> &gtk4::Window {
-        &self.0.window
+        &self.0.surfaces[self.0.home.get()].window
     }
 
     pub fn stage(&self) -> &gtk4::Overlay {
-        &self.0.stage
+        &self.0.surfaces[self.0.home.get()].stage
+    }
+
+    pub fn stage_rect(&self) -> Rect {
+        self.surface_rect(self.0.home.get())
     }
 
     pub fn canvas(&self) -> &PaintArea {
-        &self.0.canvas
+        &self.0.surfaces[self.0.home.get()].canvas
+    }
+
+    pub fn set_cursor(&self, name: &str) {
+        for s in &self.0.surfaces {
+            s.canvas.set_cursor_from_name(Some(name));
+        }
     }
 
     pub fn kind(&self) -> Kind {
@@ -290,13 +477,17 @@ impl Overlay {
     }
 
     pub fn view_size(&self) -> (f64, f64) {
-        let w = f64::from(self.0.canvas.width());
-        let h = f64::from(self.0.canvas.height());
-        if w > 0.0 && h > 0.0 {
-            (w, h)
-        } else {
-            (self.0.output.width, self.0.output.height)
+        if let [s] = self.0.surfaces.as_slice() {
+            let w = f64::from(s.canvas.width());
+            let h = f64::from(s.canvas.height());
+            return if w > 0.0 && h > 0.0 {
+                (w, h)
+            } else {
+                (s.output.width, s.output.height)
+            };
         }
+        let b = capture::bounds(self.0.surfaces.iter().map(|s| &s.output));
+        (b.w, b.h)
     }
 
     pub fn view_rect(&self) -> Rect {
@@ -304,8 +495,23 @@ impl Overlay {
         Rect::new(0.0, 0.0, w, h)
     }
 
+    fn desk_px(&self, k: f64) -> (u32, u32) {
+        if let [s] = self.0.surfaces.as_slice() {
+            return (s.frame.width(), s.frame.height());
+        }
+        let (w, h) = self.view_size();
+        (
+            (w * k).round().max(1.0) as u32,
+            (h * k).round().max(1.0) as u32,
+        )
+    }
+
     pub fn k(&self) -> f64 {
-        f64::from(self.0.frame.width()) / self.view_size().0.max(1.0)
+        if self.spans() {
+            self.scale_for(&self.selection())
+        } else {
+            f64::from(self.desk_px(1.0).0) / self.view_size().0.max(1.0)
+        }
     }
 
     pub fn hover_window(&self) -> Option<Rect> {
@@ -322,7 +528,10 @@ impl Overlay {
             return drag;
         }
         match mode {
-            Mode::Screen => self.view_rect(),
+            Mode::Screen => {
+                let i = self.surface_at(self.mouse()).unwrap_or(self.0.home.get());
+                self.surface_rect(i)
+            }
             Mode::Window => self.hover_window().unwrap_or_default(),
             Mode::Region => drag,
         }
@@ -335,18 +544,26 @@ impl Overlay {
 
     pub fn crop_of(&self, r: &Rect) -> Option<PixelRect> {
         let (w, h) = self.view_size();
-        geom::crop(r, w, h, self.0.frame.width(), self.0.frame.height())
+        let k = if self.spans() { self.scale_for(r) } else { 1.0 };
+        let (fw, fh) = self.desk_px(k);
+        geom::crop(r, w, h, fw, fh)
     }
 
     pub fn crop(&self) -> Option<PixelRect> {
         self.crop_of(&self.selection())
     }
 
-    pub fn area(&self) -> Area {
+    pub fn area_of(&self, r: Rect) -> Area {
+        let i = self.surface_for(&r);
+        let s = self.surface_rect(i);
         Area {
-            output: self.0.output.name.clone(),
-            rect: self.selection(),
+            output: self.0.surfaces[i].output.name.clone(),
+            rect: r.translate(-s.x, -s.y),
         }
+    }
+
+    pub fn area(&self) -> Area {
+        self.area_of(self.selection())
     }
 
     pub fn what(&self) -> String {
@@ -367,11 +584,13 @@ impl Overlay {
     }
 
     pub fn hovering(&self) -> bool {
-        self.0.hovering.get()
+        self.0.hover.get().is_some()
     }
 
     pub fn queue_draw(&self) {
-        self.0.canvas.queue_draw();
+        for s in &self.0.surfaces {
+            s.canvas.queue_draw();
+        }
     }
 
     pub fn layer(&self) -> Option<Rc<dyn OverlayLayer>> {
@@ -417,8 +636,10 @@ impl Overlay {
             prefs.audio = st.audio;
         }
         self.0.app.prefs.set(prefs);
-        self.0.window.set_visible(false);
-        self.0.window.destroy();
+        for s in &self.0.surfaces {
+            s.window.set_visible(false);
+            s.window.destroy();
+        }
         self.0.app.overlay_closed(self);
     }
 
@@ -489,11 +710,30 @@ impl Overlay {
     }
 
     pub fn confirm(&self) {
-        let Some(c) = self.crop() else {
+        let Some(img) = self.crop_image(&self.selection()) else {
             return;
         };
-        let img = self.0.frame.crop(c);
         self.deliver_photo(img, false);
+    }
+
+    fn select_all(&self) {
+        {
+            let mut st = self.0.st.borrow_mut();
+            st.drag = self.view_rect();
+            st.mode = Mode::Region;
+        }
+        self.sync_bar();
+        self.fire(false);
+    }
+
+    fn single_output(&self, r: &Rect) -> Option<(OutputInfo, Rect, PixelRect, f64)> {
+        let i = self.surface_for(r);
+        let s = &self.0.surfaces[i];
+        let sr = self.surface_rect(i);
+        let local = r.clamp_to(&sr).translate(-sr.x, -sr.y);
+        let crop = geom::crop(&local, sr.w, sr.h, s.frame.width(), s.frame.height())?;
+        let k = f64::from(s.frame.width()) / sr.w.max(1.0);
+        Some((s.output.clone(), local, crop, k))
     }
 
     fn fire(&self, quick: bool) {
@@ -515,12 +755,15 @@ impl Overlay {
         let app = self.app();
         match kind {
             Kind::Video | Kind::Gif => {
+                let Some((output, area, crop, k)) = self.single_output(&r) else {
+                    return;
+                };
                 let req = record::RecordRequest {
                     kind,
-                    output: self.0.output.clone(),
-                    area: r,
-                    crop: c,
-                    k: self.k(),
+                    output,
+                    area,
+                    crop,
+                    k,
                     full: mode == Mode::Screen,
                     delay,
                     audio: self.0.st.borrow().audio,
@@ -529,11 +772,14 @@ impl Overlay {
                 app.recorder.start(&app, req);
             }
             Kind::Scroll => {
+                let Some((output, area, crop, k)) = self.single_output(&r) else {
+                    return;
+                };
                 let req = scroll::ScrollRequest {
-                    output: self.0.output.clone(),
-                    area: r,
-                    crop: c,
-                    k: self.k(),
+                    output,
+                    area,
+                    crop,
+                    k,
                 };
                 self.close();
                 app.scroller.start(&app, req);
@@ -547,17 +793,25 @@ impl Overlay {
                     st.mode = Mode::Region;
                     st.phase = Phase::Adjust;
                 }
+                self.rehome(self.surface_for(&r));
                 self.sync_bar();
                 self.queue_draw();
                 editor::begin(self);
             }
-            Kind::Text => ocr::open(self, r),
+            Kind::Text => {
+                {
+                    let mut st = self.0.st.borrow_mut();
+                    st.drag = r;
+                    st.mode = Mode::Region;
+                }
+                self.rehome(self.surface_for(&r));
+                ocr::open(self, r);
+            }
             Kind::Qr => {
-                let img = self.0.frame.crop(c);
-                let area = Area {
-                    output: self.0.output.name.clone(),
-                    rect: r,
+                let Some(img) = self.crop_image(&r) else {
+                    return;
                 };
+                let area = self.area_of(r);
                 self.close();
                 qr::scan(&app, img, area);
             }
@@ -570,13 +824,12 @@ impl Overlay {
             }
             Kind::Photo => {
                 let what = self.what();
-                let area = Area {
-                    output: self.0.output.name.clone(),
-                    rect: r,
-                };
-                let output = self.0.output.name.clone();
+                let area = self.area_of(r);
+                let outputs: Vec<OutputInfo> =
+                    self.0.surfaces.iter().map(|s| s.output.clone()).collect();
                 self.close();
-                deliver::delayed_photo(&app, output, c, delay, what, area);
+                let k = self.spans().then(|| self.scale_for(&r));
+                deliver::delayed_photo(&app, outputs, k, c, delay, what, area);
             }
         }
     }
@@ -604,6 +857,9 @@ impl Overlay {
                 }
             }
             _ if phase != Phase::Aim || self.0.layer.borrow().is_some() => return false,
+            gdk::Key::a | gdk::Key::A if mods.contains(gdk::ModifierType::CONTROL_MASK) => {
+                self.select_all()
+            }
             gdk::Key::space if has_windows => self.set_mode(Mode::Window),
             gdk::Key::Tab => {
                 let m = self.mode().cycle(1, has_windows);
@@ -635,14 +891,16 @@ impl Overlay {
         Point::new(x.clamp(0.0, w), y.clamp(0.0, h))
     }
 
-    fn pointer_event(&self, ev: &gdk::Event) -> glib::Propagation {
+    fn pointer_event(&self, i: usize, ev: &gdk::Event) -> glib::Propagation {
         let Some((x, y)) = ev.position() else {
             return glib::Propagation::Proceed;
         };
-        let p = self.clamp(x, y);
+        let p = self.at(i, x, y);
         match ev.event_type() {
             gdk::EventType::MotionNotify => {
-                self.0.hovering.set(true);
+                if self.0.hover.get().is_none() {
+                    self.0.hover.set(Some(i));
+                }
                 self.motion(p);
             }
             gdk::EventType::ButtonPress => {
@@ -773,7 +1031,7 @@ impl Overlay {
         } else {
             "crosshair"
         };
-        self.0.canvas.set_cursor_from_name(Some(name));
+        self.set_cursor(name);
     }
 
     fn release(&self, p: Point, button: u32) {
@@ -783,6 +1041,7 @@ impl Overlay {
                 if let Some(layer) = self.layer() {
                     layer.pointer(self, PointerEvent::Release { at: p, button });
                 }
+                self.follow_selection();
             }
             Some(Op::New(_)) => {
                 let (phase, mode, drag) = {
@@ -799,6 +1058,7 @@ impl Overlay {
                 if let Some(layer) = self.layer() {
                     layer.selection_changed(self);
                 }
+                self.follow_selection();
             }
             None => {}
         }

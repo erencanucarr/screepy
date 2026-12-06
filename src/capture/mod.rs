@@ -1,13 +1,16 @@
 mod grim;
 mod pixels;
+mod span;
 mod wayland;
+
+pub use span::{bounds, compose, scale_of, sharpest};
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use anyhow::Result;
 use image::RgbaImage;
 
-use crate::compositor::Compositor;
+use crate::compositor::{Compositor, OutputInfo};
 use crate::geom::PixelRect;
 
 #[derive(Clone)]
@@ -69,4 +72,42 @@ pub fn grab_output(output: &str, compositor: &dyn Compositor) -> Result<Frame> {
         output: output.to_owned(),
         image: Arc::new(result?),
     })
+}
+
+pub fn grab_outputs(
+    outputs: &[OutputInfo],
+    focused: &str,
+    compositor: Option<&dyn Compositor>,
+) -> Result<Vec<Frame>> {
+    let _guard = capture_lock();
+    let parked = compositor.and_then(|c| c.park_pointer(focused));
+    let result: Result<Vec<Frame>> = outputs
+        .iter()
+        .map(|o| {
+            Ok(Frame {
+                output: o.name.clone(),
+                image: Arc::new(native_or_grim(&o.name)?),
+            })
+        })
+        .collect();
+    if let (Some(c), Some(p)) = (compositor, parked) {
+        c.unpark_pointer(p);
+    }
+    result
+}
+
+pub fn desktop(outputs: &[OutputInfo], frames: &[Frame], k: Option<f64>) -> Frame {
+    if let [f] = frames {
+        return f.clone();
+    }
+    let parts: Vec<(&OutputInfo, &RgbaImage)> = outputs
+        .iter()
+        .zip(frames)
+        .map(|(o, f)| (o, f.image.as_ref()))
+        .collect();
+    let k = k.unwrap_or_else(|| sharpest(&parts));
+    Frame {
+        output: String::new(),
+        image: Arc::new(compose(&parts, k)),
+    }
 }

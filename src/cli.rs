@@ -23,7 +23,7 @@ keys in your compositor, for example `bind = , Print, exec, screepy open` on Hyp
 `bindsym Print exec screepy open` on Sway; `screepy setup` prints the bindings for yours.
 
 Overlay keys: drag selects an area, Space toggles window mode, Tab and Shift+Tab cycle \
-area/window/screen, r cycles the kind, t cycles the delay (0, 3, 10 s), a toggles audio for \
+area/window/screen, Ctrl+A selects every display, r cycles the kind, t cycles the delay (0, 3, 10 s), a toggles audio for \
 recordings, Enter captures, Esc cancels.";
 
 #[derive(Debug, Parser)]
@@ -61,7 +61,13 @@ time of the first capture. Exits with status 1 when a daemon already runs on thi
     #[command(about = "Open the capture overlay for a screenshot of an area, window or screen")]
     Open,
     #[command(about = "Save and copy the whole focused screen without the overlay")]
-    Screen,
+    Screen {
+        #[arg(
+            long,
+            help = "Capture every display in one image, scaled to the sharpest one"
+        )]
+        all: bool,
+    },
     #[command(about = "Open the overlay for a scrolling (long) screenshot")]
     Scroll,
     #[command(
@@ -268,7 +274,8 @@ fn words(cmd: &Cmd) -> Vec<String> {
     match cmd {
         Cmd::Daemon => w("daemon"),
         Cmd::Open => w("open"),
-        Cmd::Screen => w("screen"),
+        Cmd::Screen { all: false } => w("screen"),
+        Cmd::Screen { all: true } => vec!["screen".into(), "--all".into()],
         Cmd::Scroll => w("scroll"),
         Cmd::Record => w("record"),
         Cmd::Gif => w("gif"),

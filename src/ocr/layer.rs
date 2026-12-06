@@ -10,7 +10,7 @@ use gtk4::{gdk, gio, glib, graphene, gsk, pango, prelude::*};
 use super::engine::{self, Job, Outcome};
 use super::model::{self, Doc};
 use crate::geom::{Point, Rect};
-use crate::shot::{Area, ResultKind, ShotResult};
+use crate::shot::{ResultKind, ShotResult};
 use crate::theme::{Color, Theme};
 use crate::ui::draw;
 use crate::ui::overlay::{Chrome, Overlay, OverlayLayer, PointerEvent, WeakOverlay};
@@ -353,10 +353,7 @@ impl Inner {
             return;
         }
         let app = o.app();
-        let area = Area {
-            output: o.output().name.clone(),
-            rect: self.area,
-        };
+        let area = o.area_of(self.area);
         let what = self.what.clone();
         o.close();
         glib::spawn_future_local(async move {
@@ -390,7 +387,7 @@ impl Inner {
         }
         let parent = self.parent.borrow_mut().take();
         o.replace_layer(parent);
-        o.canvas().set_cursor_from_name(Some("crosshair"));
+        o.set_cursor("crosshair");
     }
 
     fn teardown(&self, o: &Overlay) {
@@ -410,8 +407,7 @@ impl Inner {
 
     fn update_cursor(&self, o: &Overlay, at: Point) {
         let text = self.status() == Status::Ready && self.area.contains(at);
-        o.canvas()
-            .set_cursor_from_name(Some(if text { "text" } else { "default" }));
+        o.set_cursor(if text { "text" } else { "default" });
     }
 
     fn extend(&self, o: &Overlay, at: Point) {
@@ -532,8 +528,9 @@ impl Inner {
         let (_, w, _, _) = root.measure(gtk4::Orientation::Horizontal, -1);
         let (_, h, _, _) = root.measure(gtk4::Orientation::Vertical, w);
         let (w, h) = (f64::from(w), f64::from(h));
-        let (vw, vh) = o.view_size();
-        let a = self.area;
+        let home = o.stage_rect();
+        let (vw, vh) = (home.w, home.h);
+        let a = self.area.translate(-home.x, -home.y);
         let x = (a.right() - w).min(vw - w - 8.0).max(8.0);
         let below = a.bottom() + 10.0;
         let above = a.y - h - 10.0;

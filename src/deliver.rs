@@ -1,6 +1,5 @@
 use std::path::PathBuf;
 use std::rc::Rc;
-use std::sync::Arc;
 
 use anyhow::Result;
 use gtk4::{gio, glib};
@@ -8,6 +7,7 @@ use image::RgbaImage;
 
 use crate::app::App;
 use crate::capture;
+use crate::compositor::OutputInfo;
 use crate::config::Config;
 use crate::files;
 use crate::geom::PixelRect;
@@ -98,7 +98,8 @@ pub fn grab(
 
 pub fn delayed_photo(
     app: &Rc<App>,
-    output: String,
+    outputs: Vec<OutputInfo>,
+    k: Option<f64>,
     crop: PixelRect,
     delay: u32,
     what: String,
@@ -109,11 +110,8 @@ pub fn delayed_photo(
         glib::timeout_future_seconds(delay).await;
         app.pins.settle().await;
         let job = gio::spawn_blocking(move || {
-            let image = capture::grab_unparked(&output)?;
-            anyhow::Ok(capture::Frame {
-                output,
-                image: Arc::new(image),
-            })
+            let frames = capture::grab_outputs(&outputs, "", None)?;
+            anyhow::Ok(capture::desktop(&outputs, &frames, k))
         })
         .await
         .unwrap_or_else(|_| Err(anyhow::anyhow!("capture thread failed")));
@@ -148,6 +146,47 @@ pub fn screen(app: &Rc<App>) {
                     rect: crate::geom::Rect::new(0.0, 0.0, info.width, info.height),
                 };
                 photo(&app, img, false, what, Some(area));
+            }
+            Err(e) => {
+                eprintln!("screepy: {e:#}");
+                notify::send(app.t.app, app.t.failed, "");
+            }
+        }
+    });
+}
+
+pub fn screen_all(app: &Rc<App>) {
+    let monitors = ui::monitors();
+    if monitors.is_empty() {
+        notify::send(app.t.app, app.t.failed, "");
+        return;
+    }
+    let outputs: Vec<OutputInfo> = monitors.iter().map(ui::output_info).collect();
+    let focused = app
+        .focused_monitor()
+        .map(|m| ui::output_info(&m))
+        .unwrap_or_else(|| outputs[0].clone());
+    let what = format!("{} · {}", app.t.modes[2], files::clock());
+    let app = app.clone();
+    app.set_capturing(true);
+    glib::spawn_future_local(async move {
+        app.pins.settle().await;
+        let comp = app.compositor.clone();
+        let name = focused.name.clone();
+        let job = gio::spawn_blocking(move || {
+            let frames = capture::grab_outputs(&outputs, &name, Some(comp.as_ref()))?;
+            anyhow::Ok(capture::desktop(&outputs, &frames, None))
+        })
+        .await
+        .unwrap_or_else(|_| Err(anyhow::anyhow!("capture thread failed")));
+        app.set_capturing(false);
+        match job {
+            Ok(frame) => {
+                let area = Area {
+                    output: focused.name.clone(),
+                    rect: crate::geom::Rect::new(0.0, 0.0, focused.width, focused.height),
+                };
+                photo(&app, frame.image.as_ref().clone(), false, what, Some(area));
             }
             Err(e) => {
                 eprintln!("screepy: {e:#}");

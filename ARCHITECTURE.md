@@ -71,12 +71,12 @@ target/debug/screepy quit
 ```
 screepy open ──socket──▶ ipc::server ──MainContext::invoke──▶ App::dispatch(Command::Open{kind})
    App::open
-     ├─ compositor.focused_output() → gdk::Monitor → OutputInfo (logical geometry)
-     ├─ gio::spawn_blocking: capture::grab_output(output)   (park pointer on Hyprland,
+     ├─ ui::monitors() → OutputInfo per monitor (logical geometry), focused one is home
+     ├─ gio::spawn_blocking: capture::grab_outputs(outputs)  (park pointer on Hyprland once,
      │                       ext-image-copy-capture → wlr-screencopy → grim)
-     │                       + compositor.windows(output)
-     └─ Overlay::open(app, kind, frame, output, monitor, windows)
-          ├─ layer-shell window on that monitor, exclusive keyboard
+     │                       + compositor.windows(output) for each, in desktop coordinates
+     └─ Overlay::open(app, kind, shots, home, windows)
+          ├─ one layer-shell surface per monitor, exclusive keyboard on the home one
           ├─ PaintArea canvas: frozen frame, layer snapshot, scrim, guides, frame, W × H pill, loupe
           └─ CaptureBar (kinds | modes | delay, audio) + key hints
    Overlay::fire (Enter, mouse release, IPC capture)
@@ -97,14 +97,22 @@ tools) runs in `gio::spawn_blocking` and is awaited from `glib::spawn_future_loc
 
 ## Coordinate systems
 
-- **Logical pixels**: GTK widget coordinates. The overlay canvas covers one monitor, so
-  overlay coordinates are logical and relative to that monitor's top-left. `Rect`,
+- **Logical pixels**: GTK widget coordinates. The overlay has one surface per monitor and
+  overlay coordinates are logical and relative to the top-left of the bounding box of all
+  monitors (with one monitor, its top-left). Each canvas paints the whole scene translated
+  by its monitor offset, and pointer events are shifted back, so a drag can cross monitors.
+  Stage widgets live on the home surface: `Overlay::stage_rect()` is its rect in overlay
+  coordinates, subtract its origin when setting margins. The home follows the selection. `Rect`,
   `Point`, `Area::rect`, `OutputInfo` and compositor window rects are logical.
   `OutputInfo.x/y` is the monitor's position in the global logical layout (what
   `grim -g`, `wf-recorder -g` and `hyprctl` use).
 - **Device pixels**: the captured `Frame` (`RgbaImage`, opaque RGBA) is the output's
   real resolution after undoing the output transform. `PixelRect` is device pixels.
-- **Scale**: `Overlay::k()` = frame width / logical width (1, 1.25, 2, …). Convert with
+- **Scale**: `Overlay::k()` = frame width / logical width (1, 1.25, 2, …). With several
+  monitors, `Overlay::frame()` is a composite of every monitor at the highest scale among
+  the monitors the selection touches (`capture::compose`), so a selection on one monitor
+  keeps its native resolution and a spanning one is upscaled to the sharpest. Recording and
+  scrolling capture stay on one monitor (the one holding most of the selection). Convert with
   `geom::crop(&rect, view_w, view_h, frame_w, frame_h)` or `Overlay::crop_of(&rect)`;
   never assume integer scale. Global logical geometry for CLI tools is
   `output.x + rect.x` etc. (`RecordRequest`/`ScrollRequest` carry both `area` and `crop`).
