@@ -21,7 +21,8 @@ use wayland_protocols_wlr::screencopy::v1::client::{
     zwlr_screencopy_frame_v1 as wlr_frame, zwlr_screencopy_manager_v1 as wlr_manager,
 };
 
-use super::pixels::{Layout, to_rgba, untransform};
+use super::pixels::{Layout, crop_upright, to_rgba, untransform, upright_size};
+use crate::geom::PixelRect;
 
 #[derive(Default)]
 struct State {
@@ -64,7 +65,9 @@ const PREFERRED: [wl_shm::Format; 4] = [
     wl_shm::Format::Abgr8888,
 ];
 
-pub fn grab(output: &str) -> Result<RgbaImage> {
+type Connected = (Connection, EventQueue<State>, State, Globals);
+
+fn connect() -> Result<Connected> {
     let conn = Connection::connect_to_env().context("no wayland connection")?;
     let (globals, mut queue) = registry_queue_init::<State>(&conn)?;
     let qh = queue.handle();
@@ -86,13 +89,35 @@ pub fn grab(output: &str) -> Result<RgbaImage> {
     let wlr = globals.bind(&qh, 1..=3, ()).ok();
     let g = Globals { shm, ext, wlr };
     queue.roundtrip(&mut state)?;
+    Ok((conn, queue, state, g))
+}
 
-    let target = state
+fn find_output(state: &State, output: &str) -> Result<wl_output::WlOutput> {
+    state
         .names
         .iter()
         .find(|(_, n, _)| n.as_deref() == Some(output))
         .map(|(o, _, _)| o.clone())
-        .ok_or_else(|| anyhow!("output {output} not found"))?;
+        .ok_or_else(|| anyhow!("output {output} not found"))
+}
+
+/// Which screen copy protocols the compositor offers.
+pub struct Support {
+    pub ext: bool,
+    pub wlr: bool,
+}
+
+pub fn support() -> Result<Support> {
+    let (_conn, _queue, _state, g) = connect()?;
+    Ok(Support {
+        ext: g.ext.is_some(),
+        wlr: g.wlr.is_some(),
+    })
+}
+
+pub fn grab(output: &str) -> Result<RgbaImage> {
+    let (_conn, mut queue, mut state, g) = connect()?;
+    let target = find_output(&state, output)?;
 
     let mut last = anyhow!("no screen capture protocol available");
     if g.ext.is_some() {
@@ -153,39 +178,52 @@ fn wait<F: Fn(&State) -> bool>(
     state: &mut State,
     until: F,
 ) -> Result<()> {
-    let deadline = Instant::now() + WAIT;
+    if !wait_until(queue, state, Instant::now() + WAIT, until)? {
+        bail!("the compositor did not deliver the frame in time");
+    }
+    Ok(())
+}
+
+/// Dispatches events until `until` holds (true) or `deadline` passes (false). A deadline
+/// already in the past still reads whatever the socket holds, without blocking.
+fn wait_until<F: Fn(&State) -> bool>(
+    queue: &mut EventQueue<State>,
+    state: &mut State,
+    deadline: Instant,
+    until: F,
+) -> Result<bool> {
     loop {
         queue.dispatch_pending(state)?;
         if until(state) {
-            return Ok(());
+            return Ok(true);
         }
         queue.flush()?;
-        let Some(guard) = queue.prepare_read() else {
-            continue;
-        };
         let left = deadline.saturating_duration_since(Instant::now());
-        if left.is_zero() {
-            bail!("the compositor did not deliver the frame in time");
+        if let Some(guard) = queue.prepare_read() {
+            let timeout = rustix::event::Timespec {
+                tv_sec: i64::try_from(left.as_secs()).unwrap_or(i64::MAX),
+                tv_nsec: i64::from(left.subsec_nanos()),
+            };
+            let ready = {
+                let fd = guard.connection_fd();
+                let mut fds = [PollFd::new(&fd, PollFlags::IN | PollFlags::ERR)];
+                match rustix::event::poll(&mut fds, Some(&timeout)) {
+                    Ok(n) => n > 0,
+                    Err(rustix::io::Errno::INTR) => false,
+                    Err(e) => return Err(e.into()),
+                }
+            };
+            if ready {
+                match guard.read() {
+                    Ok(_) => {}
+                    Err(WaylandError::Io(e)) if e.kind() == std::io::ErrorKind::WouldBlock => {}
+                    Err(e) => return Err(e.into()),
+                }
+            }
         }
-        let timeout = rustix::event::Timespec {
-            tv_sec: i64::try_from(left.as_secs()).unwrap_or(i64::MAX),
-            tv_nsec: i64::from(left.subsec_nanos()),
-        };
-        let ready = {
-            let fd = guard.connection_fd();
-            let mut fds = [PollFd::new(&fd, PollFlags::IN | PollFlags::ERR)];
-            match rustix::event::poll(&mut fds, Some(&timeout)) {
-                Ok(n) => n > 0,
-                Err(rustix::io::Errno::INTR) => false,
-                Err(e) => return Err(e.into()),
-            }
-        };
-        if ready {
-            match guard.read() {
-                Ok(_) => {}
-                Err(WaylandError::Io(e)) if e.kind() == std::io::ErrorKind::WouldBlock => {}
-                Err(e) => return Err(e.into()),
-            }
+        if left.is_zero() {
+            queue.dispatch_pending(state)?;
+            return Ok(until(state));
         }
     }
 }
@@ -291,6 +329,209 @@ fn grab_wlr(
     Ok(untransform(read_buffer(buf)?, transform))
 }
 
+// ---- streaming (screen recording)
+
+/// A shm buffer mapped read-only, reused for every frame of a [`Stream`].
+struct Mapped {
+    buffer: wl_buffer::WlBuffer,
+    ptr: *mut std::ffi::c_void,
+    len: usize,
+    layout: Layout,
+    _fd: OwnedFd,
+}
+
+impl Mapped {
+    fn new(shm: &Shm, qh: &QueueHandle<State>, layout: Layout) -> Result<Self> {
+        let len = layout.stride as usize * layout.height as usize;
+        let fd: OwnedFd =
+            rustix::fs::memfd_create("screepy-stream", rustix::fs::MemfdFlags::CLOEXEC)?;
+        rustix::fs::ftruncate(&fd, len as u64)?;
+        // SAFETY: a fresh shared mapping of a memfd we own, unmapped in Drop.
+        let ptr = unsafe {
+            rustix::mm::mmap(
+                std::ptr::null_mut(),
+                len,
+                rustix::mm::ProtFlags::READ,
+                rustix::mm::MapFlags::SHARED,
+                &fd,
+                0,
+            )?
+        };
+        let pool = shm.shm.create_pool(fd.as_fd(), i32::try_from(len)?, qh, ());
+        let buffer = pool.create_buffer(
+            0,
+            i32::try_from(layout.width)?,
+            i32::try_from(layout.height)?,
+            i32::try_from(layout.stride)?,
+            layout.format,
+            qh,
+            (),
+        );
+        pool.destroy();
+        Ok(Self {
+            buffer,
+            ptr,
+            len,
+            layout,
+            _fd: fd,
+        })
+    }
+
+    fn bytes(&self) -> &[u8] {
+        // SAFETY: the mapping lives as long as self; it is only read between a frame's
+        // ready event and the next capture request, when the compositor does not write it.
+        unsafe { std::slice::from_raw_parts(self.ptr.cast::<u8>(), self.len) }
+    }
+}
+
+impl Drop for Mapped {
+    fn drop(&mut self) {
+        self.buffer.destroy();
+        // SAFETY: ptr/len come from the mmap in new and are unmapped once.
+        let _ = unsafe { rustix::mm::munmap(self.ptr, self.len) };
+    }
+}
+
+/// A long-lived ext-image-copy-capture session on one output, for recording.
+pub struct Stream {
+    queue: EventQueue<State>,
+    state: State,
+    g: Globals,
+    source: ext_image_capture_source_v1::ExtImageCaptureSourceV1,
+    session: ext_session::ExtImageCopyCaptureSessionV1,
+    frame: Option<ext_frame::ExtImageCopyCaptureFrameV1>,
+    buf: Option<Mapped>,
+    size: (u32, u32),
+    _conn: Connection,
+}
+
+impl Stream {
+    pub fn open(output: &str, cursor: bool) -> Result<Self> {
+        let (conn, mut queue, mut state, g) = connect()?;
+        let target = find_output(&state, output)?;
+        let Some((sources, manager)) = &g.ext else {
+            bail!("ext-image-copy-capture unavailable");
+        };
+        let qh = queue.handle();
+        let source = sources.create_source(&target, &qh, ());
+        let options = if cursor {
+            ext_manager::Options::PaintCursors
+        } else {
+            ext_manager::Options::empty()
+        };
+        let session = manager.create_session(&source, options, &qh, ());
+        wait(&mut queue, &mut state, |s| s.session_done || s.stopped)?;
+        if state.stopped {
+            bail!("capture session stopped");
+        }
+        Ok(Self {
+            queue,
+            state,
+            g,
+            source,
+            session,
+            frame: None,
+            buf: None,
+            size: (0, 0),
+            _conn: conn,
+        })
+    }
+
+    /// Size of the last frame, upright.
+    pub fn size(&self) -> (u32, u32) {
+        self.size
+    }
+
+    fn arm(&mut self) -> Result<()> {
+        let qh = self.queue.handle();
+        if self.buf.is_none() {
+            let (w, h) = self.state.size.ok_or_else(|| anyhow!("no buffer size"))?;
+            let format = PREFERRED
+                .into_iter()
+                .find(|f| self.state.formats.contains(f))
+                .ok_or_else(|| anyhow!("no supported shm format"))?;
+            let layout = Layout {
+                format,
+                width: w,
+                height: h,
+                stride: w * 4,
+                y_invert: false,
+            };
+            self.buf = Some(Mapped::new(&self.g.shm, &qh, layout)?);
+        }
+        let Some(buf) = &self.buf else {
+            bail!("no capture buffer");
+        };
+        let (w, h) = (buf.layout.width, buf.layout.height);
+        self.state.ready = false;
+        self.state.failed = false;
+        self.state.transform = None;
+        let frame = self.session.create_frame(&qh, ());
+        frame.attach_buffer(&buf.buffer);
+        frame.damage_buffer(0, 0, i32::try_from(w)?, i32::try_from(h)?);
+        frame.capture();
+        self.frame = Some(frame);
+        Ok(())
+    }
+
+    /// Waits until `deadline` for a new frame and returns `crop` of it (the whole frame
+    /// when `None`), upright. `Ok(None)` means nothing new arrived in time; the compositor
+    /// only delivers a frame once the screen changes.
+    pub fn next(
+        &mut self,
+        deadline: Instant,
+        crop: Option<PixelRect>,
+    ) -> Result<Option<RgbaImage>> {
+        let mut failures = 0;
+        loop {
+            if self.frame.is_none() {
+                self.arm()?;
+            }
+            let done = wait_until(&mut self.queue, &mut self.state, deadline, |s| {
+                s.ready || s.failed || s.stopped
+            })?;
+            if !done {
+                return Ok(None);
+            }
+            if let Some(frame) = self.frame.take() {
+                frame.destroy();
+            }
+            if self.state.stopped {
+                bail!("capture session stopped");
+            }
+            if self.state.failed {
+                failures += 1;
+                if failures > 3 {
+                    bail!("ext-image-copy-capture keeps failing");
+                }
+                // Usually new buffer constraints: rebuild the buffer from them.
+                self.buf = None;
+                continue;
+            }
+            let transform = self.state.transform.unwrap_or(wl_output::Transform::Normal);
+            let Some(buf) = &self.buf else {
+                bail!("no capture buffer");
+            };
+            let img = crop_upright(buf.bytes(), &buf.layout, transform, crop);
+            self.size = upright_size(&buf.layout, transform);
+            self.arm()?;
+            return img.map(Some);
+        }
+    }
+}
+
+impl Drop for Stream {
+    fn drop(&mut self) {
+        if let Some(frame) = self.frame.take() {
+            frame.destroy();
+        }
+        self.buf = None;
+        self.session.destroy();
+        self.source.destroy();
+        let _ = self.queue.flush();
+    }
+}
+
 // ---- dispatch
 
 impl Dispatch<wl_registry::WlRegistry, GlobalListContents> for State {
@@ -363,7 +604,12 @@ impl Dispatch<ext_frame::ExtImageCopyCaptureFrameV1, ()> for State {
                 transform: WEnum::Value(t),
             } => state.transform = Some(t),
             ext_frame::Event::Ready => state.ready = true,
-            ext_frame::Event::Failed { .. } => state.failed = true,
+            ext_frame::Event::Failed { reason } => {
+                state.failed = true;
+                if reason == WEnum::Value(ext_frame::FailureReason::Stopped) {
+                    state.stopped = true;
+                }
+            }
             _ => {}
         }
     }

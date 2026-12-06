@@ -63,7 +63,7 @@ target/debug/screepy quit
 | `src/result_card/` | `ResultCard`: thumbnail card bottom-right, actions, auto-hide, swipe gestures, drag-out (`thumb.rs`: crop and size) |
 | `src/pins/` | `Pins`: one click-through layer per output (`layer.rs`), context menu (`menu.rs`), placement maths (`place.rs`), PNG/GIF decoding and image probing (`load.rs`), `settle` drops fading pins before a capture |
 | `src/scroll/` | `Scroller` (feature D) |
-| `src/record/` | `Recorder` (feature D), `child.rs` ties wf-recorder, ffmpeg and tesseract to the daemon (PR_SET_PDEATHSIG) |
+| `src/record/` | `Recorder` (feature D), `child.rs` ties wf-recorder, ffmpeg and tesseract to the daemon (PR_SET_PDEATHSIG). Without wlr-screencopy, `record_native` pipes RGBA frames from `capture::Stream` (ext-image-copy-capture) into ffmpeg; GIFs then go through a lossless qtrle `.mov` |
 | `examples/vpointer.rs` | Dev tool: drives a virtual pointer for live tests (move, click, rclick, mclick, dclick, scroll, drag) |
 
 ## Data flow
