@@ -51,7 +51,7 @@
 <nav class="side" id="side" aria-label="Navigation">
   <a class="brand-block tip" data-tip="screepy" href="#overview">
     <span class="mark"><img src="../assets/logo/screepy.svg" alt=""></span>
-    <span class="brand-text fades"><b>screepy</b><small>v0.1.6 · for Wayland</small></span>
+    <span class="brand-text fades"><b>screepy</b><small>v0.1.7 · for Wayland</small></span>
   </a>
   <span class="side-pill" aria-hidden="true"></span>
   <div class="group">
@@ -220,7 +220,7 @@ install -Dm755 target/release/screepy ~/.local/bin/screepy</pre></div>
           <tr><th>Tool</th><th>Enables</th></tr>
           <tr><td><code>tesseract</code></td><td>text recognition, with a language pack</td></tr>
           <tr><td><code>zbarimg</code></td><td>QR codes</td></tr>
-          <tr><td><code>wf-recorder</code> <code>ffmpeg</code></td><td>video and GIF recording; from the next release COSMIC needs only <code>ffmpeg</code></td></tr>
+          <tr><td><code>wf-recorder</code> <code>ffmpeg</code></td><td>video and GIF recording; on COSMIC only <code>ffmpeg</code> is needed</td></tr>
           <tr><td><code>wireplumber</code></td><td>desktop audio in recordings</td></tr>
           <tr><td><code>grim</code></td><td>capture on older compositors</td></tr>
           <tr><td><code>notify-send</code> <code>xdg-open</code></td><td>notifications, opening files</td></tr>
@@ -684,8 +684,8 @@ accent = "#2B8AA3"      };</pre></div>
       <details class="qa"><summary><span class="badge warn"><svg><use href="#i-bang"/></svg>Fedora</span>Recording fails<svg><use href="#i-chev"/></svg></summary><div class="detail">
         <p>Recording encodes with libx264, which <code>ffmpeg-free</code> leaves out. Install <code>ffmpeg</code> from <a href="https://rpmfusion.org/Howto/Multimedia">RPM Fusion</a>.</p>
       </div></details>
-      <details class="qa"><summary><span class="badge warn"><svg><use href="#i-bang"/></svg>COSMIC</span>Recording fails with "doesn't support wlr-screencopy"<svg><use href="#i-chev"/></svg></summary><div class="detail">
-        <p><code>wf-recorder</code> needs the <code>wlr-screencopy</code> protocol, which COSMIC doesn't offer, so up to v0.1.6 recording stops with <code>screepy: no recording</code>. The next release records on these compositors by capturing the frames itself and encoding them with <code>ffmpeg</code>, so <code>wf-recorder</code> isn't needed there. Until then, <a href="#install">build from source</a> to get it.</p>
+      <details class="qa"><summary><span class="badge ok"><svg><use href="#i-check"/></svg>fixed in v0.1.7</span>Recording fails on COSMIC with "doesn't support wlr-screencopy"<svg><use href="#i-chev"/></svg></summary><div class="detail">
+        <p><code>wf-recorder</code> needs the <code>wlr-screencopy</code> protocol, which COSMIC doesn't offer, so up to v0.1.6 recording stopped with <code>screepy: no recording</code>. Since v0.1.7 screepy records on these compositors by capturing the frames itself and encoding them with <code>ffmpeg</code>, so <code>wf-recorder</code> isn't needed there. Update to the latest release.</p>
       </div></details>
       <details class="qa"><summary><span class="badge info"><svg><use href="#i-info"/></svg>by design</span>Window mode is missing<svg><use href="#i-chev"/></svg></summary><div class="detail">
         <p>Window selection asks the compositor where windows are, which screepy can do on Hyprland and Sway. Elsewhere use area or screen mode.</p>
@@ -706,7 +706,18 @@ accent = "#2B8AA3"      };</pre></div>
       <li>
         <span class="dot ok"></span>
         <div class="card">
-          <div class="title"><h4>v0.1.6</h4><span class="badge ok"><svg><use href="#i-check"/></svg>latest</span><span class="meta">6 Dec 2026</span></div>
+          <div class="title"><h4>v0.1.7</h4><span class="badge ok"><svg><use href="#i-check"/></svg>latest</span><span class="meta">6 Dec 2026</span></div>
+          <div class="body"><ul>
+            <li>Video and GIF recording works on COSMIC and other compositors without <code>wlr-screencopy</code> (<a href="https://github.com/erencanucarr/screepy/pull/6">#6</a>).</li>
+            <li><code>screepy setup</code> prints a key for window mode: <code>screepy open &amp;&amp; screepy mode window</code>.</li>
+            <li>The guide has a page per section and explains every setting, Home Manager included.</li>
+          </ul></div>
+        </div>
+      </li>
+      <li>
+        <span class="dot"></span>
+        <div class="card">
+          <div class="title"><h4>v0.1.6</h4><span class="meta">6 Dec 2026</span></div>
           <div class="body"><ul>
             <li>The capture bar names the selection modes, so area, window and screen are easy to find.</li>
           </ul></div>
