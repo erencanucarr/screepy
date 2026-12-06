@@ -49,10 +49,11 @@
 <div class="shell">
 
 <nav class="side" id="side" aria-label="Navigation">
-  <div class="top">
-    <button class="item tip" id="fold" data-tip="Expand sidebar   [" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar   ["><svg><use href="#i-panel"/></svg></button>
-    <span class="brand fades"><span class="mark"><img src="../assets/logo/screepy.svg" alt=""></span>screepy</span>
-  </div>
+  <a class="brand-block tip" data-tip="screepy" href="#overview">
+    <span class="mark"><img src="../assets/logo/screepy.svg" alt=""></span>
+    <span class="brand-text fades"><b>screepy</b><small>v0.1.6 · for Wayland</small></span>
+  </a>
+  <span class="side-pill" aria-hidden="true"></span>
   <div class="group">
     <span class="head fades">Guide</span>
     <a class="item tip" data-tip="Overview" href="#overview"><svg><use href="#i-home"/></svg><span class="label fades">Overview</span></a>
@@ -77,9 +78,8 @@
 
 <main class="panel">
   <header>
-    <span class="dot ok" title="Latest release"></span>
-    <span class="name">screepy</span>
-    <span class="meta">v0.1.6 · screenshots, recording, OCR and QR for Wayland</span>
+    <button class="btn icon" id="fold" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar   ["><svg><use href="#i-panel"/></svg></button>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="#overview">screepy</a><span class="slash">/</span><span id="crumb" aria-current="page">Overview</span></nav>
     <span class="actions">
       <button class="btn search" id="search-open"><svg><use href="#i-search"/></svg><span class="search-label">Search</span><kbd>Ctrl</kbd><kbd>K</kbd></button>
       <a class="btn" href="https://github.com/erencanucarr/screepy/releases/latest"><svg><use href="#i-download"/></svg>Download</a>
@@ -409,66 +409,199 @@ riverctl map normal Super+Shift Q spawn "screepy qr"</pre></div>
 
   <section id="config">
     <h2>Configuration</h2>
-    <p class="sub">screepy works without a config file. Create <code>~/.config/screepy/config.toml</code> to change something; every key is optional and changes apply as soon as you save.</p>
-    <div class="card" data-tabs>
-      <div class="title">
-        <div class="segmented">
-          <button data-tab="c-ref">Reference</button>
-          <button data-tab="c-theme">Theming</button>
-        </div>
-        <span class="meta">~/.config/screepy/config.toml</span>
-      </div>
-      <div data-panel="c-ref">
-        <div class="code"><pre>appearance = "auto"          <span class="c"># auto | light | dark</span>
+    <p class="sub">screepy works without a config file. Create <code>~/.config/screepy/config.toml</code> to change something. Every key is optional, a missing key keeps its default, and screepy picks up changes as soon as you save.</p>
+
+    <div class="cols cfg-start">
+      <div class="card">
+        <div class="title"><h4>A small example</h4><span class="meta">~/.config/screepy/config.toml</span></div>
+        <div class="code"><pre>appearance = "dark"
 
 [folders]
-pictures = "Screenshots"     <span class="c"># inside your XDG pictures directory</span>
-videos = "Screen Recordings" <span class="c"># inside your XDG videos directory</span>
-
-[video]
-fps = 60                     <span class="c"># 1–240</span>
-quality = 20                 <span class="c"># x264 CRF 0–51, lower is better</span>
-
-[gif]
-fps = 15                     <span class="c"># 1–50</span>
-maxWidth = 960               <span class="c"># pixels</span>
+pictures = "Shots"
 
 [ocr]
-enable = true
-languages = ["eng"]          <span class="c"># tesseract models, must be installed</span>
-engine = "auto"              <span class="c"># auto | tesseract | paddle</span>
-<span class="c"># models = "~/ocr-models"    # PP-OCRv5 files, if not in a default place</span>
-psm = 3                      <span class="c"># 6 one block, 7 one line, 5 vertical text</span>
-oem = 1                      <span class="c"># 0 and 2 need legacy models</span>
-dpi = 300                    <span class="c"># 70–2400</span>
-invert = "auto"              <span class="c"># auto | always | never</span>
-upscale = true               <span class="c"># enlarge small crops first</span>
-<span class="c"># tessdata = "~/tessdata"    # your own models</span>
+languages = ["eng", "tur"]
 
-[ocr.options]                <span class="c"># tesseract -c variables</span>
-<span class="c"># preserve_interword_spaces = "1"</span>
-
-[qr]
-enable = true
-
-[scroll]
-interval = 150               <span class="c"># ms between frames, 30–2000</span>
-maxHeight = 30000            <span class="c"># stop growing at this height</span></pre></div>
-        <div class="body"><p class="note">Out-of-range numbers are clamped. <code>man screepy</code> has the same reference.</p></div>
+[theme]
+accent = "#5FB3C8"</pre></div>
       </div>
-      <div data-panel="c-theme" hidden>
-        <div class="code"><pre>[theme]
-accent = "#5FB3C8"
-radius = 4
-family = "Inter"
-mono = "JetBrains Mono"
-inks = ["#E06C75", "#E0B45C", "#6CC490", "#5FB3C8", "#C678DD", "#F5F7FA", "#111111", "#8794A6"]
-strokes = [2, 4, 8]
+      <div class="card">
+        <div class="title"><h4>How it is read</h4></div>
+        <div class="body"><ul class="cfg-rules">
+          <li>Keys are grouped in tables like <code>[ocr]</code>. In the reference below, <code>ocr.dpi</code> means the key <code>dpi</code> under <code>[ocr]</code>.</li>
+          <li>Numbers outside the allowed range are moved to the nearest end of it.</li>
+          <li>A value screepy can't use, such as an unknown language code, is dropped and the default stays.</li>
+          <li>If the file has a TOML syntax error, screepy keeps the settings it had (the defaults when it starts) and writes the error to its log. Unknown theme keys are skipped the same way.</li>
+          <li><code>man screepy</code> has the same reference in your terminal.</li>
+        </ul></div>
+      </div>
+    </div>
+
+    <nav class="cfg-toc" aria-label="Settings groups"><div class="seg boot" role="group" aria-label="Settings groups"><span class="seg-pill" aria-hidden="true"></span>
+      <button type="button" data-group="cfg-general">General</button><button type="button" data-group="cfg-folders">Folders</button><button type="button" data-group="cfg-video">Video</button><button type="button" data-group="cfg-gif">GIF</button><button type="button" data-group="cfg-ocr">Text recognition</button><button type="button" data-group="cfg-qr">QR</button><button type="button" data-group="cfg-scroll">Scrolling capture</button><button type="button" data-group="cfg-theme">Theme</button>
+    </div></nav>
+
+    <div class="cfg-group" id="cfg-general">
+      <div class="cfg-head"><h3>General</h3><span>top of the file, outside any table</span></div>
+      <div class="setting" id="cfg-appearance">
+        <div class="k"><code>appearance</code><span class="def">default <code>"auto"</code></span><span class="vals">auto · light · dark</span></div>
+        <div class="d"><p>Whether screepy's overlay, toolbars and result card are light or dark. <code>auto</code> follows your desktop's colour scheme and switches with it. The environment variable <code>SCREEPY_APPEARANCE=light</code> or <code>dark</code> wins over this setting.</p></div>
+      </div>
+    </div>
+
+    <div class="cfg-group" id="cfg-folders">
+      <div class="cfg-head"><h3>Folders</h3><code>[folders]</code></div>
+      <div class="setting" id="cfg-folders-pictures">
+        <div class="k"><code>folders.pictures</code><span class="def">default <code>"Screenshots"</code></span><span class="vals">folder name</span></div>
+        <div class="d"><p>Where screenshots are saved, as a folder inside your pictures directory (<code>$XDG_PICTURES_DIR</code>, usually <code>~/Pictures</code>). A nested path such as <code>"Captures/Work"</code> works and is created when needed. It is always inside the pictures directory: a leading <code>/</code> is ignored, and a path with <code>.</code> or <code>..</code> is rejected. When screepy runs in Turkish the default is <code>"Ekran Görüntüleri"</code>.</p></div>
+      </div>
+      <div class="setting" id="cfg-folders-videos">
+        <div class="k"><code>folders.videos</code><span class="def">default <code>"Screen Recordings"</code></span><span class="vals">folder name</span></div>
+        <div class="d"><p>Where MP4 and GIF recordings are saved, inside your videos directory (<code>$XDG_VIDEOS_DIR</code>, usually <code>~/Videos</code>). Same rules as <code>folders.pictures</code>. In Turkish the default is <code>"Ekran Kayıtları"</code>.</p></div>
+      </div>
+    </div>
+
+    <div class="cfg-group" id="cfg-video">
+      <div class="cfg-head"><h3>Video</h3><code>[video]</code></div>
+      <div class="setting" id="cfg-video-fps">
+        <div class="k"><code>video.fps</code><span class="def">default <code>60</code></span><span class="vals">1–240</span></div>
+        <div class="d"><p>Frames per second of MP4 recordings. Higher is smoother but takes more CPU and makes bigger files. 30 is plenty for most screen recordings.</p></div>
+      </div>
+      <div class="setting" id="cfg-video-quality">
+        <div class="k"><code>video.quality</code><span class="def">default <code>20</code></span><span class="vals">0–51</span></div>
+        <div class="d"><p>The x264 quality level (CRF). <b>Lower means better quality and bigger files.</b> Around 18 looks almost identical to the screen, 23 is x264's usual default, and 28 or more gives small files with visible loss on fine text.</p></div>
+      </div>
+    </div>
+
+    <div class="cfg-group" id="cfg-gif">
+      <div class="cfg-head"><h3>GIF</h3><code>[gif]</code></div>
+      <div class="setting" id="cfg-gif-fps">
+        <div class="k"><code>gif.fps</code><span class="def">default <code>15</code></span><span class="vals">1–50</span></div>
+        <div class="d"><p>Frames per second of GIF recordings. GIFs grow quickly with every extra frame, so 10–15 is a good range.</p></div>
+      </div>
+      <div class="setting" id="cfg-gif-maxwidth">
+        <div class="k"><code>gif.maxWidth</code><span class="def">default <code>960</code></span><span class="vals">16–7680 px</span></div>
+        <div class="d"><p>The widest a GIF can be. Wider recordings are scaled down to this width, keeping their proportions; narrower ones keep their size.</p></div>
+      </div>
+    </div>
+
+    <div class="cfg-group" id="cfg-ocr">
+      <div class="cfg-head"><h3>Text recognition</h3><code>[ocr]</code></div>
+      <div class="setting" id="cfg-ocr-enable">
+        <div class="k"><code>ocr.enable</code><span class="def">default <code>true</code></span><span class="vals">true · false</span></div>
+        <div class="d"><p>Set to <code>false</code> to turn text recognition off. Choosing the text kind then shows a notice instead.</p></div>
+      </div>
+      <div class="setting" id="cfg-ocr-languages">
+        <div class="k"><code>ocr.languages</code><span class="def">default <code>["eng"]</code></span><span class="vals">list of codes</span></div>
+        <div class="d"><p>The languages to read, as tesseract codes: <code>eng</code>, <code>tur</code>, <code>deu</code> and so on. Each one needs its model installed; <code>tesseract --list-langs</code> shows what you have. List several to read mixed text, for example <code>["eng", "tur"]</code>.</p><p>Japanese, Chinese and Korean (<code>jpn</code>, <code>chi_sim</code>, <code>chi_tra</code>, <code>kor</code>, also with <code>_vert</code>) are read by the PP-OCRv5 engine once you run <code>screepy models --install</code>; see <code>ocr.engine</code>.</p></div>
+      </div>
+      <div class="setting" id="cfg-ocr-engine">
+        <div class="k"><code>ocr.engine</code><span class="def">default <code>"auto"</code></span><span class="vals">auto · tesseract · paddle</span></div>
+        <div class="d"><p>Which recognition engine runs.</p><ul>
+          <li><code>auto</code> uses PP-OCRv5 when <code>ocr.languages</code> includes a Japanese, Chinese or Korean code and the models are installed, and tesseract otherwise.</li>
+          <li><code>tesseract</code> always uses tesseract.</li>
+          <li><code>paddle</code> always uses PP-OCRv5 and fails with a hint if the models are missing.</li>
+        </ul><p>PP-OCRv5 runs in a short-lived worker process, so nothing stays in memory between captures.</p></div>
+      </div>
+      <div class="setting" id="cfg-ocr-models">
+        <div class="k"><code>ocr.models</code><span class="def">not set</span><span class="vals">folder path</span></div>
+        <div class="d"><p>A folder with the PP-OCRv5 model files, if you keep them somewhere unusual. It must be an absolute path or start with <code>~/</code>. Without it screepy looks in <code>~/.local/share/screepy/models</code>, then in the <code>share/screepy/models</code> folders of your system. <code>screepy models</code> shows what it finds.</p></div>
+      </div>
+      <div class="setting" id="cfg-ocr-psm">
+        <div class="k"><code>ocr.psm</code><span class="def">default <code>3</code></span><span class="vals">1–13, not 2 · tesseract</span></div>
+        <div class="d"><p>How tesseract splits the selection into text, its "page segmentation mode". The useful ones:</p><ul>
+          <li><code>3</code> finds the layout by itself. Good for paragraphs, columns and mixed content.</li>
+          <li><code>6</code> treats the selection as one block of text.</li>
+          <li><code>7</code> treats it as a single line. Best for one line of code, a URL or a title.</li>
+          <li><code>11</code> looks for scattered words, for example labels in a screenshot of an app.</li>
+          <li><code>5</code> reads a block of vertical text.</li>
+        </ul></div>
+      </div>
+      <div class="setting" id="cfg-ocr-oem">
+        <div class="k"><code>ocr.oem</code><span class="def">default <code>1</code></span><span class="vals">0–3 · tesseract</span></div>
+        <div class="d"><p>Which tesseract recogniser runs. <code>1</code> is the neural network (LSTM) and is the most accurate. <code>0</code> is the old engine and <code>2</code> combines both; these two need the "legacy" models, which most packages don't install. <code>3</code> lets tesseract choose.</p></div>
+      </div>
+      <div class="setting" id="cfg-ocr-dpi">
+        <div class="k"><code>ocr.dpi</code><span class="def">default <code>300</code></span><span class="vals">70–2400 · tesseract</span></div>
+        <div class="d"><p>The resolution tesseract assumes for the image, which it uses to guess the size of letters. Leave it at 300 unless small or large text is read badly.</p></div>
+      </div>
+      <div class="setting" id="cfg-ocr-invert">
+        <div class="k"><code>ocr.invert</code><span class="def">default <code>"auto"</code></span><span class="vals">auto · always · never · tesseract</span></div>
+        <div class="d"><p>Tesseract reads dark text on a light background best. <code>auto</code> flips the colours when the selection is mostly dark, as with a dark theme or a terminal. <code>always</code> and <code>never</code> force it either way.</p></div>
+      </div>
+      <div class="setting" id="cfg-ocr-upscale">
+        <div class="k"><code>ocr.upscale</code><span class="def">default <code>true</code></span><span class="vals">true · false · tesseract</span></div>
+        <div class="d"><p>Enlarges small selections before reading them, since tesseract misses tiny letters. Selections up to 0.3 megapixels are made three times larger and up to 4 megapixels twice; bigger ones are left alone.</p></div>
+      </div>
+      <div class="setting" id="cfg-ocr-tessdata">
+        <div class="k"><code>ocr.tessdata</code><span class="def">not set</span><span class="vals">folder path · tesseract</span></div>
+        <div class="d"><p>A folder with your own tesseract models, for example the more accurate <code>tessdata_best</code>. It must be an absolute path or start with <code>~/</code>. Without it tesseract uses its installed models.</p></div>
+      </div>
+      <div class="setting" id="cfg-ocr-options">
+        <div class="k"><code>[ocr.options]</code><span class="def">empty</span><span class="vals">name = "value" · tesseract</span></div>
+        <div class="d"><p>Any tesseract variable, passed as <code>-c name=value</code>. Values are strings. For example:</p>
+          <div class="code"><pre>[ocr.options]
+preserve_interword_spaces = "1"     <span class="c"># keep runs of spaces, useful for tables</span>
+tessedit_char_whitelist = "0123456789" <span class="c"># read digits only</span></pre></div></div>
+      </div>
+    </div>
+
+    <div class="cfg-group" id="cfg-qr">
+      <div class="cfg-head"><h3>QR</h3><code>[qr]</code></div>
+      <div class="setting" id="cfg-qr-enable">
+        <div class="k"><code>qr.enable</code><span class="def">default <code>true</code></span><span class="vals">true · false</span></div>
+        <div class="d"><p>Set to <code>false</code> to turn QR reading off. Choosing the QR kind then shows a notice instead.</p></div>
+      </div>
+    </div>
+
+    <div class="cfg-group" id="cfg-scroll">
+      <div class="cfg-head"><h3>Scrolling capture</h3><code>[scroll]</code></div>
+      <div class="setting" id="cfg-scroll-interval">
+        <div class="k"><code>scroll.interval</code><span class="def">default <code>150</code></span><span class="vals">30–2000 ms</span></div>
+        <div class="d"><p>How often screepy grabs a frame while you scroll. Lower keeps up with fast scrolling but uses more CPU; raise it on a slow machine.</p></div>
+      </div>
+      <div class="setting" id="cfg-scroll-maxheight">
+        <div class="k"><code>scroll.maxHeight</code><span class="def">default <code>30000</code></span><span class="vals">500–200000 px</span></div>
+        <div class="d"><p>The tallest the stitched image can get. When it reaches this height, screepy stops adding to it.</p></div>
+      </div>
+    </div>
+
+    <div class="cfg-group" id="cfg-theme">
+      <div class="cfg-head"><h3>Theme</h3><code>[theme]</code> <code>[theme.light]</code> <code>[theme.dark]</code></div>
+      <p class="note">Change any colour, size or font of screepy's interface. Keys in <code>[theme]</code> apply to both appearances; <code>[theme.light]</code> and <code>[theme.dark]</code> change colours for one of them. Colours are <code>"#RRGGBB"</code>, or <code>"#AARRGGBB"</code> with transparency first.</p>
+      <div class="code cfg-example"><pre>[theme]
+accent = "#C678DD"
+family = "IBM Plex Sans"
+btn = 34
 
 [theme.light]
-accent = "#2B8AA3"</pre></div>
-        <div class="body"><p class="note"><code>[theme]</code> applies to both appearances; <code>[theme.light]</code> and <code>[theme.dark]</code> override one. Colours are <code>"#RRGGBB"</code> or <code>"#AARRGGBB"</code>. Every token is listed in the <a href="https://github.com/erencanucarr/screepy#configuration">README</a>.</p></div>
+accent = "#8E44AD"</pre></div>
+      <div class="setting" id="cfg-theme-family">
+        <div class="k"><code>theme.family</code><span class="def">default <code>"Inter"</code></span><span class="vals">font name</span></div>
+        <div class="d"><p>The font of all interface text.</p></div>
       </div>
+      <div class="setting" id="cfg-theme-mono">
+        <div class="k"><code>theme.mono</code><span class="def">default <code>"JetBrains Mono"</code></span><span class="vals">font name</span></div>
+        <div class="d"><p>The monospaced font, used for the colour code in the loupe and the recording timer.</p></div>
+      </div>
+      <div class="setting" id="cfg-theme-inks">
+        <div class="k"><code>theme.inks</code><span class="def">7 colours</span><span class="vals">list of colours</span></div>
+        <div class="d"><p>The colour swatches offered in the annotation editor, in order. The default is red, amber, green, blue, violet, white and near-black.</p></div>
+      </div>
+      <div class="setting" id="cfg-theme-strokes">
+        <div class="k"><code>theme.strokes</code><span class="def">default <code>[2, 4, 8]</code></span><span class="vals">list of sizes</span></div>
+        <div class="d"><p>The line widths offered in the annotation editor, in pixels.</p></div>
+      </div>
+
+      <h4 class="cfg-sub">Colours</h4>
+      <div class="card"><table class="tokens" id="tokens">
+        <tr><th>Key</th><th>Used for</th><th>Dark</th><th>Light</th></tr>
+      </table></div>
+
+      <h4 class="cfg-sub">Sizes and timing</h4>
+      <div class="card"><table class="tokens" id="metrics">
+        <tr><th>Key</th><th>Used for</th><th>Default</th></tr>
+      </table></div>
     </div>
   </section>
 
@@ -616,6 +749,25 @@ accent = "#2B8AA3"</pre></div>
   const scroll = document.getElementById("scroll");
   const phone = matchMedia("(max-width: 820px)");
 
+  const sidePill = side.querySelector(".side-pill");
+  const placeSidePill = (instant) => {
+    const a = side.querySelector('.group a[aria-current="true"]');
+    if (!a || !a.offsetHeight) return;
+    if (sidePill.style.opacity !== "1") instant = true;
+    sidePill.classList.toggle("instant", instant);
+    sidePill.style.height = `${a.offsetHeight}px`;
+    sidePill.style.left = `${a.offsetLeft}px`;
+    sidePill.style.width = `${a.offsetWidth}px`;
+    sidePill.style.transform = `translateY(${a.offsetTop}px)`;
+    sidePill.style.opacity = "1";
+    if (instant) { void sidePill.offsetWidth; sidePill.classList.remove("instant"); }
+  };
+  new ResizeObserver(() => placeSidePill(true)).observe(side);
+  const follow = () => {
+    const until = performance.now() + 420;
+    const step = () => { placeSidePill(true); if (performance.now() < until) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  };
   const setRail = (rail, remember) => {
     side.classList.toggle("rail", rail);
     fold.setAttribute("aria-expanded", String(!rail));
@@ -623,6 +775,7 @@ accent = "#2B8AA3"</pre></div>
     fold.title = (rail ? "Expand sidebar" : "Collapse sidebar") + "   [";
     fold.dataset.tip = fold.title;
     if (remember && !phone.matches) { try { localStorage.setItem("screepy-rail", rail ? "1" : "0"); } catch {} }
+    follow();
   };
   let stored = null;
   try { stored = localStorage.getItem("screepy-rail"); } catch {}
@@ -633,7 +786,11 @@ accent = "#2B8AA3"</pre></div>
     setRail(!side.classList.contains("rail"), true);
   });
 
-  const links = [...side.querySelectorAll('a[href^="#"]')];
+  const links = [...side.querySelectorAll('.group a[href^="#"]')];
+  side.querySelector(".brand-block").addEventListener("click", () => { if (phone.matches) setRail(true, false); });
+  document.querySelector("main.panel").addEventListener("click", (e) => {
+    if (phone.matches && !side.classList.contains("rail") && !e.target.closest("#fold")) setRail(true, false);
+  });
   links.forEach((a) => a.addEventListener("click", () => { if (phone.matches) setRail(true, false); }));
   const sections = links.map((a) => document.querySelector(a.getAttribute("href")));
   const pager = document.getElementById("pager");
@@ -646,6 +803,8 @@ accent = "#2B8AA3"</pre></div>
     const i = sections.indexOf(s);
     sections.forEach((x) => x.classList.toggle("current", x === s));
     links.forEach((a, j) => a.setAttribute("aria-current", String(j === i)));
+    document.getElementById("crumb").textContent = links[i].textContent.trim();
+    placeSidePill(false);
     document.title = i > 0 ? `${links[i].textContent.trim()} · ${baseTitle}` : baseTitle;
     const card = (j, cls, dir) => j < 0 || j >= sections.length ? "" :
       `<a class="${cls}" href="#${sections[j].id}"><span class="dir">${dir}</span><span class="name">${links[j].textContent.trim()}</span></a>`;
@@ -653,12 +812,68 @@ accent = "#2B8AA3"</pre></div>
     scroll.scrollTop = 0;
     return true;
   };
+  const cfgGroups = [...document.querySelectorAll("#config .cfg-group")];
+  const seg = document.querySelector("#config .seg");
+  const pill = seg.querySelector(".seg-pill");
+  const cfgTabs = [...seg.querySelectorAll("button")];
+  const placePill = (instant) => {
+    const b = seg.querySelector('button[aria-pressed="true"]');
+    if (!b || !b.offsetWidth) return;
+    pill.classList.toggle("instant", instant);
+    pill.style.width = `${b.offsetWidth}px`;
+    pill.style.transform = `translateX(${b.offsetLeft}px)`;
+    if (instant) { void pill.offsetWidth; pill.classList.remove("instant"); }
+    const room = 20, start = b.offsetLeft - room, end = b.offsetLeft + b.offsetWidth + room - seg.clientWidth;
+    const left = seg.scrollLeft > start ? start : seg.scrollLeft < end ? end : seg.scrollLeft;
+    if (left !== seg.scrollLeft) seg.scrollTo({ left: Math.max(0, left), behavior: instant ? "auto" : "smooth" });
+  };
+  const fades = () => {
+    seg.toggleAttribute("data-fade-start", seg.scrollLeft > 1);
+    seg.toggleAttribute("data-fade-end", seg.scrollWidth - seg.clientWidth - seg.scrollLeft > 1);
+  };
+  seg.addEventListener("scroll", fades, { passive: true });
+  new ResizeObserver(() => { fades(); placePill(true); }).observe(seg);
+  const showGroup = (g) => {
+    cfgGroups.forEach((x) => x.classList.toggle("on", x === g));
+    cfgTabs.forEach((b) => {
+      const on = b.dataset.group === g.id;
+      b.setAttribute("aria-pressed", String(on));
+      b.tabIndex = on ? 0 : -1;
+    });
+    placePill(false);
+  };
+  const pick = (b) => {
+    showGroup(document.getElementById(b.dataset.group));
+    if (location.hash !== `#${b.dataset.group}`) history.pushState(null, "", `#${b.dataset.group}`);
+  };
+  cfgTabs.forEach((b, i) => {
+    b.addEventListener("click", () => pick(b));
+    b.addEventListener("keydown", (e) => {
+      const last = cfgTabs.length - 1;
+      const j = ["ArrowRight", "ArrowDown"].includes(e.key) ? (i === last ? 0 : i + 1)
+        : ["ArrowLeft", "ArrowUp"].includes(e.key) ? (i === 0 ? last : i - 1)
+        : e.key === "Home" ? 0 : e.key === "End" ? last : -1;
+      if (j < 0) return;
+      e.preventDefault();
+      pick(cfgTabs[j]);
+      cfgTabs[j].focus({ preventScroll: true });
+    });
+  });
+  showGroup(cfgGroups[0]);
+  requestAnimationFrame(() => requestAnimationFrame(() => seg.classList.remove("boot")));
+  const reveal = (el) => {
+    const g = el.closest(".cfg-group");
+    if (g) showGroup(g);
+    return g;
+  };
   const route = () => {
     const id = decodeURIComponent(location.hash.slice(1));
     const el = (id && document.getElementById(id)) || sections[0];
     const s = pageOf(el);
     const changed = showPage(s);
-    if (el !== s) requestAnimationFrame(() => el.scrollIntoView({ block: "start" }));
+    const g = reveal(el);
+    if (g === el) requestAnimationFrame(() => { if (scroll.scrollTop > g.offsetTop) g.scrollIntoView({ block: "start" }); });
+    else if (el !== s) requestAnimationFrame(() => el.scrollIntoView({ block: "start" }));
     else if (!changed) scroll.scrollTop = 0;
   };
   document.body.classList.add("paged");
@@ -729,12 +944,85 @@ accent = "#2B8AA3"</pre></div>
     const s = pageOf(el);
     if (s !== page) history.pushState(null, "", `#${s.id}`);
     showPage(s);
+    reveal(el);
     if (el.tagName === "DETAILS") el.open = true;
     el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     el.classList.remove("flash");
     void el.offsetWidth;
     el.classList.add("flash");
   };
+
+  const swatch = (hex) => {
+    const h = hex.slice(1);
+    const [a, rgb] = h.length === 8 ? [parseInt(h.slice(0, 2), 16) / 255, h.slice(2)] : [1, h];
+    const n = (i) => parseInt(rgb.slice(i, i + 2), 16);
+    return `<span class="sw" style="--c: rgba(${n(0)}, ${n(2)}, ${n(4)}, ${a.toFixed(2)})"></span><code>${hex}</code>`;
+  };
+  const tokens = [
+    ["accent", "main highlight colour of the interface", "#5FB3C8", "#2B8AA3"],
+    ["text", "normal text and icons", "#E3E8EF", "#1D2631"],
+    ["bright", "headings and icons under the pointer", "#F5F7FA", "#0D1117"],
+    ["dim", "secondary text such as hints and sizes", "#8794A6", "#5D6A7B"],
+    ["hot", "delete and stop buttons, the recording dot, errors", "#E06C75", "#C9424F"],
+    ["ok", "success marks, such as copied text", "#6CC490", "#2F9460"],
+    ["ground", "background of the result card, pins and the scrolling capture panel", "#0D1117", "#EEF1F5"],
+    ["raised", "background of popovers and menus", "#18202A", "#FBFCFD"],
+    ["edge", "border of popovers and menus", "#29BED2EB", "#1A0D1117"],
+    ["rule", "thin dividers inside menus and cards", "#263140", "#D9DFE7"],
+    ["lift", "light line along the top edge of panels", "#0DC8DCF5", "#B3FFFFFF"],
+    ["shadow", "drop shadow under toolbars and panels", "#8C000000", "#400D1117"],
+    ["bar", "toolbar background", "#F2151C25", "#F7FBFCFD"],
+    ["barEdge", "toolbar border", "#24C8DCF5", "#1F0D1117"],
+    ["sep", "line between groups of toolbar buttons", "#2E3A4A", "#DCE2E9"],
+    ["hover", "button background under the pointer", "#0DBED2EB", "#0F1B2430"],
+    ["press", "button background while pressed", "#1FBED2EB", "#1C1B2430"],
+    ["active", "background of the chosen tool, kind or mode", "#2E5FB3C8", "#262B8AA3"],
+    ["activeText", "icon and label of the chosen tool, kind or mode", "#8FD3E3", "#1A6F86"],
+    ["sel", "background of selected items in lists and the editor", "#13BED2EB", "#1A2B8AA3"],
+    ["frame", "outline of the selection and of pins", "#5FB3C8", "#2B8AA3"],
+    ["handle", "fill of the resize handles", "#F5F7FA", "#FFFFFF"],
+    ["handleEdge", "border of the resize handles", "#5FB3C8", "#2B8AA3"],
+    ["scrim", "darkening outside the selection", "#B8000000", "#8C0D1117"],
+    ["scrimIdle", "lighter darkening before you start selecting", "#59000000", "#400D1117"],
+    ["guide", "crosshair lines that follow the pointer", "#40FFFFFF", "#59FFFFFF"],
+    ["textSel", "highlight over words you select in text recognition", "#665FB3C8", "#5C2B8AA3"],
+    ["pill", "background of the hint pill under the toolbar", "#E60A0E13", "#F21D2631"],
+    ["pillText", "text of the hint pill", "#F5F7FA", "#F5F7FA"],
+    ["tipBg", "tooltip background", "#F00A0E13", "#F51D2631"],
+    ["tipText", "tooltip text", "#F5F7FA", "#F5F7FA"],
+    ["tipKey", "key hints inside tooltips", "#8794A6", "#A9B4C2"],
+    ["tipEdge", "tooltip border", "#1FC8DCF5", "#00000000"],
+    ["swatchEdge", "border of the colour swatches", "#33FFFFFF", "#2E0D1117"],
+    ["swatchRing", "ring around the chosen swatch", "#F5F7FA", "#1D2631"],
+    ["thumbEdge", "border around thumbnails in the result card and pins", "#33FFFFFF", "#1F0D1117"],
+  ];
+  const metrics = [
+    ["size", "interface font size, px", "12"],
+    ["sizeSm", "small text such as hints and key labels, px", "11"],
+    ["btn", "toolbar button size, px", "30"],
+    ["btnRadius", "toolbar button corner radius, px", "7"],
+    ["icon", "icon size, px", "18"],
+    ["gap", "space between toolbar buttons, px", "2"],
+    ["groupGap", "space around the lines between button groups, px", "5"],
+    ["barRadius", "toolbar corner radius, px", "10"],
+    ["barPad", "space inside the toolbar, px", "4"],
+    ["radiusSm", "small corner radius, for key labels and small chips, px", "4"],
+    ["radius", "medium corner radius, px", "6"],
+    ["radiusLg", "corner radius of popovers and menus, px", "10"],
+    ["swatch", "colour swatch size, px", "16"],
+    ["handleSize", "resize handle size, px", "8"],
+    ["shadowBlur", "blur of the drop shadow, px", "22"],
+    ["shadowY", "how far the shadow falls down, px", "6"],
+    ["disabled", "opacity of buttons you can't use, 0–1", "0.35"],
+    ["tipDelay", "wait before a tooltip appears, ms", "450"],
+    ["animFast", "length of quick transitions such as hover, ms", "90"],
+    ["anim", "length of other animations, ms", "160"],
+  ];
+  document.getElementById("tokens").insertAdjacentHTML("beforeend", tokens.map(([k, d, dark, light]) =>
+    `<tr id="cfg-theme-${k}"><td><code>${k}</code></td><td>${d}</td><td>${swatch(dark)}</td><td>${swatch(light)}</td></tr>`).join(""));
+  document.getElementById("metrics").insertAdjacentHTML("beforeend", metrics.map(([k, d, v]) =>
+    `<tr id="cfg-theme-${k}"><td><code>${k}</code></td><td>${d}</td><td><code>${v}</code></td></tr>`).join(""));
+  if (location.hash.startsWith("#cfg-theme-")) route();
 
   const entries = [];
   links.forEach((a) => entries.push({ kind: "Section", label: a.textContent.trim(), icon: "i-hash", el: document.querySelector(a.getAttribute("href")) }));
@@ -755,6 +1043,10 @@ accent = "#2B8AA3"</pre></div>
       entries.push({ kind: group, label: td[1].textContent, keys: td[0].innerHTML, icon: "i-keyboard", el: tr });
     });
   });
+  document.querySelectorAll("#config .setting").forEach((s) => entries.push({
+    kind: "Setting", label: s.querySelector(".k code").textContent, note: s.querySelector(".d p").textContent, icon: "i-sliders", el: s }));
+  tokens.concat(metrics).forEach(([k, d]) => entries.push({
+    kind: "Theme", label: `theme.${k}`, note: d, icon: "i-contrast", el: document.getElementById(`cfg-theme-${k}`) }));
   document.querySelectorAll("#help details").forEach((d) => {
     const s = d.querySelector("summary").cloneNode(true);
     s.querySelectorAll(".badge, svg").forEach((n) => n.remove());
