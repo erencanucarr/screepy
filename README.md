@@ -1,3 +1,4 @@
+| `screepy models [--install]` | Show or download the OCR models for Japanese, Chinese and Korean |
 <div align="center">
 
 <img src="assets/logo/screepy.svg" width="104" alt="screepy logo">
@@ -28,7 +29,7 @@ Hyprland, Sway and other wlr-layer-shell compositors.
 - **Annotate** with pen, highlighter, line, arrow, rectangle, ellipse, numbered steps, text
   and blur. Includes 8 colours, an eyedropper, undo/redo and movable marks.
 - **Pin** any shot or image above your windows, then zoom, fade, drag or copy it.
-- **Recognise text (OCR)** with tesseract, then select words by dragging or copy everything
+- **Recognise text (OCR)** with tesseract, or PP-OCRv5 for Japanese, Chinese and Korean, then select words by dragging or copy everything
   in reading order.
 - **Read QR codes** anywhere on screen. UTF-8 text survives.
 - **Scrolling capture** stitches a long page into one tall image while you scroll.
@@ -116,8 +117,9 @@ programs.screepy = {
 ```
 
 If you don't use Home Manager, the package is `inputs.screepy.packages.${system}.default`.
-It accepts `ocrLanguages`, `withOcr`, `withQr`, `withRecording`, `withGrim` and
-`withWlClipboard` overrides.
+It accepts `ocrLanguages`, `withOcr`, `withOcrModels`, `withQr`, `withRecording`, `withGrim`
+and `withWlClipboard` overrides. When `ocrLanguages` lists `jpn`, `chi_sim`, `chi_tra` or `kor`,
+the PP-OCRv5 models for those scripts are added to the package.
 
 </details>
 
@@ -385,6 +387,17 @@ maxWidth = 960               # pixels
 [ocr]
 enable = true
 languages = ["eng"]          # tesseract language codes, models must be installed
+engine = "auto"              # auto | tesseract | paddle; auto uses PP-OCRv5 for jpn, chi_*, kor
+# models = "~/ocr-models"    # folder with the PP-OCRv5 files, if not in a default place
+psm = 3                      # page segmentation 1–13: 6 one block, 7 one line, 5 vertical text
+oem = 1                      # engine 0–3; 0 and 2 need legacy models
+dpi = 300                    # 70–2400
+invert = "auto"              # auto | always | never; auto inverts dark crops
+upscale = true               # enlarge small crops before recognition
+# tessdata = "~/tessdata"    # your own models, for example tessdata_best
+
+[ocr.options]                # tesseract -c variables
+# preserve_interword_spaces = "1"
 
 [qr]
 enable = true
@@ -430,7 +443,7 @@ accent = "#2B8AA3"
 
 ## Building from source
 
-You need Rust 1.92 or newer and the GTK 4 development files.
+You need Rust 1.94 or newer and the GTK 4 development files.
 
 <details open>
 <summary><b>Build dependencies</b></summary>
@@ -488,6 +501,12 @@ recording fail there, install `ffmpeg` from [RPM Fusion](https://rpmfusion.org/H
 
 For more OCR languages add their data packages, for example `tesseract-data-tur`,
 `tesseract-langpack-tur` or `tesseract-ocr-tur`, and list them under `[ocr] languages`.
+
+For Japanese, Chinese and Korean, run `screepy models --install`. It downloads the PP-OCRv5
+models (about 35 MB, checked against pinned SHA-256 sums) into `~/.local/share/screepy/models`.
+With `jpn`, `chi_sim`, `chi_tra` or `kor` in `[ocr] languages`, text recognition then runs
+them in a short-lived worker process: it recognises these scripts far better than tesseract and
+the daemon keeps no model in memory. Without the models screepy falls back to tesseract.
 
 </details>
 

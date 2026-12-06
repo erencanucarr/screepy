@@ -6,7 +6,8 @@ use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
 use clap_complete::Shell;
 
 use crate::config::{
-    Config, GIF_FPS, GIF_WIDTH, SCROLL_HEIGHT, SCROLL_INTERVAL, VIDEO_FPS, VIDEO_QUALITY,
+    Config, GIF_FPS, GIF_WIDTH, OCR_DPI, OCR_OEM, OCR_PSM, SCROLL_HEIGHT, SCROLL_INTERVAL,
+    VIDEO_FPS, VIDEO_QUALITY,
 };
 use crate::ipc::{self, Invocation};
 use crate::setup::{Choice, Target};
@@ -78,7 +79,7 @@ runs, this command, `open`, `gif` and `stop` end it and save the file."
     Record,
     #[command(about = "Open the overlay for a GIF recording; stops a running recording")]
     Gif,
-    #[command(about = "Recognise text in an area (tesseract) and select or copy it")]
+    #[command(about = "Recognise text in an area and select or copy it")]
     Text,
     #[command(about = "Read a QR code in an area (zbarimg) and copy its content")]
     Qr,
@@ -131,6 +132,17 @@ the bindings for every supported compositor are printed. Needs no daemon and no 
         #[arg(long, help = "Print the bindings for every supported compositor")]
         all: bool,
     },
+    #[command(
+        about = "Show or install the OCR models for Japanese, Chinese and Korean",
+        long_about = "Show where the PP-OCRv5 models are found. With --install, download them \
+(about 35 MB, checked against pinned SHA-256 sums) into $XDG_DATA_HOME/screepy/models. When \
+[ocr] languages lists jpn, chi_sim, chi_tra or kor and the models are present, text recognition \
+runs them in a short-lived worker process instead of tesseract."
+    )]
+    Models {
+        #[arg(long, help = "Download the models")]
+        install: bool,
+    },
     #[command(about = "Print a shell completion script to standard output")]
     Completions {
         #[arg(value_enum)]
@@ -143,6 +155,17 @@ the bindings for every supported compositor are printed. Needs no daemon and no 
     Manpage {
         #[arg(value_hint = clap::ValueHint::DirPath)]
         dir: Option<PathBuf>,
+    },
+    #[command(
+        hide = true,
+        about = "Recognise text in an image with the PP-OCRv5 models"
+    )]
+    OcrWorker {
+        #[arg(long)]
+        script: String,
+        #[arg(long)]
+        models: PathBuf,
+        image: PathBuf,
     },
     #[command(hide = true, about = "Serve clipboard data read from standard input")]
     ServeClipboard {
@@ -176,6 +199,20 @@ fn config_section() -> String {
   [ocr]
   enable            offer the text kind (default {ocr})
   languages         tesseract language codes, models must be installed (default [\"{lang}\"])
+  engine            auto | tesseract | paddle (default auto); auto runs the PP-OCRv5 models in
+                    a worker process when languages lists jpn, chi_sim, chi_tra or kor and
+                    `screepy models` finds them, tesseract otherwise
+  models            absolute or ~/ path to a folder with the PP-OCRv5 files (default:
+                    $XDG_DATA_HOME/screepy/models, then share/screepy/models)
+  psm               tesseract page segmentation mode, {psr} (default {psm}); 6 is one block,
+                    7 one line, 5 vertical text
+  oem               tesseract engine mode, {oer} (default {oem}); 0 and 2 need legacy models
+  dpi               resolution passed to tesseract, {dpr} (default {dpi})
+  invert            auto | always | never (default auto); auto inverts dark crops
+  upscale           enlarge small crops before recognition (default {up})
+  tessdata          absolute or ~/ path to a tessdata folder (default: tesseract's own)
+  [ocr.options]     tesseract variables passed as -c name=value, for example
+                    preserve_interword_spaces = \"1\"
   [qr]
   enable            offer the QR kind (default {qr})
   [scroll]
@@ -206,6 +243,13 @@ fn config_section() -> String {
         gw = d.gif.max_width,
         ocr = d.ocr.enable,
         lang = d.ocr.languages.join("\", \""),
+        psr = range(OCR_PSM),
+        psm = d.ocr.psm,
+        oer = range(OCR_OEM),
+        oem = d.ocr.oem,
+        dpr = range(OCR_DPI),
+        dpi = d.ocr.dpi,
+        up = d.ocr.upscale,
         qr = d.qr.enable,
         sir = range(SCROLL_INTERVAL),
         si = d.scroll.interval,
@@ -303,21 +347,44 @@ fn words(cmd: &Cmd) -> Vec<String> {
         Cmd::Completions { .. }
         | Cmd::Manpage { .. }
         | Cmd::ServeClipboard { .. }
-        | Cmd::Setup { .. } => Vec::new(),
+        | Cmd::Setup { .. }
+        | Cmd::Models { .. }
+        | Cmd::OcrWorker { .. } => Vec::new(),
     }
 }
 
 pub enum Action {
     Run(Invocation),
+    Models {
+        install: bool,
+    },
+    OcrWorker {
+        script: String,
+        models: PathBuf,
+        image: PathBuf,
+    },
     Completions(Shell),
     Setup(Choice),
     Manpage(Option<PathBuf>),
-    ServeClipboard { mime: String, sensitive: bool },
+    ServeClipboard {
+        mime: String,
+        sensitive: bool,
+    },
 }
 
 pub fn action(cli: &Cli) -> Result<Action, String> {
     match &cli.command {
         Cmd::Completions { shell } => Ok(Action::Completions(*shell)),
+        Cmd::Models { install } => Ok(Action::Models { install: *install }),
+        Cmd::OcrWorker {
+            script,
+            models,
+            image,
+        } => Ok(Action::OcrWorker {
+            script: script.clone(),
+            models: models.clone(),
+            image: image.clone(),
+        }),
         Cmd::Manpage { dir } => Ok(Action::Manpage(dir.clone())),
         Cmd::Setup { compositor, all } => Ok(Action::Setup(match (compositor, all) {
             (_, true) => Choice::All,

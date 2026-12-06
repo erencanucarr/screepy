@@ -63,6 +63,40 @@ fn main() -> ExitCode {
                 }
             }
         }
+        Ok(Action::Models { install }) => {
+            let custom = screepy::config::Config::load().ocr.models;
+            if install {
+                match screepy::ocr::models::install() {
+                    Ok(dir) => eprintln!("screepy: models installed in {}", dir.display()),
+                    Err(e) => {
+                        eprintln!("screepy: {e:#}");
+                        return ExitCode::FAILURE;
+                    }
+                }
+            }
+            print!("{}", screepy::ocr::models::status(custom.as_deref()));
+            ExitCode::SUCCESS
+        }
+        Ok(Action::OcrWorker {
+            script,
+            models,
+            image,
+        }) => {
+            let Some(script) = screepy::ocr::models::Script::parse(&script) else {
+                eprintln!("screepy: unknown script `{script}`");
+                return ExitCode::from(2);
+            };
+            match screepy::ocr::paddle::run(&models, script, &image) {
+                Ok(tsv) => {
+                    print!("{tsv}");
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("screepy: {e:#}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
         Ok(Action::Manpage(dir)) => match cli::manpages(dir.as_deref()) {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => {

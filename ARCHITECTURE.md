@@ -172,10 +172,16 @@ given area. If a layer is already installed (the editor), it is kept aside with
 `Overlay::replace_layer` (no detach), its stage widgets are hidden and its snapshot is
 still drawn underneath; Esc or the close button puts it back. Without a parent layer Esc
 cancels the overlay. Copy / Copy all closes the overlay and shows a `ResultKind::Text`
-card. Pipeline: `ocr::engine` (crop, greyscale, invert dark crops, upscale ×3/×2,
-`tesseract --psm 3 … tsv`, killable `Job`) and `ocr::model` (pure TSV parsing, line
-grouping in reading order, column split on gaps > 2.5× median word height, hit testing,
-selection text). `qr::scan` is complete.
+card. Pipeline: `ocr::engine` picks a backend from `[ocr] engine` and `languages`
+(`engine::choose`). Tesseract: crop, greyscale, invert dark crops, upscale ×3/×2,
+`tesseract … tsv` with the `[ocr]` psm/oem/dpi/tessdata/options. PP-OCRv5 (jpn, chi_*, kor
+when `ocr::models::find` locates the files): the daemon spawns `screepy ocr-worker`, which
+loads the ONNX models with rten, detects text boxes, reads each line with CTC decoding and
+prints tesseract-style TSV (one word per CJK glyph, space-split words otherwise), then
+exits, so no model stays in the daemon. Both run under a killable `Job`. `ocr::model` does
+the pure TSV parsing, line grouping in reading order, column split on gaps > 2.5× median
+word height, hit testing and selection text (no spaces around CJK glyphs). `qr::scan` is
+complete.
 
 ### Result card, pins, clipboard (feature C): `src/result_card/`, `src/pins/`, `src/clipboard.rs`
 
@@ -213,7 +219,8 @@ an invalid file keeps the previous settings. `[theme]` takes colour tokens, metr
 `family`, `mono`, `inks`, `strokes`; `[theme.light]`/`[theme.dark]` take colours. New
 subcommands: add the word to `ipc::parse_args`; unknown clap subcommands fall through to it,
 add a `Cmd` variant in `src/cli.rs` for help and completions. Packaging: `nix/package.nix`
-(`ocrLanguages`, `withOcr`, `withQr`, `withRecording`, `withGrim`, `withWlClipboard`),
+(`ocrLanguages`, `withOcr`, `withOcrModels`, `withQr`, `withRecording`, `withGrim`,
+`withWlClipboard`),
 `nix/hm-module.nix` (`programs.screepy`), `packaging/aur/PKGBUILD`, `.github/workflows/ci.yml`.
 
 ## File ownership for parallel work

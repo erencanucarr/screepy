@@ -24,6 +24,8 @@
   wireplumber,
   pipewire,
   xdg-utils,
+  fetchurl,
+  runCommand,
   ocrLanguages ? [
     "eng"
     "tur"
@@ -33,10 +35,34 @@
   withRecording ? true,
   withGrim ? true,
   withWlClipboard ? true,
+  withOcrModels ? lib.any (
+    l:
+    builtins.elem (lib.removeSuffix "_vert" l) [
+      "jpn"
+      "chi_sim"
+      "chi_tra"
+      "kor"
+    ]
+  ) ocrLanguages,
 }:
 
 let
   cargo = lib.importTOML ../Cargo.toml;
+  source = "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0";
+  model =
+    path: hash:
+    fetchurl {
+      url = "${source}/${path}";
+      inherit hash;
+    };
+  models = runCommand "screepy-ocr-models" { } ''
+    mkdir -p $out
+    ln -s ${model "onnx/PP-OCRv5/det/ch_PP-OCRv5_det_mobile.onnx" "sha256-TZfESiDTCoGq0IfWo5awj3hsRjV0Kvw5H2Yh9caueK4="} $out/ch_PP-OCRv5_det_mobile.onnx
+    ln -s ${model "onnx/PP-OCRv5/rec/ch_PP-OCRv5_rec_mobile.onnx" "sha256-WCX8fr+ErnpBK+BJggtNhtd2IPIEoEFpewSUZpsXQsU="} $out/ch_PP-OCRv5_rec_mobile.onnx
+    ln -s ${model "paddle/PP-OCRv5/rec/ch_PP-OCRv5_rec_mobile/ppocrv5_dict.txt" "sha256-0Zeen3lMRkwNLgtwp/4U3ZeOncZEwOcfFBWM34NCrxs="} $out/ppocrv5_dict.txt
+    ln -s ${model "onnx/PP-OCRv5/rec/korean_PP-OCRv5_rec_mobile.onnx" "sha256-zW4upQ9pQ8pyceuMVqh3pakHILcEf+nEGi5UGiV3PJs="} $out/korean_PP-OCRv5_rec_mobile.onnx
+    ln -s ${model "paddle/PP-OCRv5/rec/korean_PP-OCRv5_rec_mobile/ppocrv5_korean_dict.txt" "sha256-qIBxxowBcHSJuqeevgQFt761zKIp9PyUzD75kjKIAtc="} $out/ppocrv5_korean_dict.txt
+  '';
   runtime = [
     libnotify
     xdg-utils
@@ -94,6 +120,10 @@ rustPlatform.buildRustPackage {
 
   postInstall = ''
     install -Dm644 LICENSE $out/share/licenses/screepy/LICENSE
+  ''
+  + lib.optionalString withOcrModels ''
+    mkdir -p $out/share/screepy
+    ln -s ${models} $out/share/screepy/models
   ''
   + lib.optionalString (stdenv.buildPlatform.canExecute stdenv.hostPlatform) ''
     $out/bin/screepy manpage man

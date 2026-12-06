@@ -184,7 +184,7 @@ install -m 755 target/release/screepy ~/.local/bin/screepy</pre></div>
 cd screepy
 cargo build --release
 install -Dm755 target/release/screepy ~/.local/bin/screepy</pre></div>
-        <div class="body"><p class="note">Rust 1.92+ and the GTK 4 development files; <code>nix develop</code> has everything. Add the <a href="#tools">runtime tools</a> yourself.</p></div>
+        <div class="body"><p class="note">Rust 1.94+ and the GTK 4 development files; <code>nix develop</code> has everything. Add the <a href="#tools">runtime tools</a> yourself.</p></div>
       </div>
     </div>
 
@@ -336,6 +336,7 @@ riverctl map normal Super+Shift Q spawn "screepy qr"</pre></div>
         <tr><td><code>screepy stop</code> <code>cancel</code></td><td>finish or cancel a recording</td></tr>
         <tr><td><code>screepy restore-clipboard</code></td><td>undo the last clipboard change</td></tr>
         <tr><td><code>screepy setup</code></td><td>print key bindings for your compositor</td></tr>
+        <tr><td><code>screepy models [--install]</code></td><td>show or download the OCR models for Japanese, Chinese and Korean</td></tr>
         <tr><td><code>screepy ping</code> <code>quit</code></td><td>check or stop the daemon</td></tr>
       </table></div>
     </div>
@@ -407,6 +408,17 @@ maxWidth = 960               <span class="c"># pixels</span>
 [ocr]
 enable = true
 languages = ["eng"]          <span class="c"># tesseract models, must be installed</span>
+engine = "auto"              <span class="c"># auto | tesseract | paddle</span>
+<span class="c"># models = "~/ocr-models"    # PP-OCRv5 files, if not in a default place</span>
+psm = 3                      <span class="c"># 6 one block, 7 one line, 5 vertical text</span>
+oem = 1                      <span class="c"># 0 and 2 need legacy models</span>
+dpi = 300                    <span class="c"># 70–2400</span>
+invert = "auto"              <span class="c"># auto | always | never</span>
+upscale = true               <span class="c"># enlarge small crops first</span>
+<span class="c"># tessdata = "~/tessdata"    # your own models</span>
+
+[ocr.options]                <span class="c"># tesseract -c variables</span>
+<span class="c"># preserve_interword_spaces = "1"</span>
 
 [qr]
 enable = true
@@ -440,7 +452,7 @@ accent = "#2B8AA3"</pre></div>
         <p>screepy binds no keys itself. Run <code>screepy setup</code> and paste its output into your compositor config, or see <a href="#keys">Bind your keys</a>. If you already did, check that your desktop doesn't keep Print for its own screenshot tool.</p>
       </div></details>
       <details class="qa"><summary><span class="badge info"><svg><use href="#i-info"/></svg>setup</span>OCR says "tesseract is not installed" or finds no text<svg><use href="#i-chev"/></svg></summary><div class="detail">
-        <p>Install tesseract and a language pack (see <a href="#tools">Runtime tools</a>). For other languages add their data, for example <code>tesseract-ocr-tur</code>, and list them in <code>[ocr] languages</code>.</p>
+        <p>Install tesseract and a language pack (see <a href="#tools">Runtime tools</a>). For other languages add their data, for example <code>tesseract-ocr-tur</code>, and list them in <code>[ocr] languages</code>. For Japanese, Chinese and Korean run <code>screepy models --install</code>: the PP-OCRv5 models (about 35 MB) read these scripts far better and run in a short-lived worker, so the daemon keeps no model in memory.</p>
       </div></details>
       <details class="qa"><summary><span class="badge ok"><svg><use href="#i-check"/></svg>fixed in v0.1.1</span>The whole screen turns one colour after a capture<svg><use href="#i-chev"/></svg></summary><div class="detail">
         <p>Your <code>~/.config/gtk-4.0/gtk.css</code> painted over the result card's transparent layer. Update to v0.1.1 or newer. (<a href="https://github.com/erencanucarr/screepy/issues/2">#2</a>)</p>

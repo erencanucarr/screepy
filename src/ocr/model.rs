@@ -265,6 +265,17 @@ impl Doc {
             let w = &self.words[i];
             if i > a {
                 let prev = self.words[i - 1].line;
+                let tight = super::paddle::is_tight;
+                let glued = self.words[i - 1]
+                    .text
+                    .chars()
+                    .next_back()
+                    .is_some_and(tight)
+                    || w.text.chars().next().is_some_and(tight);
+                if prev == w.line && glued {
+                    out.push_str(&w.text);
+                    continue;
+                }
                 out.push(match (&self.lines[prev], &self.lines[w.line]) {
                     _ if prev == w.line => ' ',
                     (p, l) if p.row != l.row => '\n',
@@ -316,6 +327,19 @@ mod tests {
             s.push('\n');
         }
         s
+    }
+
+    #[test]
+    fn cjk_words_join_without_spaces() {
+        let t = tsv(&[
+            row(1, 1, 1, 10, 10, 20, 20, "日"),
+            row(1, 1, 1, 32, 10, 20, 20, "本"),
+            row(1, 1, 1, 54, 10, 40, 20, "2026"),
+            row(1, 1, 1, 96, 10, 20, 20, "年"),
+            row(1, 1, 2, 10, 40, 40, 20, "한국어"),
+            row(1, 1, 2, 54, 40, 40, 20, "문자"),
+        ]);
+        assert_eq!(Doc::from_tsv(&t, 1.0).all_text(), "日本2026年\n한국어 문자");
     }
 
     #[test]

@@ -1,6 +1,8 @@
 mod engine;
 mod layer;
 pub mod model;
+pub mod models;
+pub mod paddle;
 
 use std::rc::Rc;
 
@@ -14,13 +16,8 @@ pub use engine::{prepare, upscale_for};
 pub use layer::{Reader, Status};
 pub use model::{Doc, Line, Word};
 
-pub fn languages(app: &App) -> String {
-    let langs = app.config.borrow().ocr.languages.join("+");
-    if langs.is_empty() {
-        "eng".into()
-    } else {
-        langs
-    }
+pub fn settings(app: &App) -> crate::config::Ocr {
+    app.config.borrow().ocr.clone()
 }
 
 pub fn enabled(app: &App) -> bool {

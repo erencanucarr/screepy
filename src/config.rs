@@ -58,11 +58,41 @@ impl Default for Gif {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Invert {
+    #[default]
+    Auto,
+    Always,
+    Never,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Engine {
+    #[default]
+    Auto,
+    Tesseract,
+    Paddle,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Ocr {
     pub enable: bool,
     pub languages: Vec<String>,
+    pub engine: Engine,
+    pub psm: u32,
+    pub oem: u32,
+    pub dpi: u32,
+    pub invert: Invert,
+    pub upscale: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tessdata: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub models: Option<String>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub options: BTreeMap<String, String>,
 }
 
 impl Default for Ocr {
@@ -70,6 +100,15 @@ impl Default for Ocr {
         Self {
             enable: true,
             languages: vec!["eng".into()],
+            engine: Engine::Auto,
+            psm: 3,
+            oem: 1,
+            dpi: 300,
+            invert: Invert::Auto,
+            upscale: true,
+            tessdata: None,
+            models: None,
+            options: BTreeMap::new(),
         }
     }
 }
@@ -139,6 +178,9 @@ pub const GIF_FPS: (u32, u32) = (1, 50);
 pub const GIF_WIDTH: (u32, u32) = (16, 7680);
 pub const SCROLL_INTERVAL: (u32, u32) = (30, 2000);
 pub const SCROLL_HEIGHT: (u32, u32) = (500, 200_000);
+pub const OCR_PSM: (u32, u32) = (1, 13);
+pub const OCR_OEM: (u32, u32) = (0, 3);
+pub const OCR_DPI: (u32, u32) = (70, 2400);
 
 fn clamp(v: &mut u32, (lo, hi): (u32, u32)) {
     *v = (*v).clamp(lo, hi);
@@ -154,6 +196,21 @@ fn language_ok(code: &str) -> bool {
         && code
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+}
+
+fn option_ok(key: &str, value: &str) -> bool {
+    !key.is_empty()
+        && key.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+        && !value.chars().any(char::is_control)
+}
+
+fn abs_dir(dir: Option<String>) -> Option<String> {
+    let dir = dir?.trim().to_owned();
+    let dir = match dir.strip_prefix("~/") {
+        Some(rest) => dirs::home_dir()?.join(rest).to_string_lossy().into_owned(),
+        None => dir,
+    };
+    (dir.starts_with('/') && !dir.chars().any(char::is_control)).then_some(dir)
 }
 
 impl Config {
@@ -185,6 +242,15 @@ impl Config {
         if self.ocr.languages.is_empty() {
             self.ocr.languages = Ocr::default().languages;
         }
+        clamp(&mut self.ocr.psm, OCR_PSM);
+        if self.ocr.psm == 2 {
+            self.ocr.psm = Ocr::default().psm;
+        }
+        clamp(&mut self.ocr.oem, OCR_OEM);
+        clamp(&mut self.ocr.dpi, OCR_DPI);
+        self.ocr.tessdata = abs_dir(self.ocr.tessdata.take());
+        self.ocr.models = abs_dir(self.ocr.models.take());
+        self.ocr.options.retain(|k, v| option_ok(k, v));
         self
     }
 
@@ -345,6 +411,73 @@ bar = "#F2151C25"
         assert_eq!((c.video.fps, c.video.quality), (1, 51));
         assert_eq!((c.gif.fps, c.gif.max_width), (50, 16));
         assert_eq!((c.scroll.interval, c.scroll.max_height), (30, 200_000));
+    }
+
+    #[test]
+    fn ocr_tuning_is_read_and_cleaned() {
+        let c = Config::parse(
+            "[ocr]
+psm = 6
+oem = 3
+dpi = 150
+invert = \"never\"
+upscale = false
+tessdata = \"/data/tess\"
+[ocr.options]
+preserve_interword_spaces = \"1\"
+\"bad key\" = \"1\"
+ok = \"a\\nb\"",
+        )
+        .unwrap();
+        assert_eq!((c.ocr.psm, c.ocr.oem, c.ocr.dpi), (6, 3, 150));
+        assert_eq!((c.ocr.invert, c.ocr.upscale), (Invert::Never, false));
+        assert_eq!(c.ocr.tessdata.as_deref(), Some("/data/tess"));
+        assert_eq!(
+            c.ocr.options.keys().collect::<Vec<_>>(),
+            ["preserve_interword_spaces"]
+        );
+        let c = Config::parse(
+            "[ocr]
+psm = 2
+oem = 9
+dpi = 1
+tessdata = \"rel/dir\"",
+        )
+        .unwrap();
+        assert_eq!((c.ocr.psm, c.ocr.oem, c.ocr.dpi), (3, 3, 70));
+        assert_eq!(c.ocr.tessdata, None);
+        let c = Config::parse(
+            "[ocr]
+psm = 0",
+        )
+        .unwrap();
+        assert_eq!(c.ocr.psm, 1);
+        assert!(
+            Config::parse(
+                "[ocr]
+invert = \"maybe\""
+            )
+            .is_err()
+        );
+        let d = Ocr::default();
+        assert_eq!(
+            (d.psm, d.oem, d.dpi, d.invert, d.upscale),
+            (3, 1, 300, Invert::Auto, true)
+        );
+    }
+
+    #[test]
+    fn home_relative_tessdata_expands() {
+        let c = Config::parse(
+            "[ocr]
+tessdata = \"~/tess\"",
+        )
+        .unwrap();
+        let home = dirs::home_dir().unwrap();
+        assert_eq!(
+            c.ocr.tessdata,
+            Some(home.join("tess").to_string_lossy().into_owned())
+        );
     }
 
     #[test]

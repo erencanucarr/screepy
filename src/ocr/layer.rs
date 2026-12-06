@@ -257,11 +257,11 @@ impl Inner {
             return;
         };
         let img = o.frame().crop(c);
-        let langs = super::languages(&o.app());
+        let ocr = super::settings(&o.app());
         let weak = Rc::downgrade(self);
         self.refresh();
         glib::spawn_future_local(async move {
-            let res = gio::spawn_blocking(move || engine::run(&img, &langs, &job)).await;
+            let res = gio::spawn_blocking(move || engine::run(&img, &ocr, &job)).await;
             let res = res.unwrap_or_else(|_| Err(anyhow::anyhow!("recognition panicked")));
             if let Some(i) = weak.upgrade() {
                 i.finish(serial, res);
