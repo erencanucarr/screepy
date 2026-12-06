@@ -405,6 +405,8 @@ window.screepy {{ background: transparent; }}
 }}
 .screepy button.tool.labelled {{ padding: 0 9px; }}
 .screepy button.tool label {{ font-weight: 500; }}
+.screepy button.tool.mode {{ padding: 0 13px; }}
+.screepy button.tool.mode label {{ font-size: {mode_size}px; font-weight: 600; }}
 .screepy button.tool:hover {{ background-color: @hover; color: @bright; }}
 .screepy button.tool:active {{ background-color: @press; transform: scale(0.94); }}
 .screepy button.tool.active {{ background-color: @active; color: @activeText; }}
@@ -443,6 +445,7 @@ window.screepy {{ background: transparent; }}
             radius_lg = m.radius_lg,
             radius_sm = m.radius_sm,
             tip_size = m.size_sm + 1.0,
+            mode_size = m.size + 1.5,
             key_size = m.size_sm - 1.0,
         ));
         s

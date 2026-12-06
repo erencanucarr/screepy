@@ -85,6 +85,8 @@ impl CaptureBar {
             .map(|&m| {
                 let keys = if m == Mode::Window { "Space" } else { "Tab" };
                 let b = ToolButton::new(m.icon(), t.tip(m.icon()), keys);
+                b.set_label(t.modes[m.index()]);
+                b.button.add_css_class("mode");
                 b.button.set_visible(m != Mode::Window || has_windows);
                 let on = on.clone();
                 b.on_click(move || on(BarAction::Mode(m)));
