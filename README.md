@@ -179,12 +179,18 @@ screepy binds no keys itself. Run `screepy setup` to print the bindings for your
 compositor, or `screepy setup --all` to print them for every supported one. The daemon
 starts by itself on the first capture.
 
+Each selection mode can have its own key: `screepy open` selects an area, `screepy screen`
+captures the focused screen right away, and `screepy open && screepy mode window` opens the
+overlay in window mode, where you click the window to capture. Window mode needs Hyprland or
+Sway.
+
 <details open>
 <summary><b>Hyprland</b></summary>
 
 ```ini
 bind = , Print, exec, screepy open
 bind = SHIFT, Print, exec, screepy screen
+bind = SUPER, Print, exec, screepy open && screepy mode window
 bind = CTRL, Print, exec, screepy record
 bind = CTRL SHIFT, Print, exec, screepy gif
 bind = ALT, Print, exec, screepy scroll
@@ -204,6 +210,7 @@ local function shot(cmd) return hl.dsp.exec_cmd("screepy " .. cmd) end
 
 hl.bind("Print", shot("open"))
 hl.bind("SHIFT + Print", shot("screen"))
+hl.bind("SUPER + Print", shot("open && screepy mode window"))
 hl.bind("CTRL + Print", shot("record"))
 hl.bind("CTRL + SHIFT + Print", shot("gif"))
 hl.bind("ALT + Print", shot("scroll"))
@@ -221,6 +228,7 @@ hl.layer_rule({ name = "screepy", match = { namespace = "^screepy" }, no_anim = 
 ```ini
 bindsym Print exec screepy open
 bindsym Shift+Print exec screepy screen
+bindsym Mod4+Print exec 'screepy open && screepy mode window'
 bindsym Ctrl+Print exec screepy record
 bindsym Ctrl+Shift+Print exec screepy gif
 bindsym Alt+Print exec screepy scroll

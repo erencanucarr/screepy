@@ -37,6 +37,12 @@
   <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></symbol>
   <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 4L8 20M16 4l-2 16"/></symbol>
   <symbol id="i-bang" viewBox="0 0 24 24"><path d="M12 5v9M12 18h.01"/></symbol>
+  <symbol id="i-crop" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></symbol>
+  <symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3z"/><path d="M12 13v7"/></symbol>
+  <symbol id="i-scroll" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M12 8v8M9.5 13.5L12 16l2.5-2.5"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><path d="M12 11v7M12 7h.01"/></symbol>
 </svg>
 
@@ -100,6 +106,24 @@
       </div>
       <img class="shot" src="../docs/screenshots/demo.gif" alt="Selecting an area, annotating it and saving it with screepy">
     </div>
+
+    <div class="over-head"><h3>Get started</h3><a href="#install">Install guide →</a></div>
+    <div class="steps">
+      <a class="step" href="#install"><span class="n">1</span><span><b>Install</b><span>A <code>.deb</code>, <code>.rpm</code>, Arch, Nix or a tarball.</span></span></a>
+      <a class="step" href="#keys"><span class="n">2</span><span><b>Bind your keys</b><span><code>screepy setup</code> prints the lines for your compositor.</span></span></a>
+      <a class="step" href="#shortcuts"><span class="n">3</span><span><b>Press Print</b><span>Drag a box, press <kbd>Enter</kbd>. It's saved and on your clipboard.</span></span></a>
+    </div>
+
+    <div class="over-head"><h3>What it does</h3><a href="#features">All features →</a></div>
+    <div class="highlights">
+      <a class="tile" href="#features"><span class="ic"><svg><use href="#i-crop"/></svg></span><b>Capture</b><span>An area, a window or the whole screen, across every monitor, from a frozen frame.</span></a>
+      <a class="tile" href="#features"><span class="ic"><svg><use href="#i-pen"/></svg></span><b>Annotate</b><span>Pen, arrows, shapes, numbered steps, text and blur before you save.</span></a>
+      <a class="tile" href="#features"><span class="ic"><svg><use href="#i-text"/></svg></span><b>Text and QR</b><span>Copy text straight off the screen, Japanese, Chinese and Korean included, or read a QR code.</span></a>
+      <a class="tile" href="#features"><span class="ic"><svg><use href="#i-rec"/></svg></span><b>Record</b><span>MP4 or GIF of an area or a screen, with optional desktop audio.</span></a>
+      <a class="tile" href="#features"><span class="ic"><svg><use href="#i-pin"/></svg></span><b>Pins</b><span>Keep any shot or image above your windows while you work.</span></a>
+      <a class="tile" href="#features"><span class="ic"><svg><use href="#i-scroll"/></svg></span><b>Scrolling capture</b><span>Scroll a long page and get one tall image.</span></a>
+    </div>
+    <p class="over-note">Works on Hyprland, Sway, niri, river, COSMIC and other layer-shell compositors.</p>
   </section>
 
   <section id="features">
@@ -229,7 +253,7 @@ install -Dm755 target/release/screepy ~/.local/bin/screepy</pre></div>
 
   <section id="keys">
     <h2>Bind your keys</h2>
-    <p class="sub">screepy binds no keys itself. Add these to your compositor once; the daemon starts by itself on the first capture.</p>
+    <p class="sub">screepy binds no keys itself. Add these to your compositor once; the daemon starts by itself on the first capture. Each mode can have its own key: <kbd>Print</kbd> selects an area, <kbd>Shift</kbd> <kbd>Print</kbd> takes the screen, and <kbd>Super</kbd> <kbd>Print</kbd> opens in window mode (Hyprland and Sway).</p>
 
     <div class="card term" id="term">
       <div class="title"><span class="lights"><i></i><i></i><i></i></span><h4>Terminal</h4><span class="meta">screepy setup detects your compositor and prints exactly the lines below</span></div>
@@ -251,6 +275,7 @@ install -Dm755 target/release/screepy ~/.local/bin/screepy</pre></div>
 
       <div data-panel="k-hypr" data-file="~/.config/hypr/hyprland.conf"><div class="code"><pre>bind = , Print, exec, screepy open
 bind = SHIFT, Print, exec, screepy screen
+bind = SUPER, Print, exec, screepy open &amp;&amp; screepy mode window
 bind = CTRL, Print, exec, screepy record
 bind = CTRL SHIFT, Print, exec, screepy gif
 bind = ALT, Print, exec, screepy scroll
@@ -263,6 +288,7 @@ layerrule = noanim, ^screepy</pre></div></div>
 
 hl.bind("Print", shot("open"))
 hl.bind("SHIFT + Print", shot("screen"))
+hl.bind("SUPER + Print", shot("open &amp;&amp; screepy mode window"))
 hl.bind("CTRL + Print", shot("record"))
 hl.bind("CTRL + SHIFT + Print", shot("gif"))
 hl.bind("ALT + Print", shot("scroll"))
@@ -273,6 +299,7 @@ hl.layer_rule({ name = "screepy", match = { namespace = "^screepy" }, no_anim = 
 
       <div data-panel="k-sway" data-file="~/.config/sway/config" hidden><div class="code"><pre>bindsym Print exec screepy open
 bindsym Shift+Print exec screepy screen
+bindsym Mod4+Print exec 'screepy open &amp;&amp; screepy mode window'
 bindsym Ctrl+Print exec screepy record
 bindsym Ctrl+Shift+Print exec screepy gif
 bindsym Alt+Print exec screepy scroll
@@ -324,6 +351,7 @@ riverctl map normal Super+Shift Q spawn "screepy qr"</pre></div>
         <tr><td><code>screepy open</code></td><td>overlay for a screenshot</td></tr>
         <tr><td><code>screepy screen</code></td><td>save and copy the focused screen right away</td></tr>
         <tr><td><code>screepy screen --all</code></td><td>save and copy every display in one image</td></tr>
+        <tr><td><code>screepy mode window</code></td><td>switch the open overlay to window mode, or <code>region</code>, <code>screen</code></td></tr>
         <tr><td><code>screepy record</code> <code>gif</code></td><td>start a recording, or stop the running one</td></tr>
         <tr><td><code>screepy scroll</code></td><td>scrolling (long) screenshot</td></tr>
         <tr><td><code>screepy text</code></td><td>recognise text in an area</td></tr>
@@ -550,6 +578,8 @@ accent = "#2B8AA3"</pre></div>
     </ol>
   </section>
 
+  <nav class="pager" id="pager" aria-label="Pages"></nav>
+
   </div>
   <footer class="foot-note">
     <span>screepy · MIT licensed · by <a href="https://github.com/erencanucarr">Eren Can Uçar</a></span>
@@ -606,15 +636,34 @@ accent = "#2B8AA3"</pre></div>
   const links = [...side.querySelectorAll('a[href^="#"]')];
   links.forEach((a) => a.addEventListener("click", () => { if (phone.matches) setRail(true, false); }));
   const sections = links.map((a) => document.querySelector(a.getAttribute("href")));
-  const mark = () => {
-    const top = scroll.getBoundingClientRect().top + 80;
-    let current = sections[0];
-    for (const s of sections) if (s.getBoundingClientRect().top <= top) current = s;
-    if (scroll.scrollTop + scroll.clientHeight >= scroll.scrollHeight - 4) current = sections[sections.length - 1];
-    links.forEach((a, i) => a.setAttribute("aria-current", String(sections[i] === current)));
+  const pager = document.getElementById("pager");
+  const baseTitle = document.title;
+  let page = null;
+  const pageOf = (el) => el.closest(".doc > section") || sections[0];
+  const showPage = (s) => {
+    if (s === page) return false;
+    page = s;
+    const i = sections.indexOf(s);
+    sections.forEach((x) => x.classList.toggle("current", x === s));
+    links.forEach((a, j) => a.setAttribute("aria-current", String(j === i)));
+    document.title = i > 0 ? `${links[i].textContent.trim()} · ${baseTitle}` : baseTitle;
+    const card = (j, cls, dir) => j < 0 || j >= sections.length ? "" :
+      `<a class="${cls}" href="#${sections[j].id}"><span class="dir">${dir}</span><span class="name">${links[j].textContent.trim()}</span></a>`;
+    pager.innerHTML = card(i - 1, "prev", "← Previous") + card(i + 1, "next", "Next →");
+    scroll.scrollTop = 0;
+    return true;
   };
-  scroll.addEventListener("scroll", mark, { passive: true });
-  mark();
+  const route = () => {
+    const id = decodeURIComponent(location.hash.slice(1));
+    const el = (id && document.getElementById(id)) || sections[0];
+    const s = pageOf(el);
+    const changed = showPage(s);
+    if (el !== s) requestAnimationFrame(() => el.scrollIntoView({ block: "start" }));
+    else if (!changed) scroll.scrollTop = 0;
+  };
+  document.body.classList.add("paged");
+  addEventListener("hashchange", route);
+  route();
 
   document.querySelectorAll("[data-tabs]").forEach((box) => {
     const tabs = box.querySelectorAll(":scope > .title [data-tab]");
@@ -677,6 +726,9 @@ accent = "#2B8AA3"</pre></div>
 
   const goTo = (el, before) => {
     if (before) before();
+    const s = pageOf(el);
+    if (s !== page) history.pushState(null, "", `#${s.id}`);
+    showPage(s);
     if (el.tagName === "DETAILS") el.open = true;
     el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     el.classList.remove("flash");
