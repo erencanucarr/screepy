@@ -1,6 +1,7 @@
 pub mod child;
 
 use std::cell::{Cell, RefCell};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::rc::Rc;
@@ -17,14 +18,14 @@ use rustix::process::Signal;
 use crate::app::{self, App};
 use crate::compositor::OutputInfo;
 use crate::config::Config;
-use crate::geom::{PixelRect, Point, Rect};
+use crate::geom::{self, PixelRect, Point, Rect};
 use crate::i18n::Strings;
 use crate::scroll::{place, surface};
 use crate::shot::{Area, Kind, ResultKind, ShotResult};
 use crate::ui::draw;
 use crate::ui::paint::PaintArea;
 use crate::ui::widgets::{Tone, ToolButton, Toolbar};
-use crate::{clipboard, files, notify, ui};
+use crate::{capture, clipboard, files, notify, ui};
 
 #[derive(Clone, Debug)]
 pub struct RecordRequest {
@@ -97,6 +98,81 @@ pub fn gif_filter(fps: u32, width: u32) -> String {
     )
 }
 
+/// ffmpeg arguments for the built-in recorder, which pipes raw RGBA frames into ffmpeg.
+/// GIFs go through lossless QuickTime RLE, which every ffmpeg build can encode.
+pub fn native_args(
+    kind: Kind,
+    size: (u32, u32),
+    fps: u32,
+    crf: u32,
+    audio: Option<&str>,
+    file: &Path,
+) -> Vec<String> {
+    let mut a: Vec<String> = [
+        "-nostdin",
+        "-y",
+        "-loglevel",
+        "error",
+        "-f",
+        "rawvideo",
+        "-pix_fmt",
+        "rgba",
+        "-video_size",
+    ]
+    .map(str::to_owned)
+    .into();
+    a.push(format!("{}x{}", size.0, size.1));
+    a.extend(["-framerate".to_owned(), fps.to_string()]);
+    a.extend(["-i", "pipe:0"].map(str::to_owned));
+    let audio = audio.filter(|_| kind != Kind::Gif);
+    if let Some(sink) = audio {
+        a.extend(["-thread_queue_size", "1024", "-f", "pulse", "-i"].map(str::to_owned));
+        a.push(format!("{sink}.monitor"));
+    }
+    if kind == Kind::Gif {
+        a.extend(["-c:v", "qtrle", "-pix_fmt", "rgb24", "-f", "mov"].map(str::to_owned));
+    } else {
+        a.extend(["-c:v", "libx264", "-preset", "veryfast", "-crf"].map(str::to_owned));
+        a.push(crf.to_string());
+        a.extend(["-color_range", "tv", "-pix_fmt", "yuv420p"].map(str::to_owned));
+        if audio.is_some() {
+            a.extend(["-c:a", "aac"].map(str::to_owned));
+        }
+    }
+    a.push(file.to_string_lossy().into_owned());
+    a
+}
+
+/// The recorded area in pixels of a `w`x`h` frame, with even sides for yuv420p.
+pub fn stream_crop(req: &RecordRequest, w: u32, h: u32) -> Option<PixelRect> {
+    let (ow, oh) = (req.output.width, req.output.height);
+    let area = if req.full {
+        Rect::new(0.0, 0.0, ow, oh)
+    } else {
+        req.area
+    };
+    let mut c = geom::crop(&area, ow, oh, w, h)?;
+    c.w &= !1;
+    c.h &= !1;
+    (c.w > 0 && c.h > 0).then_some(c)
+}
+
+/// wf-recorder needs wlr-screencopy; compositors that only offer ext-image-copy-capture
+/// (COSMIC, for one) are recorded by screepy itself.
+fn use_native() -> bool {
+    match capture::support() {
+        Ok(s) => s.ext && !s.wlr,
+        Err(_) => false,
+    }
+}
+
+fn ffmpeg_has_pulse() -> bool {
+    run("ffmpeg", &["-hide_banner", "-devices"]).is_some_and(|out| {
+        out.lines()
+            .any(|l| l.split_whitespace().nth(1) == Some("pulse"))
+    })
+}
+
 pub fn sink_name(wpctl: &str) -> Option<String> {
     wpctl.lines().find_map(|l| {
         let rest = &l[l.find("node.name = \"")? + 13..];
@@ -158,8 +234,8 @@ struct Plan {
     kind: Kind,
     stamp: String,
     file: PathBuf,
-    target: Vec<String>,
-    audio: bool,
+    req: RecordRequest,
+    native: bool,
     config: Config,
     t: &'static Strings,
     pid: Arc<AtomicU32>,
@@ -181,14 +257,19 @@ fn send(epoch: u64, ev: Event) {
 
 fn record(epoch: u64, plan: &Plan) -> Result<()> {
     let (fps, sink) = if plan.kind == Kind::Gif {
-        clear("screepy-rec-", ".mp4");
+        for ext in [".mp4", ".mov"] {
+            clear("screepy-rec-", ext);
+        }
         (plan.config.gif.fps, None)
     } else {
-        let sink = if plan.audio { audio_sink() } else { None };
+        let sink = if plan.req.audio { audio_sink() } else { None };
         (plan.config.video.fps, sink)
     };
+    if plan.native {
+        return record_native(epoch, plan, fps.max(1), sink.as_deref());
+    }
     let args = wf_args(
-        &plan.target,
+        &target(&plan.req),
         fps,
         plan.config.video.quality,
         sink.as_deref(),
@@ -202,6 +283,73 @@ fn record(epoch: u64, plan: &Plan) -> Result<()> {
         .map_err(|e| crate::tools::spawn_error("wf-recorder", e))?;
     plan.pid.store(child.id(), Ordering::SeqCst);
     send(epoch, Event::Started(child.id()));
+    child.wait()?;
+    Ok(())
+}
+
+fn record_native(epoch: u64, plan: &Plan, fps: u32, sink: Option<&str>) -> Result<()> {
+    let mut stream = capture::Stream::open(&plan.req.output.name, true)?;
+    let first = stream
+        .next(Instant::now() + Duration::from_secs(2), None)?
+        .ok_or_else(|| anyhow::anyhow!("the compositor sent no frame"))?;
+    let (w, h) = stream.size();
+    let crop = stream_crop(&plan.req, w, h)
+        .ok_or_else(|| anyhow::anyhow!("the recorded area is empty"))?;
+    let mut latest = image::imageops::crop_imm(&first, crop.x, crop.y, crop.w, crop.h).to_image();
+    drop(first);
+    let sink = sink.filter(|_| {
+        let ok = ffmpeg_has_pulse();
+        if !ok {
+            eprintln!("screepy: ffmpeg has no pulse input, recording without audio");
+        }
+        ok
+    });
+    let args = native_args(
+        plan.kind,
+        (crop.w, crop.h),
+        fps,
+        plan.config.video.quality,
+        sink,
+        &plan.file,
+    );
+    let mut child = child::tie(&mut Command::new("ffmpeg"), Signal::INT)
+        .args(&args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .spawn()
+        .map_err(|e| crate::tools::spawn_error("ffmpeg", e))?;
+    let mut stdin = child.stdin.take().expect("ffmpeg stdin is piped");
+    plan.pid.store(child.id(), Ordering::SeqCst);
+    send(epoch, Event::Started(child.id()));
+
+    // Frames arrive only when the screen changes, so the last one is repeated at a constant
+    // rate. Stopping sends SIGINT to ffmpeg, which finalises the file and closes the pipe.
+    let start = Instant::now();
+    let rate = f64::from(fps);
+    let mut written: u64 = 0;
+    'run: loop {
+        let due = (start.elapsed().as_secs_f64() * rate) as u64 + 1;
+        while written < due {
+            if stdin.write_all(latest.as_raw()).is_err() {
+                break 'run;
+            }
+            written += 1;
+        }
+        if matches!(child.try_wait(), Ok(Some(_))) {
+            break;
+        }
+        let next = start + Duration::from_secs_f64(written as f64 / rate);
+        match stream.next(next, Some(crop)) {
+            Ok(Some(img)) => latest = img,
+            Ok(None) => {}
+            Err(e) => {
+                eprintln!("screepy: recording stopped: {e:#}");
+                break;
+            }
+        }
+    }
+    drop(stdin);
+    drop(stream);
     child.wait()?;
     Ok(())
 }
@@ -532,8 +680,10 @@ impl Recorder {
         se.sync(app.t);
         let config = app.config.borrow().clone();
         let stamp = files::stamp();
+        let native = use_native();
         let file = if se.req.kind == Kind::Gif {
-            Ok(files::runtime_dir().join(format!("screepy-rec-{stamp}.mp4")))
+            let ext = if native { "mov" } else { "mp4" };
+            Ok(files::runtime_dir().join(format!("screepy-rec-{stamp}.{ext}")))
         } else {
             files::videos(&config, app.t).map(|d| files::unique(&d, &stamp, "mp4"))
         };
@@ -550,8 +700,8 @@ impl Recorder {
             kind: se.req.kind,
             stamp,
             file,
-            target: target(&se.req),
-            audio: se.req.audio,
+            req: se.req.clone(),
+            native,
             config,
             t: app.t,
             pid: Arc::new(AtomicU32::new(0)),
@@ -757,6 +907,60 @@ mod tests {
         );
         assert!(!b.iter().any(|s| s.starts_with("--audio")));
         assert!(b.contains(&"crf=23".to_owned()));
+    }
+
+    #[test]
+    fn native_arguments() {
+        let v = native_args(
+            Kind::Video,
+            (602, 402),
+            30,
+            20,
+            Some("alsa_output.usb"),
+            Path::new("/v/a.mp4"),
+        );
+        assert_eq!(
+            v.join(" "),
+            "-nostdin -y -loglevel error -f rawvideo -pix_fmt rgba -video_size 602x402 \
+             -framerate 30 -i pipe:0 -thread_queue_size 1024 -f pulse -i alsa_output.usb.monitor \
+             -c:v libx264 -preset veryfast -crf 20 -color_range tv -pix_fmt yuv420p -c:a aac /v/a.mp4"
+        );
+        let g = native_args(
+            Kind::Gif,
+            (10, 10),
+            15,
+            20,
+            Some("ignored"),
+            Path::new("/r/a.mov"),
+        );
+        assert!(!g.iter().any(|s| s == "pulse" || s == "libx264"));
+        assert!(
+            g.join(" ")
+                .ends_with("-c:v qtrle -pix_fmt rgb24 -f mov /r/a.mov")
+        );
+    }
+
+    #[test]
+    fn stream_crop_follows_the_frame_scale() {
+        let r = req(false, 2.0);
+        assert_eq!(
+            stream_crop(&r, 3840, 2160),
+            Some(PixelRect {
+                x: 201,
+                y: 100,
+                w: 602,
+                h: 402
+            })
+        );
+        assert_eq!(
+            stream_crop(&req(true, 2.0), 1921, 1081),
+            Some(PixelRect {
+                x: 0,
+                y: 0,
+                w: 1920,
+                h: 1080
+            })
+        );
     }
 
     #[test]

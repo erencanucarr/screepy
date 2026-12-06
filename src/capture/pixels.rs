@@ -2,6 +2,8 @@ use anyhow::{Result, bail};
 use image::{RgbaImage, imageops};
 use wayland_client::protocol::{wl_output::Transform, wl_shm::Format};
 
+use crate::geom::PixelRect;
+
 #[derive(Clone, Copy, Debug)]
 pub struct Layout {
     pub format: Format,
@@ -18,7 +20,7 @@ pub fn to_rgba(data: &[u8], l: &Layout) -> Result<RgbaImage> {
         other => bail!("unsupported pixel format {other:?}"),
     };
     let (w, h, stride) = (l.width as usize, l.height as usize, l.stride as usize);
-    if stride < w * 4 || data.len() < stride * h {
+    if h == 0 || stride < w * 4 || data.len() < stride * (h - 1) + w * 4 {
         bail!("short frame buffer");
     }
     let mut out = Vec::with_capacity(w * h * 4);
@@ -52,6 +54,41 @@ pub fn untransform(img: RgbaImage, t: Transform) -> RgbaImage {
         Transform::_270 | Transform::Flipped270 => imageops::rotate270(&img),
         _ => img,
     }
+}
+
+pub fn upright_size(l: &Layout, t: Transform) -> (u32, u32) {
+    match t {
+        Transform::_90 | Transform::_270 | Transform::Flipped90 | Transform::Flipped270 => {
+            (l.height, l.width)
+        }
+        _ => (l.width, l.height),
+    }
+}
+
+/// Converts `crop` (in upright coordinates; the whole frame when `None`) of a raw frame to
+/// RGBA. Untransformed frames convert only the cropped rows.
+pub fn crop_upright(
+    data: &[u8],
+    l: &Layout,
+    t: Transform,
+    crop: Option<PixelRect>,
+) -> Result<RgbaImage> {
+    let (w, h) = upright_size(l, t);
+    let r = crop.unwrap_or(PixelRect { x: 0, y: 0, w, h });
+    if r.w == 0 || r.h == 0 || r.x + r.w > w || r.y + r.h > h {
+        bail!("crop {r:?} is outside the {w}x{h} frame");
+    }
+    if t == Transform::Normal && !l.y_invert {
+        let start = r.y as usize * l.stride as usize + r.x as usize * 4;
+        let part = Layout {
+            width: r.w,
+            height: r.h,
+            ..*l
+        };
+        return to_rgba(data.get(start..).unwrap_or_default(), &part);
+    }
+    let full = untransform(to_rgba(data, l)?, t);
+    Ok(imageops::crop_imm(&full, r.x, r.y, r.w, r.h).to_image())
 }
 
 #[cfg(test)]
@@ -96,6 +133,58 @@ mod tests {
             y_invert: false,
         };
         assert!(to_rgba(&[0; 8], &l).is_err());
+    }
+
+    #[test]
+    fn crops_rows_up_to_the_last_pixel() {
+        let l = Layout {
+            format: Format::Xbgr8888,
+            width: 3,
+            height: 2,
+            stride: 12,
+            y_invert: false,
+        };
+        let data: Vec<u8> = (0..24).collect();
+        let r = PixelRect {
+            x: 1,
+            y: 1,
+            w: 2,
+            h: 1,
+        };
+        let img = crop_upright(&data, &l, Transform::Normal, Some(r)).unwrap();
+        assert_eq!(img.dimensions(), (2, 1));
+        assert_eq!(img.get_pixel(0, 0).0, [16, 17, 18, 255]);
+        assert_eq!(img.get_pixel(1, 0).0, [20, 21, 22, 255]);
+        let whole = crop_upright(&data, &l, Transform::Normal, None).unwrap();
+        assert_eq!(whole.dimensions(), (3, 2));
+        let out = PixelRect {
+            x: 2,
+            y: 0,
+            w: 2,
+            h: 1,
+        };
+        assert!(crop_upright(&data, &l, Transform::Normal, Some(out)).is_err());
+    }
+
+    #[test]
+    fn crops_rotated_frames_upright() {
+        let l = Layout {
+            format: Format::Xbgr8888,
+            width: 3,
+            height: 2,
+            stride: 12,
+            y_invert: false,
+        };
+        let data = vec![0u8; 24];
+        assert_eq!(upright_size(&l, Transform::_90), (2, 3));
+        let r = PixelRect {
+            x: 0,
+            y: 1,
+            w: 2,
+            h: 2,
+        };
+        let img = crop_upright(&data, &l, Transform::_90, Some(r)).unwrap();
+        assert_eq!(img.dimensions(), (2, 2));
     }
 
     #[test]

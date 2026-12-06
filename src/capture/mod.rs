@@ -4,6 +4,7 @@ mod span;
 mod wayland;
 
 pub use span::{bounds, compose, scale_of, sharpest};
+pub use wayland::{Stream, Support, support};
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
