@@ -73,7 +73,7 @@
   <header>
     <span class="dot ok" title="Latest release"></span>
     <span class="name">screepy</span>
-    <span class="meta">v0.1.4 · screenshots, recording, OCR and QR for Wayland</span>
+    <span class="meta">v0.1.5 · screenshots, recording, OCR and QR for Wayland</span>
     <span class="actions">
       <button class="btn search" id="search-open"><svg><use href="#i-search"/></svg><span class="search-label">Search</span><kbd>Ctrl</kbd><kbd>K</kbd></button>
       <a class="btn" href="https://github.com/erencanucarr/screepy/releases/latest"><svg><use href="#i-download"/></svg>Download</a>
@@ -479,7 +479,18 @@ accent = "#2B8AA3"</pre></div>
       <li>
         <span class="dot ok"></span>
         <div class="card">
-          <div class="title"><h4>v0.1.4</h4><span class="badge ok"><svg><use href="#i-check"/></svg>latest</span><span class="meta">6 Dec 2026</span></div>
+          <div class="title"><h4>v0.1.5</h4><span class="badge ok"><svg><use href="#i-check"/></svg>latest</span><span class="meta">6 Dec 2026</span></div>
+          <div class="body"><ul>
+            <li>Japanese, Chinese and Korean text is read with PP-OCRv5 after <code>screepy models --install</code>, in a worker process that exits when done.</li>
+            <li>Tesseract can be tuned in <code>[ocr]</code>: <code>psm</code>, <code>oem</code>, <code>dpi</code>, <code>invert</code>, <code>upscale</code>, <code>tessdata</code> and <code>-c</code> options.</li>
+            <li>Copied CJK text no longer has spaces between characters.</li>
+          </ul></div>
+        </div>
+      </li>
+      <li>
+        <span class="dot"></span>
+        <div class="card">
+          <div class="title"><h4>v0.1.4</h4><span class="meta">6 Dec 2026</span></div>
           <div class="body"><ul>
             <li>The overlay opens on every monitor, and a selection can span displays.</li>
             <li>Displays with different scales are captured sharp: a spanning selection uses the highest scale it touches, a single display keeps its native resolution.</li>
