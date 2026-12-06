@@ -187,7 +187,7 @@ cd screepy/packaging/aur &amp;&amp; makepkg -si</pre></div>
 
 imports = [ inputs.screepy.homeManagerModules.default ];
 programs.screepy.enable = true;</pre></div>
-        <div class="body"><p class="note">The Home Manager module installs every runtime tool, writes the config and runs the daemon as a systemd user service.</p></div>
+        <div class="body"><p class="note">The Home Manager module installs every runtime tool, writes the config and runs the daemon as a systemd user service. Every option is explained under <a href="#cfg-nix">Configuration → Home Manager</a>.</p></div>
       </div>
       <div data-panel="tar" hidden>
         <div class="code"><pre>tar -xzf screepy-v*-x86_64-linux.tar.gz
@@ -438,7 +438,7 @@ accent = "#5FB3C8"</pre></div>
     </div>
 
     <nav class="cfg-toc" aria-label="Settings groups"><div class="seg boot" role="group" aria-label="Settings groups"><span class="seg-pill" aria-hidden="true"></span>
-      <button type="button" data-group="cfg-general">General</button><button type="button" data-group="cfg-folders">Folders</button><button type="button" data-group="cfg-video">Video</button><button type="button" data-group="cfg-gif">GIF</button><button type="button" data-group="cfg-ocr">Text recognition</button><button type="button" data-group="cfg-qr">QR</button><button type="button" data-group="cfg-scroll">Scrolling capture</button><button type="button" data-group="cfg-theme">Theme</button>
+      <button type="button" data-group="cfg-general">General</button><button type="button" data-group="cfg-folders">Folders</button><button type="button" data-group="cfg-video">Video</button><button type="button" data-group="cfg-gif">GIF</button><button type="button" data-group="cfg-ocr">Text recognition</button><button type="button" data-group="cfg-qr">QR</button><button type="button" data-group="cfg-scroll">Scrolling capture</button><button type="button" data-group="cfg-theme">Theme</button><button type="button" data-group="cfg-nix">Home Manager</button>
     </div></nav>
 
     <div class="cfg-group" id="cfg-general">
@@ -602,6 +602,69 @@ accent = "#8E44AD"</pre></div>
       <div class="card"><table class="tokens" id="metrics">
         <tr><th>Key</th><th>Used for</th><th>Default</th></tr>
       </table></div>
+    </div>
+
+    <div class="cfg-group" id="cfg-nix">
+      <div class="cfg-head"><h3>Home Manager</h3><code>programs.screepy</code></div>
+      <p class="note">On NixOS or with Nix, the Home Manager module installs screepy with the tools it needs, writes <code>config.toml</code> for you and runs the daemon as a user service. Everything on the other tabs is set through <code>programs.screepy.settings</code>.</p>
+      <div class="cols cfg-nix-start">
+        <div class="card">
+          <div class="title"><h4>Set up</h4><span class="meta">flake.nix · home.nix</span></div>
+          <div class="code"><pre><span class="c"># flake.nix</span>
+inputs.screepy.url = "github:erencanucarr/screepy";
+
+<span class="c"># home.nix</span>
+imports = [ inputs.screepy.homeManagerModules.default ];
+programs.screepy.enable = true;</pre></div>
+        </div>
+        <div class="card">
+          <div class="title"><h4>The same settings, two ways</h4></div>
+          <div class="code"><pre><span class="c"># config.toml</span>          <span class="c"># home.nix</span>
+appearance = "dark"     settings = {
+[ocr]                     appearance = "dark";
+languages = ["eng"]       ocr.languages = [ "eng" ];
+psm = 7                   ocr.psm = 7;
+[theme.light]             theme.light.accent = "#2B8AA3";
+accent = "#2B8AA3"      };</pre></div>
+        </div>
+      </div>
+
+      <div class="setting" id="cfg-nix-enable">
+        <div class="k"><code>programs.screepy.enable</code><span class="def">default <code>false</code></span><span class="vals">true · false</span></div>
+        <div class="d"><p>Installs screepy together with tesseract, zbar, wf-recorder, ffmpeg, grim and wl-clipboard, so every feature works without installing anything else.</p></div>
+      </div>
+      <div class="setting" id="cfg-nix-systemd">
+        <div class="k"><code>programs.screepy.systemd.enable</code><span class="def">default <code>true</code></span><span class="vals">true · false</span></div>
+        <div class="d"><p>Runs <code>screepy daemon</code> as a systemd user service that starts with your graphical session and restarts if it crashes, so the first capture opens instantly. Check it with <code>systemctl --user status screepy</code>. Set it to <code>false</code> and the daemon starts on the first command instead.</p></div>
+      </div>
+      <div class="setting" id="cfg-nix-settings">
+        <div class="k"><code>programs.screepy.settings</code><span class="def">default <code>{ }</code></span><span class="vals">attribute set</span></div>
+        <div class="d"><p>Becomes <code>~/.config/screepy/config.toml</code>. Every key from the other tabs works here: a table like <code>[ocr]</code> becomes <code>ocr = { … };</code> or <code>ocr.psm = 7;</code>, and <code>[ocr.options]</code> becomes <code>ocr.options.preserve_interword_spaces = "1";</code>. Leave it empty and no file is written, so the built-in defaults apply.</p>
+          <p>The common keys are typed, so a wrong value such as <code>video.fps = 500</code> or <code>appearance = "blue"</code> stops <code>home-manager switch</code> with an error instead of being clamped later. Other keys are passed through as written.</p>
+          <p><b>Edit <code>home.nix</code>, not the file.</b> Home Manager links <code>config.toml</code> from the Nix store, so it is read-only, and changes made by hand would be replaced on the next switch.</p></div>
+      </div>
+      <div class="setting" id="cfg-nix-languages">
+        <div class="k"><code>settings.ocr.languages</code><span class="def">not set</span><span class="vals">list of codes</span></div>
+        <div class="d"><p>Besides choosing what screepy reads, this decides which tesseract language models are installed; only the listed ones are. With <code>jpn</code>, <code>chi_sim</code>, <code>chi_tra</code> or <code>kor</code> in the list, the PP-OCRv5 models are added to the package as well, so <code>screepy models --install</code> isn't needed. When it is not set, English and Turkish models are installed and screepy reads English.</p></div>
+      </div>
+      <div class="setting" id="cfg-nix-theme">
+        <div class="k"><code>settings.theme</code><span class="def">default <code>{ }</code></span><span class="vals">attribute set</span></div>
+        <div class="d"><p>The keys from the Theme tab. Overrides for one appearance go in <code>light</code> and <code>dark</code>:</p>
+          <div class="code"><pre>settings.theme = {
+  accent = "#5FB3C8";
+  family = "Inter";
+  inks = [ "#E5484D" "#3E8EF7" "#FFFFFF" ];
+  dark.bar = "#F2151C25";
+  light.accent = "#2B8AA3";
+};</pre></div></div>
+      </div>
+      <div class="setting" id="cfg-nix-package">
+        <div class="k"><code>programs.screepy.package</code><span class="def">the flake's package</span><span class="vals">package</span></div>
+        <div class="d"><p>The screepy package to install. Override it to leave tools out, for example to skip recording:</p>
+          <div class="code"><pre>programs.screepy.package =
+  inputs.screepy.packages.${pkgs.stdenv.hostPlatform.system}.default.override { withRecording = false; };</pre></div>
+          <p>The overrides are <code>withOcr</code>, <code>withQr</code>, <code>withRecording</code>, <code>withGrim</code>, <code>withWlClipboard</code>, <code>withOcrModels</code> and <code>ocrLanguages</code>. They also work without Home Manager, on <code>inputs.screepy.packages.${system}.default</code>.</p></div>
+      </div>
     </div>
   </section>
 

@@ -493,3 +493,4 @@ tr.flash > td { animation: flash-row 1.4s ease-out; }
 }
 .paged .cfg-group:not(.on) { display: none; }
 .paged .cfg-group { margin-top: 18px; }
+.cfg-nix-start { margin: 4px 0 14px; }
