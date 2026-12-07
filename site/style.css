@@ -1,49 +1,49 @@
 :root {
-  --ground: #0D1117;
-  --panel:  #111720;
-  --raised: #18202A;
-  --rule:   #263140;
-  --grid:   #1A2230;
-  --text:   #E3E8EF;
-  --bright: #F5F7FA;
-  --dim:    #8794A6;
-  --accent: #5FB3C8;
-  --active: rgba(95,179,200,.18);
-  --active-text: #8FD3E3;
-  --cool:   #5FB3C8;
+  --ground: #0A0A0A;
+  --panel:  #0F0F0F;
+  --raised: #171717;
+  --rule:   #262626;
+  --grid:   #141414;
+  --text:   #E8E8E8;
+  --bright: #FFFFFF;
+  --dim:    #8F8F8F;
+  --accent: #9EBCEB;
+  --active: rgba(158,188,235,.10);
+  --active-text: #C3D6F3;
+  --cool:   #9EBCEB;
   --warm:   #E0B45C;
   --hot:    #E06C75;
   --ok:     #6CC490;
-  --s1: #5FB3C8; --s2: #E0B45C; --s3: #6CC490; --s4: #C678DD;
-  --s5: #E06C75; --s6: #8FD3E3; --s7: #9A83D8; --s8: #8794A6;
+  --s1: #9EBCEB; --s2: #E0B45C; --s3: #6CC490; --s4: #C678DD;
+  --s5: #E06C75; --s6: #C3D6F3; --s7: #9A83D8; --s8: #8794A6;
 
-  --line:  rgba(190,210,235,.13);
+  --line:  rgba(255,255,255,.10);
   --ring:  rgba(0,0,0,.35);
-  --lift:  rgba(200,220,245,.05);
-  --hover: rgba(190,210,235,.05);
-  --sel:   rgba(190,210,235,.075);
-  --card:  rgba(200,220,245,.025);
-  --glow:        rgba(95,179,200,.07);
-  --glow-panel:  rgba(95,179,200,.08);
-  --glow-panel-2: rgba(200,220,245,.035);
+  --lift:  rgba(255,255,255,.04);
+  --hover: rgba(255,255,255,.045);
+  --sel:   rgba(255,255,255,.065);
+  --card:  rgba(255,255,255,.025);
+  --glow:        rgba(255,255,255,.015);
+  --glow-panel:  rgba(255,255,255,.015);
+  --glow-panel-2: rgba(255,255,255,.01);
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.3'/%3E%3C/svg%3E");
   --sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --mono: ui-monospace, "JetBrains Mono", Menlo, monospace;
-  --code: rgba(10,14,19,.55);
+  --code: rgba(0,0,0,.45);
   color-scheme: dark;
 }
 [data-theme='light'] {
-  --ground: #EEF1F5; --panel: #F6F8FA; --raised: #FBFCFD;
-  --rule: #D9DFE7; --grid: #E3E8EE;
-  --text: #1D2631; --bright: #0D1117; --dim: #5D6A7B;
-  --accent: #2B8AA3; --active: rgba(43,138,163,.14); --active-text: #1A6F86;
-  --cool: #2B8AA3; --warm: #B07D22; --hot: #C9424F; --ok: #2F9460;
-  --s1: #2B8AA3; --s2: #B07D22; --s3: #2F9460; --s4: #8E4FA8;
-  --s5: #C9424F; --s6: #1A6F86; --s7: #755EAF; --s8: #5D6A7B;
-  --line: rgba(13,17,23,.10); --ring: rgba(13,17,23,.05); --lift: rgba(255,255,255,.75);
-  --hover: rgba(27,36,48,.05); --sel: rgba(43,138,163,.09); --card: rgba(255,255,255,.55);
-  --glow: rgba(43,138,163,.08); --glow-panel: rgba(255,255,255,.9); --glow-panel-2: rgba(43,138,163,.05);
-  --code: rgba(13,17,23,.03);
+  --ground: #F4F4F5; --panel: #FAFAFA; --raised: #FFFFFF;
+  --rule: #E4E4E7; --grid: #ECECEE;
+  --text: #27272A; --bright: #09090B; --dim: #71717A;
+  --accent: #3E6DB5; --active: rgba(62,109,181,.10); --active-text: #2F5A9C;
+  --cool: #3E6DB5; --warm: #B07D22; --hot: #C9424F; --ok: #2F9460;
+  --s1: #3E6DB5; --s2: #B07D22; --s3: #2F9460; --s4: #8E4FA8;
+  --s5: #C9424F; --s6: #2F5A9C; --s7: #755EAF; --s8: #71717A;
+  --line: rgba(0,0,0,.09); --ring: rgba(0,0,0,.04); --lift: rgba(255,255,255,.75);
+  --hover: rgba(0,0,0,.04); --sel: rgba(62,109,181,.07); --card: rgba(255,255,255,.7);
+  --glow: rgba(0,0,0,0); --glow-panel: rgba(255,255,255,.9); --glow-panel-2: rgba(0,0,0,0);
+  --code: rgba(0,0,0,.03);
   color-scheme: light;
 }
 
@@ -664,3 +664,10 @@ button.head:hover { color: var(--text); }
 #help details.qa > summary { cursor: default; }
 #help details.qa > summary:hover { background: none; }
 #help details.qa > summary > svg:last-child { display: none; }
+
+/* ---- selected sidebar item: bold label and an accent dot */
+.side-pill { display: none; }
+.item[aria-current="true"] { color: var(--bright); font-weight: 600; }
+.item[aria-current="true"] svg { color: var(--accent); }
+.item[aria-current="true"]::after { content: ""; flex: none; width: 6px; height: 6px; margin-left: auto; border-radius: 50%; background: var(--accent); }
+.rail .item[aria-current="true"]::after { display: none; }
