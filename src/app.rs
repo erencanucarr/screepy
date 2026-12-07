@@ -93,7 +93,7 @@ impl App {
         self.config.replace(config);
         self.refresh_theme();
         for key in &self.theme.borrow().ignored {
-            eprintln!("screepy: ignoring theme override {key}");
+            crate::log_warn!("ignoring theme override {key}");
         }
         Ok(())
     }
@@ -220,8 +220,7 @@ impl App {
                     app.overlay.replace(Some(o));
                 }
                 Ok(Err(e)) => {
-                    eprintln!("screepy: {e:#}");
-                    notify::send(app.t.app, app.t.failed, "");
+                    notify::failure(app.t.app, app.t.failed, &e);
                 }
                 Err(_) => notify::send(app.t.app, app.t.failed, ""),
             }
@@ -327,16 +326,24 @@ pub fn run_daemon() -> glib::ExitCode {
             if let Some(app) = weak.upgrade()
                 && let Err(e) = app.reload_config()
             {
-                eprintln!("screepy: {e:#}");
+                crate::log_error!("{e:#}");
                 notify::send(app.t.app, app.t.config_invalid, &format!("{e:#}"));
             }
         });
         if let Err(e) = ipc::listen(dispatch) {
-            eprintln!("screepy: {e:#}");
+            crate::log_error!("{e:#}");
             failed_in.set(true);
             g.quit();
             return;
         }
+        crate::log::record(
+            crate::log::Level::Info,
+            &format!(
+                "daemon {} started, {:?} backend",
+                env!("CARGO_PKG_VERSION"),
+                app.compositor.backend()
+            ),
+        );
         std::mem::forget(g.hold());
         for sig in [rustix::process::Signal::TERM, rustix::process::Signal::INT] {
             glib_unix::unix_signal_add_local(sig.as_raw(), || {
@@ -351,6 +358,7 @@ pub fn run_daemon() -> glib::ExitCode {
     gtk.connect_shutdown(|_| {
         if let Some(app) = APP.with(|a| a.replace(None)) {
             app.teardown();
+            crate::log::record(crate::log::Level::Info, "daemon stopped");
         }
         ipc::remove_socket();
     });

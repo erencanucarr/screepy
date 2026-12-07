@@ -122,11 +122,19 @@ pub fn support() -> Result<Support> {
     })
 }
 
+pub fn offered(wanted: &[&'static str]) -> Result<Vec<(&'static str, bool)>> {
+    let conn = Connection::connect_to_env().context("no wayland connection")?;
+    let (globals, _queue) = registry_queue_init::<State>(&conn)?;
+    let missing = lacking(&globals, wanted);
+    Ok(wanted.iter().map(|w| (*w, !missing.contains(w))).collect())
+}
+
 pub fn grab(output: &str) -> Result<RgbaImage> {
     let (_conn, mut queue, mut state, g) = connect()?;
     let target = find_output(&state, output)?;
 
-    let mut last = anyhow!("no screen capture protocol available");
+    let mut last =
+        anyhow!("the compositor offers neither ext-image-copy-capture-v1 nor wlr-screencopy-v1");
     if g.ext.is_some() {
         match grab_ext(&g, &target, &mut queue, &mut state) {
             Ok(img) => return Ok(img),

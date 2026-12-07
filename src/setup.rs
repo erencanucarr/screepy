@@ -20,6 +20,7 @@ pub enum Target {
     Niri,
     River,
     Cosmic,
+    Kde,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -103,13 +104,28 @@ pub const COSMIC: &str =
    Super+Shift+T      screepy text
    Super+Shift+Q      screepy qr";
 
-pub const ALL: [Target; 6] = [
+pub const KDE: &str =
+    "1. Open System Settings > Keyboard > Shortcuts and choose \"Add New\" > \"Command or Script\".
+2. Enter the command, give it a name, then select the new entry and set its shortcut.
+3. Print and its combinations belong to Spectacle; choose \"Reassign\" when asked.
+
+   Print              screepy open
+   Shift+Print        screepy screen
+   Meta+Print         screepy open --mode window
+   Ctrl+Print         screepy record
+   Ctrl+Shift+Print   screepy gif
+   Alt+Print          screepy scroll
+   Meta+Shift+T       screepy text
+   Meta+Shift+Q       screepy qr";
+
+pub const ALL: [Target; 7] = [
     Target::Hyprland,
     Target::HyprlandLua,
     Target::Sway,
     Target::Niri,
     Target::River,
     Target::Cosmic,
+    Target::Kde,
 ];
 
 pub fn snippet(target: Target) -> Snippet {
@@ -156,6 +172,12 @@ commands in your window manager.",
             note: None,
             text: COSMIC,
         },
+        Target::Kde => Snippet {
+            name: "KDE Plasma",
+            place: "System Settings",
+            note: None,
+            text: KDE,
+        },
     }
 }
 
@@ -180,6 +202,9 @@ pub fn detect(env: &dyn Fn(&str) -> Option<String>) -> Option<Target> {
     }
     if desktop.contains("cosmic") {
         return Some(Target::Cosmic);
+    }
+    if desktop.split(':').any(|d| d == "kde") || set("KDE_FULL_SESSION") {
+        return Some(Target::Kde);
     }
     None
 }
@@ -219,10 +244,9 @@ fn section(out: &mut String, target: Target) {
 
 fn intro(target: Target) -> String {
     let s = snippet(target);
-    let into = if target == Target::Cosmic {
-        "Add these custom shortcuts in COSMIC Settings:".to_owned()
-    } else {
-        format!("Paste this into {}:", s.place)
+    let into = match target {
+        Target::Cosmic | Target::Kde => format!("Add these custom shortcuts in {}:", s.place),
+        _ => format!("Paste this into {}:", s.place),
     };
     let mut out = format!("{into}\n");
     if let Some(note) = s.note {
@@ -275,7 +299,7 @@ pub fn render(
                 intro(target)
             ),
             None => all(
-                "Could not detect your compositor (supported: Hyprland, Sway, niri, river, COSMIC).",
+                "Could not detect your compositor (supported: Hyprland, Sway, niri, river, COSMIC, KDE Plasma).",
             ),
         },
     }
@@ -302,7 +326,13 @@ mod tests {
     #[test]
     fn detects_from_env() {
         type Case<'a> = (&'a [(&'a str, &'a str)], Option<Target>);
-        let cases: [Case; 8] = [
+        let cases: [Case; 11] = [
+            (&[("XDG_CURRENT_DESKTOP", "KDE")], Some(Target::Kde)),
+            (&[("KDE_FULL_SESSION", "true")], Some(Target::Kde)),
+            (
+                &[("XDG_CURRENT_DESKTOP", "KDE"), ("SWAYSOCK", "/s")],
+                Some(Target::Sway),
+            ),
             (
                 &[("HYPRLAND_INSTANCE_SIGNATURE", "abc"), ("SWAYSOCK", "/s")],
                 Some(Target::Hyprland),
@@ -383,6 +413,14 @@ mod tests {
             assert!(unknown.contains(snippet(target).text));
             assert!(all.contains(snippet(target).text));
         }
+        let kde = render(
+            Choice::Detect,
+            &env_of(&[("XDG_CURRENT_DESKTOP", "KDE")]),
+            &none,
+        );
+        assert!(kde.starts_with("Detected compositor: KDE Plasma\n"));
+        assert!(kde.contains("Add these custom shortcuts in System Settings:"));
+        assert!(kde.ends_with(&format!("{KDE}\n")));
         let niri = render(Choice::Only(Target::Niri), &env_of(&[]), &none);
         assert!(niri.contains(NIRI));
         assert!(!niri.contains(SWAY));

@@ -287,7 +287,7 @@ impl Inner {
                     st.image = Some(out.image);
                 }
                 Err(e) => {
-                    eprintln!("screepy: {e:#}");
+                    crate::log_error!("{e:#}");
                     st.status = crate::tools::missing(&e).map_or(Status::Failed, Status::Missing);
                 }
             }

@@ -138,10 +138,14 @@ fn deliver(bytes: &[u8], output: &Output) -> Result<()> {
 }
 
 fn capture(query: &Query, output: &Output, copy: bool) -> Result<()> {
-    let list = capture::toplevels(true)?;
+    let logged = |e: &anyhow::Error| {
+        crate::log::record(crate::log::Level::Error, &format!("window: {e:#}"));
+    };
+    let list = capture::toplevels(true).inspect_err(logged)?;
     let target = select(&list, query)?;
     let img = capture::grab_toplevel(&target.id)
-        .with_context(|| format!("cannot capture window {}", target.id))?;
+        .with_context(|| format!("cannot capture window {}", target.id))
+        .inspect_err(logged)?;
     let bytes = files::encode_png(&img)?;
     deliver(&bytes, output)?;
     if copy {

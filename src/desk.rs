@@ -87,7 +87,7 @@ pub enum Saved {
     Unavailable,
 }
 
-fn request_path(unique: &str, token: &str) -> String {
+pub(crate) fn request_path(unique: &str, token: &str) -> String {
     let sender = unique.trim_start_matches(':').replace('.', "_");
     format!("/org/freedesktop/portal/desktop/request/{sender}/{token}")
 }

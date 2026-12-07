@@ -1,18 +1,20 @@
 mod grim;
-mod pixels;
+pub(crate) mod pixels;
 mod span;
 mod wayland;
 
 pub use span::{bounds, compose, scale_of, sharpest};
-pub use wayland::{Stream, Support, Toplevel, grab_toplevel, support, toplevels};
+pub use wayland::{Support, Toplevel, offered, support};
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Instant;
 
-use anyhow::Result;
+use anyhow::{Result, anyhow};
 use image::RgbaImage;
 
 use crate::compositor::{Compositor, OutputInfo};
 use crate::geom::PixelRect;
+use crate::kwin;
 
 #[derive(Clone)]
 pub struct Frame {
@@ -52,8 +54,76 @@ fn capture_lock() -> MutexGuard<'static, ()> {
 
 fn native_or_grim(output: &str) -> Result<RgbaImage> {
     wayland::grab(output).or_else(|e| {
-        eprintln!("screepy: native capture failed ({e:#}), using grim");
-        grim::grab(output)
+        if kwin::present() {
+            return kwin::grab_screen(output);
+        }
+        crate::log_warn!("native capture failed ({e:#}), using grim");
+        grim::grab(output).map_err(|g| anyhow!("{e:#}; grim: {g:#}"))
+    })
+}
+
+// ---- recording
+
+pub enum Stream {
+    Wayland(Box<wayland::Stream>),
+    Kwin(kwin::Stream),
+}
+
+impl Stream {
+    pub fn open(output: &str, cursor: bool) -> Result<Self> {
+        match wayland::Stream::open(output, cursor) {
+            Ok(s) => Ok(Stream::Wayland(Box::new(s))),
+            Err(_) if kwin::present() => kwin::Stream::open(output, cursor).map(Stream::Kwin),
+            Err(e) => Err(e),
+        }
+    }
+
+    pub fn size(&self) -> (u32, u32) {
+        match self {
+            Stream::Wayland(s) => s.size(),
+            Stream::Kwin(s) => s.size(),
+        }
+    }
+
+    pub fn next(
+        &mut self,
+        deadline: Instant,
+        crop: Option<PixelRect>,
+    ) -> Result<Option<RgbaImage>> {
+        match self {
+            Stream::Wayland(s) => s.next(deadline, crop),
+            Stream::Kwin(s) => s.next(deadline, crop),
+        }
+    }
+}
+
+// ---- windows
+
+pub fn toplevels(capture: bool) -> Result<Vec<Toplevel>> {
+    wayland::toplevels(capture).or_else(|e| {
+        if !kwin::present() {
+            return Err(e);
+        }
+        let list = kwin::list()?;
+        Ok(list
+            .into_iter()
+            .filter(|w| w.normal)
+            .map(|w| Toplevel {
+                id: w.id,
+                app_id: w.app,
+                title: w.title,
+            })
+            .collect())
+    })
+}
+
+pub fn grab_toplevel(id: &str) -> Result<RgbaImage> {
+    wayland::grab_toplevel(id).or_else(|e| {
+        if kwin::present() {
+            kwin::grab_window(id)
+        } else {
+            Err(e)
+        }
     })
 }
 
@@ -81,6 +151,7 @@ pub fn grab_outputs(
     compositor: Option<&dyn Compositor>,
 ) -> Result<Vec<Frame>> {
     let _guard = capture_lock();
+    kwin::set_layout(outputs);
     let parked = compositor.and_then(|c| c.park_pointer(focused));
     let result: Result<Vec<Frame>> = outputs
         .iter()

@@ -38,6 +38,30 @@ pub enum Command {
 }
 
 impl Command {
+    pub fn word(&self) -> &'static str {
+        match self {
+            Command::Open { kind, .. } => match kind {
+                Kind::Photo => "open",
+                Kind::Scroll => "scroll",
+                Kind::Video => "record",
+                Kind::Gif => "gif",
+                Kind::Text => "text",
+                Kind::Qr => "qr",
+            },
+            Command::Screen | Command::ScreenAll => "screen",
+            Command::Stop => "stop",
+            Command::Cancel => "cancel",
+            Command::Capture => "capture",
+            Command::Mode { .. } => "mode",
+            Command::Pin { .. } => "pin",
+            Command::UnpinAll => "unpin-all",
+            Command::RestoreClipboard => "restore-clipboard",
+            Command::Reload => "reload",
+            Command::Ping => "ping",
+            Command::Quit => "quit",
+        }
+    }
+
     pub fn starts_daemon(&self) -> bool {
         matches!(
             self,

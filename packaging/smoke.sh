@@ -8,6 +8,8 @@ test -e /usr/share/bash-completion/completions/screepy
 test -e /usr/share/fish/vendor_completions.d/screepy.fish
 ls /usr/share/zsh/*/_screepy
 grep -q "^ExecStart=/usr/bin/screepy daemon$" /usr/lib/systemd/user/screepy.service
+grep -q "^Exec=/usr/bin/screepy daemon$" /usr/share/applications/screepy.desktop
+grep -q "^X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2$" /usr/share/applications/screepy.desktop
 
 export XDG_RUNTIME_DIR
 XDG_RUNTIME_DIR=$(mktemp -d)

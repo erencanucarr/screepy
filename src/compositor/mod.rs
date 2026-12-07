@@ -1,17 +1,20 @@
 mod generic;
 mod hyprland;
+mod kwin;
 mod sway;
 
 use crate::geom::Rect;
 
 pub use generic::Generic;
 pub use hyprland::Hyprland;
+pub use kwin::Kwin;
 pub use sway::Sway;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Backend {
     Hyprland,
     Sway,
+    Kwin,
     Generic,
 }
 
@@ -55,6 +58,9 @@ pub fn detect() -> Box<dyn Compositor> {
     }
     if let Some(s) = std::env::var_os("SWAYSOCK") {
         return Box::new(Sway::new(s.into()));
+    }
+    if kwin::session(&|key| std::env::var(key).ok()) && crate::kwin::present() {
+        return Box::new(Kwin);
     }
     Box::new(Generic)
 }

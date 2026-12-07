@@ -127,7 +127,7 @@ pub fn scan(app: &Rc<App>, img: RgbaImage, area: Area) {
                 app.card.show(&app, r);
             }
             Ok(Err(e)) => {
-                eprintln!("screepy: {e:#}");
+                crate::log_error!("{e:#}");
                 let why = crate::tools::missing(&e).map(t.missing).unwrap_or_default();
                 notify::send(t.app, t.qr_failed, &why);
             }

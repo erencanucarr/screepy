@@ -225,7 +225,7 @@ pub fn snapshot(ours_mime: &str, ours: &[u8]) {
         Ok(())
     });
     if let Err(e) = written {
-        eprintln!("screepy: clipboard snapshot: {e:#}");
+        crate::log_error!("clipboard snapshot: {e:#}");
         let _ = std::fs::remove_dir_all(&fresh);
     }
 }
@@ -247,7 +247,7 @@ pub fn restore_now() {
                 .and_then(|data| put(data, &prev, false))
         };
         if let Err(e) = result {
-            eprintln!("screepy: clipboard restore: {e:#}");
+            crate::log_error!("clipboard restore: {e:#}");
         }
     }
     let _ = std::fs::remove_dir_all(&dir);

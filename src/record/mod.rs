@@ -161,7 +161,7 @@ pub fn stream_crop(req: &RecordRequest, w: u32, h: u32) -> Option<PixelRect> {
 /// (COSMIC, for one) are recorded by screepy itself.
 fn use_native() -> bool {
     match capture::support() {
-        Ok(s) => s.ext && !s.wlr,
+        Ok(s) => !s.wlr && (s.ext || crate::kwin::present()),
         Err(_) => false,
     }
 }
@@ -244,7 +244,7 @@ struct Plan {
 enum Event {
     Started(u32),
     Exited,
-    Failed(Option<&'static str>),
+    Failed(Option<&'static str>, String),
 }
 
 fn send(epoch: u64, ev: Event) {
@@ -267,6 +267,12 @@ fn record(epoch: u64, plan: &Plan) -> Result<()> {
     };
     if plan.native {
         return record_native(epoch, plan, fps.max(1), sink.as_deref());
+    }
+    if matches!(capture::support(), Ok(s) if !s.wlr) {
+        bail!(
+            "this compositor offers neither wlr-screencopy-v1 nor ext-image-copy-capture-v1, \
+so the screen cannot be recorded"
+        );
     }
     let args = wf_args(
         &target(&plan.req),
@@ -300,7 +306,7 @@ fn record_native(epoch: u64, plan: &Plan, fps: u32, sink: Option<&str>) -> Resul
     let sink = sink.filter(|_| {
         let ok = ffmpeg_has_pulse();
         if !ok {
-            eprintln!("screepy: ffmpeg has no pulse input, recording without audio");
+            crate::log_warn!("ffmpeg has no pulse input, recording without audio");
         }
         ok
     });
@@ -343,7 +349,7 @@ fn record_native(epoch: u64, plan: &Plan, fps: u32, sink: Option<&str>) -> Resul
             Ok(Some(img)) => latest = img,
             Ok(None) => {}
             Err(e) => {
-                eprintln!("screepy: recording stopped: {e:#}");
+                crate::log_error!("recording stopped: {e:#}");
                 break;
             }
         }
@@ -690,7 +696,7 @@ impl Recorder {
         let file = match file {
             Ok(f) => f,
             Err(e) => {
-                eprintln!("screepy: {e:#}");
+                crate::log_error!("{e:#}");
                 self.end();
                 notify::send(app.t.app_rec, app.t.rec_failed, "");
                 return;
@@ -713,8 +719,9 @@ impl Recorder {
             .spawn(move || match record(epoch, &job) {
                 Ok(()) => send(epoch, Event::Exited),
                 Err(e) => {
-                    eprintln!("screepy: {e:#}");
-                    send(epoch, Event::Failed(crate::tools::missing(&e)));
+                    crate::log_error!("{e:#}");
+                    let why = notify::detail(&format!("{e:#}"));
+                    send(epoch, Event::Failed(crate::tools::missing(&e), why));
                 }
             });
         match spawned {
@@ -821,7 +828,7 @@ impl Recorder {
                             app.card.show(&app, r);
                         }
                         Ok(Err(e)) => {
-                            eprintln!("screepy: {e:#}");
+                            crate::log_error!("{e:#}");
                             let why = crate::tools::missing(&e).map(t.missing).unwrap_or_default();
                             notify::send(t.app_rec, t.rec_failed, &why);
                         }
@@ -829,9 +836,11 @@ impl Recorder {
                     }
                 });
             }
-            Event::Failed(tool) => {
+            Event::Failed(tool, detail) => {
                 self.end();
-                let why = tool.map(t.missing).unwrap_or_default();
+                let why = tool
+                    .map(t.missing)
+                    .unwrap_or_else(|| notify::with_hint(&detail, t.log_hint));
                 notify::send(t.app_rec, t.rec_failed, &why);
             }
         }
@@ -846,7 +855,7 @@ fn interrupt(pid: Option<u32>) {
         return;
     };
     if let Err(e) = rustix::process::kill_process(pid, rustix::process::Signal::INT) {
-        eprintln!("screepy: cannot stop the recorder: {e}");
+        crate::log_error!("cannot stop the recorder: {e}");
     }
 }
 

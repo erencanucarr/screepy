@@ -76,7 +76,7 @@ pub fn photo(app: &Rc<App>, img: RgbaImage, copy_only: bool, what: String, area:
                 app.card.show(&app, r);
             }
             Ok(Err(e)) => {
-                eprintln!("screepy: {e:#}");
+                crate::log_error!("{e:#}");
                 notify::send(t.app, t.save_failed, "");
             }
             Err(_) => notify::send(t.app, t.save_failed, ""),
@@ -118,8 +118,7 @@ pub fn delayed_photo(
         match job {
             Ok(frame) => photo(&app, frame.crop(crop), false, what, Some(area)),
             Err(e) => {
-                eprintln!("screepy: {e:#}");
-                notify::send(app.t.app, app.t.failed, "");
+                notify::failure(app.t.app, app.t.failed, &e);
             }
         }
     });
@@ -148,8 +147,7 @@ pub fn screen(app: &Rc<App>) {
                 photo(&app, img, false, what, Some(area));
             }
             Err(e) => {
-                eprintln!("screepy: {e:#}");
-                notify::send(app.t.app, app.t.failed, "");
+                notify::failure(app.t.app, app.t.failed, &e);
             }
         }
     });
@@ -189,8 +187,7 @@ pub fn screen_all(app: &Rc<App>) {
                 photo(&app, frame.image.as_ref().clone(), false, what, Some(area));
             }
             Err(e) => {
-                eprintln!("screepy: {e:#}");
-                notify::send(app.t.app, app.t.failed, "");
+                notify::failure(app.t.app, app.t.failed, &e);
             }
         }
     });

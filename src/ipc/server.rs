@@ -120,7 +120,7 @@ where
             Ok((stream, _)) => {
                 let failed = backoff.ok();
                 if failed > 0 {
-                    eprintln!("screepy: accepting connections again after {failed} errors");
+                    crate::log_info!("accepting connections again after {failed} errors");
                 }
                 let _ = serve(stream, handler.clone());
             }
@@ -128,7 +128,7 @@ where
             Err(e) => {
                 let (delay, first) = backoff.fail();
                 if first {
-                    eprintln!("screepy: cannot accept a connection: {e}");
+                    crate::log_error!("cannot accept a connection: {e}");
                 }
                 std::thread::sleep(delay);
             }

@@ -64,11 +64,11 @@ Hyprland, Sway and other wlr-layer-shell compositors.
 
 ### Compositor support
 
-| | Hyprland | Sway | Other layer-shell compositors |
-|---|:---:|:---:|:---:|
-| Area and screen capture | ✓ | ✓ | ✓ |
-| Window mode | ✓ | ✓ | — |
-| Pointer kept out of frames (software cursors) | ✓ | — | — |
+| | Hyprland | Sway | KDE Plasma 6 | Other layer-shell compositors |
+|---|:---:|:---:|:---:|:---:|
+| Area and screen capture | ✓ | ✓ | ✓ | ✓ |
+| Window mode | ✓ | ✓ | ✓ | — |
+| Pointer kept out of frames (software cursors) | ✓ | — | ✓ | — |
 
 Frames come from `ext-image-copy-capture-v1`. If that is missing screepy uses
 `wlr-screencopy`, and `grim` as a last resort.
@@ -76,6 +76,20 @@ Frames come from `ext-image-copy-capture-v1`. If that is missing screepy uses
 Recordings use `wf-recorder` where `wlr-screencopy` exists. On compositors that only offer
 `ext-image-copy-capture-v1`, such as COSMIC, screepy captures the frames itself and encodes
 them with `ffmpeg`.
+
+**KDE Plasma (KWin).** KWin offers none of these protocols, so screepy asks KWin itself:
+frames come from the `org.kde.KWin.ScreenShot2` D-Bus interface, the window list from a
+short KWin script, and recordings are frames taken that way and encoded with `ffmpeg`
+(`wf-recorder` is not needed). KWin 6.8 and newer serve any program outside a sandbox.
+Older KWin only serves programs whose desktop file asks for the interface, so the packages
+install `screepy.desktop` with `X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2`.
+With a tarball or a source build on KWin older than 6.8, copy `packaging/screepy.desktop` to
+`~/.local/share/applications/`, set its `Exec=` line to the full path of your `screepy`
+binary, then run `kbuildsycoca6` or log in again. With Nix, install the package into your
+profile or system so its `share/applications` is on `XDG_DATA_DIRS`. Without it screepy falls back to the
+Screenshot portal (`xdg-desktop-portal-kde`), which asks for permission once and cannot
+capture single windows or record. Recording polls KWin for every frame, so it costs more
+CPU than on other compositors.
 
 ## Install
 
@@ -162,7 +176,8 @@ It needs Fedora 42 or newer. Fedora's `ffmpeg-free` cannot encode H.264, so reco
 ### Prebuilt binaries
 
 Every [release](https://github.com/erencanucarr/screepy/releases) has a `.tar.gz` for x86_64
-and aarch64 Linux. It contains the binary, the man page and shell completions. The binaries
+and aarch64 Linux. It contains the binary, the man page, shell completions and the desktop
+file [KDE Plasma](#compositor-support) needs before KWin 6.8. The binaries
 are built on Debian 13, so they need glibc 2.41 or newer (Arch, Fedora 42+, Debian 13,
 Ubuntu 25.04+), plus GTK 4.14+ and gtk4-layer-shell from your distribution. Install the
 [runtime tools](#building-from-source) for the features you want.
@@ -296,6 +311,26 @@ riverctl map normal Super+Shift Q spawn "screepy qr"
 
 </details>
 
+<details>
+<summary><b>KDE Plasma</b></summary>
+
+```
+1. Open System Settings > Keyboard > Shortcuts and choose "Add New" > "Command or Script".
+2. Enter the command, give it a name, then select the new entry and set its shortcut.
+3. Print and its combinations belong to Spectacle; choose "Reassign" when asked.
+
+   Print              screepy open
+   Shift+Print        screepy screen
+   Meta+Print         screepy open --mode window
+   Ctrl+Print         screepy record
+   Ctrl+Shift+Print   screepy gif
+   Alt+Print          screepy scroll
+   Meta+Shift+T       screepy text
+   Meta+Shift+Q       screepy qr
+```
+
+</details>
+
 ### Start with your session (optional)
 
 Nothing else is needed: the daemon starts on the first capture and stays running. If you'd
@@ -343,6 +378,8 @@ With your keys bound (see [above](#bind-your-keys)), these are the commands and 
 | `screepy reload` | Reload the config (it also reloads by itself on change) |
 | `screepy daemon` · `quit` · `ping` | Run, stop or check the daemon |
 | `screepy setup` | Print key bindings for your compositor |
+| `screepy log [-n N] [--follow] [--path]` | Show the last lines of screepy's log |
+| `screepy log --report` | Print a block to paste into a bug report |
 | `screepy models [--install]` | Show or download the OCR models for Japanese, Chinese and Korean |
 | `screepy completions <shell>` | Print a bash, zsh, fish, elvish or PowerShell completion |
 
@@ -404,7 +441,8 @@ screepy window --id <identifier> --copy       # save in the screenshots folder, 
 The filters combine and must match exactly one window; otherwise the command exits with
 status `1` and lists what matched. The cursor is not painted. The compositor has to offer
 `ext_foreign_toplevel_list_v1`, `ext_foreign_toplevel_image_capture_source_manager_v1` and
-`ext_image_copy_capture_manager_v1`, which Hyprland and Sway 1.12 do.
+`ext_image_copy_capture_manager_v1`, which Hyprland and Sway 1.12 do. On KDE Plasma the
+list and the image come from KWin instead; identifiers are KWin's window ids.
 
 ## Configuration
 
@@ -530,7 +568,7 @@ turn on the remaining features. If one is missing, the feature that needs it say
 |---|---|
 | `tesseract` + language data | text recognition |
 | `zbar` (`zbarimg`) | QR codes |
-| `wf-recorder`, `ffmpeg` | video and GIF recording (`wf-recorder` is not needed on COSMIC and other compositors without `wlr-screencopy`) |
+| `wf-recorder`, `ffmpeg` | video and GIF recording (`wf-recorder` is not needed on COSMIC, KDE Plasma and other compositors without `wlr-screencopy`) |
 | `wireplumber`, `pipewire` | desktop audio in recordings |
 | `grim` | capture on compositors without the screencopy protocols |
 | `libnotify`, `xdg-utils` | notifications, opening files |
@@ -596,10 +634,26 @@ command is a thin client that talks to it over a Unix socket in `$XDG_RUNTIME_DI
 
 screepy is still in beta, so feedback helps a lot.
 
-- **Found a bug or have an idea?** [Open an issue](https://github.com/erencanucarr/screepy/issues/new).
-  Include your compositor, its version and what you did.
+- **Found a bug or have an idea?** [Open an issue](https://github.com/erencanucarr/screepy/issues/new/choose).
+  Say what you did and attach the output of `screepy log --report`.
 - **Want to help build it?** [Open a pull request](https://github.com/erencanucarr/screepy/pulls).
   Before you send it, run the checks under [Development](#building-from-source).
+
+### Reporting a problem
+
+screepy keeps a log of its errors and warnings in `~/.local/state/screepy/screepy.log`
+(`$XDG_STATE_HOME/screepy/`), so they are not lost when a key binding starts the daemon. The
+file is readable only by you, holds error messages and paths but never clipboard, recognised
+text or QR contents, and moves to `screepy.log.1` at about 1 MB.
+
+```sh
+screepy log              # the last 100 lines; -n 20 for fewer, --follow to keep watching
+screepy log --report     # version, compositor, capture protocols, tools and the last log lines
+```
+
+When something fails, reproduce it, run `screepy log --report` and paste the block it prints
+into your issue. It replaces your home directory with `~` and removes your user name; read
+it before you post it.
 
 ## License
 

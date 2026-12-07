@@ -103,7 +103,7 @@ fn work(job: Job) {
         let t0 = Instant::now();
         match grab(&job.output, &job.area) {
             Err(e) => {
-                eprintln!("screepy: {e:#}");
+                crate::log_error!("{e:#}");
                 fails += 1;
                 if fails >= 5 {
                     send(job.epoch, Event::Failed);
@@ -148,7 +148,7 @@ fn work(job: Job) {
     {
         Some(Ok((path, w, h))) => Event::Saved { path, w, h },
         Some(Err(e)) => {
-            eprintln!("screepy: {e:#}");
+            crate::log_error!("{e:#}");
             Event::Failed
         }
         None => Event::Failed,

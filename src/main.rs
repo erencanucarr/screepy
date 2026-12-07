@@ -9,13 +9,19 @@ fn main() -> ExitCode {
     let action = cli::action(&cli);
     if let Ok(action) = &action {
         screepy::hint::maybe_show(action);
+        screepy::log::init(match action {
+            Action::Run(Invocation::Daemon) => "daemon",
+            Action::ServeClipboard { .. } => "clipboard",
+            Action::OcrWorker { .. } => "ocr-worker",
+            _ => "cli",
+        });
     }
     if matches!(
         action,
         Ok(Action::Run(Invocation::Daemon | Invocation::Send(_)))
     ) && let Err(e) = screepy::files::ensure_runtime_dir()
     {
-        eprintln!("screepy: {e:#}");
+        screepy::log_error!("{e:#}");
         return ExitCode::FAILURE;
     }
     match action {
@@ -29,11 +35,15 @@ fn main() -> ExitCode {
         Ok(Action::Run(Invocation::Send(cmd))) => match ipc::send(&cmd) {
             Ok(reply) if reply.ok => ExitCode::SUCCESS,
             Ok(reply) => {
-                eprintln!("screepy: {}", reply.error);
+                screepy::log_error!("{}: {}", cmd.word(), reply.error);
+                ExitCode::FAILURE
+            }
+            Err(e) if !cmd.starts_daemon() => {
+                eprintln!("screepy: {e:#}");
                 ExitCode::FAILURE
             }
             Err(e) => {
-                eprintln!("screepy: {e:#}");
+                screepy::log_error!("{}: {e:#}", cmd.word());
                 ExitCode::FAILURE
             }
         },
@@ -55,7 +65,7 @@ fn main() -> ExitCode {
                 ExitCode::SUCCESS
             }
             Err(e) => {
-                eprintln!("screepy: {e:#}");
+                screepy::log_error!("{e:#}");
                 ExitCode::FAILURE
             }
         },
@@ -69,13 +79,13 @@ fn main() -> ExitCode {
         Ok(Action::ServeClipboard { mime, sensitive }) => {
             let mut data = Vec::new();
             if let Err(e) = std::io::Read::read_to_end(&mut std::io::stdin(), &mut data) {
-                eprintln!("screepy: {e}");
+                screepy::log_error!("{e}");
                 return ExitCode::FAILURE;
             }
             match screepy::clipboard::serve(data, &mime, sensitive) {
                 Ok(()) => ExitCode::SUCCESS,
                 Err(e) => {
-                    eprintln!("screepy: {e:#}");
+                    screepy::log_error!("{e:#}");
                     ExitCode::FAILURE
                 }
             }
@@ -86,7 +96,7 @@ fn main() -> ExitCode {
                 match screepy::ocr::models::install() {
                     Ok(dir) => eprintln!("screepy: models installed in {}", dir.display()),
                     Err(e) => {
-                        eprintln!("screepy: {e:#}");
+                        screepy::log_error!("{e:#}");
                         return ExitCode::FAILURE;
                     }
                 }
@@ -100,7 +110,7 @@ fn main() -> ExitCode {
             image,
         }) => {
             let Some(script) = screepy::ocr::models::Script::parse(&script) else {
-                eprintln!("screepy: unknown script `{script}`");
+                screepy::log_error!("unknown script `{script}`");
                 return ExitCode::from(2);
             };
             match screepy::ocr::paddle::run(&models, script, &image) {
@@ -109,15 +119,22 @@ fn main() -> ExitCode {
                     ExitCode::SUCCESS
                 }
                 Err(e) => {
-                    eprintln!("screepy: {e:#}");
+                    screepy::log_error!("{e:#}");
                     ExitCode::FAILURE
                 }
             }
         }
-        Ok(Action::Manpage(dir)) => match cli::manpages(dir.as_deref()) {
+        Ok(Action::Log(request)) => match screepy::log::run(request) {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => {
                 eprintln!("screepy: {e:#}");
+                ExitCode::FAILURE
+            }
+        },
+        Ok(Action::Manpage(dir)) => match cli::manpages(dir.as_deref()) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                screepy::log_error!("{e:#}");
                 ExitCode::FAILURE
             }
         },

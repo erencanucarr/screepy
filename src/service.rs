@@ -69,11 +69,13 @@ fn systemctl(args: &[&str]) -> Result<(bool, String)> {
         .stdin(Stdio::null())
         .output()
         .map_err(|e| crate::tools::spawn_error("systemctl", e))?;
-    let text = String::from_utf8_lossy(if out.status.success() {
-        &out.stdout
-    } else {
-        &out.stderr
-    })
+    let text = String::from_utf8_lossy(
+        if out.status.success() || !out.stdout.trim_ascii().is_empty() {
+            &out.stdout
+        } else {
+            &out.stderr
+        },
+    )
     .trim()
     .to_owned();
     Ok((out.status.success(), text))
@@ -176,6 +178,27 @@ fn status() -> String {
         out.push_str(&format!("\n{hint}\n"));
     }
     out
+}
+
+pub fn summary() -> String {
+    let unit = installed_unit().map_or_else(
+        || "unit not installed".to_owned(),
+        |p| format!("unit {}", p.display()),
+    );
+    let word = |args: &[&str]| {
+        let s = state(args);
+        let first = s.lines().next().unwrap_or_default().trim();
+        if first.is_empty() || first.contains(char::is_whitespace) {
+            "unknown".to_owned()
+        } else {
+            first.to_owned()
+        }
+    };
+    format!(
+        "{unit}, enabled: {}, active: {}",
+        word(&["is-enabled", UNIT]),
+        word(&["is-active", UNIT])
+    )
 }
 
 pub fn run(step: Step) -> Result<String> {

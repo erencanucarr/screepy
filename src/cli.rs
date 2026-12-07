@@ -157,7 +157,7 @@ printed."
         about = "Print key binding snippets for your compositor (screepy binds no keys itself)",
         long_about = "Print ready-to-paste key bindings for the running compositor, detected \
 from the environment: Hyprland (hyprland.lua syntax when $XDG_CONFIG_HOME/hypr/hyprland.lua \
-exists, hyprland.conf otherwise), Sway, niri, river or COSMIC. When the compositor is unknown \
+exists, hyprland.conf otherwise), Sway, niri, river, COSMIC or KDE Plasma. When the compositor is unknown \
 the bindings for every supported compositor are printed. Needs no daemon and no Wayland session."
     )]
     Setup {
@@ -183,6 +183,36 @@ programs.screepy.systemd.enable instead."
     Service {
         #[arg(value_enum)]
         step: crate::service::Step,
+    },
+    #[command(
+        about = "Show screepy's log, or a report to paste into a bug report",
+        long_about = "Print the last lines of screepy's log. The daemon, its helpers and failing \
+commands append their errors and warnings, with a time stamp, to \
+$XDG_STATE_HOME/screepy/screepy.log (default ~/.local/state/screepy/screepy.log); at about 1 MB \
+the file moves to screepy.log.1. The log holds error messages and paths, never clipboard, \
+text recognition or QR contents. `--report` prints a Markdown code block for a GitHub issue: \
+version, install method, compositor, capture protocols, helper tools, daemon and service state \
+and the last log lines, with your home directory and user name removed. Needs no daemon."
+    )]
+    Log {
+        #[arg(
+            short = 'n',
+            long = "lines",
+            value_name = "N",
+            default_value_t = crate::log::DEFAULT_LINES,
+            help = "How many of the last lines to print"
+        )]
+        lines: usize,
+        #[arg(short, long, help = "Keep printing lines as they are written")]
+        follow: bool,
+        #[arg(long, conflicts_with_all = ["follow", "report"], help = "Print the path of the log file")]
+        path: bool,
+        #[arg(
+            long,
+            conflicts_with = "follow",
+            help = "Print a report to paste into a GitHub issue"
+        )]
+        report: bool,
     },
     #[command(
         about = "Capture one window's own contents, even when it is covered or not focused",
@@ -373,6 +403,7 @@ const EXIT_STATUS: &str = "  0   success
   2   invalid arguments";
 
 const FILES: &str = "  $XDG_CONFIG_HOME/screepy/config.toml
+  $XDG_STATE_HOME/screepy/screepy.log, screepy.log.1
   $XDG_RUNTIME_DIR/screepy-$WAYLAND_DISPLAY.sock
   $XDG_PICTURES_DIR/Screenshots, $XDG_VIDEOS_DIR/Screen Recordings";
 
@@ -445,6 +476,7 @@ fn words(cmd: &Cmd) -> Vec<String> {
         | Cmd::ServeClipboard { .. }
         | Cmd::Setup { .. }
         | Cmd::Service { .. }
+        | Cmd::Log { .. }
         | Cmd::Window { .. }
         | Cmd::Models { .. }
         | Cmd::OcrWorker { .. } => Vec::new(),
@@ -464,6 +496,7 @@ pub enum Action {
     Completions(Shell),
     Setup(Choice),
     Service(crate::service::Step),
+    Log(crate::log::Request),
     Window(Request),
     Manpage(Option<PathBuf>),
     ServeClipboard {
@@ -521,6 +554,19 @@ pub fn action(cli: &Cli) -> Result<Action, String> {
         }),
         Cmd::Manpage { dir } => Ok(Action::Manpage(dir.clone())),
         Cmd::Service { step } => Ok(Action::Service(*step)),
+        Cmd::Log {
+            lines,
+            follow,
+            path,
+            report,
+        } => Ok(Action::Log(match (path, report) {
+            (true, _) => crate::log::Request::Path,
+            (_, true) => crate::log::Request::Report,
+            _ => crate::log::Request::Show {
+                lines: *lines,
+                follow: *follow,
+            },
+        })),
         Cmd::Setup { compositor, all } => Ok(Action::Setup(match (compositor, all) {
             (_, true) => Choice::All,
             (Some(target), false) => Choice::Only(*target),
@@ -617,6 +663,32 @@ mod tests {
         assert!(parse("pin /definitely/not/here.png").is_err());
         assert!(parse("frobnicate").is_err());
         assert!(parse("").is_err());
+    }
+
+    #[test]
+    fn parses_log() {
+        use crate::log::Request as Log;
+        assert!(matches!(
+            parse("log"),
+            Ok(Action::Log(Log::Show {
+                lines: crate::log::DEFAULT_LINES,
+                follow: false
+            }))
+        ));
+        assert!(matches!(
+            parse("log -n 5 --follow"),
+            Ok(Action::Log(Log::Show {
+                lines: 5,
+                follow: true
+            }))
+        ));
+        assert!(matches!(parse("log --path"), Ok(Action::Log(Log::Path))));
+        assert!(matches!(
+            parse("log --report"),
+            Ok(Action::Log(Log::Report))
+        ));
+        assert!(Cli::try_parse_from(["screepy", "log", "--report", "--follow"]).is_err());
+        assert!(Cli::try_parse_from(["screepy", "log", "--path", "--report"]).is_err());
     }
 
     #[test]

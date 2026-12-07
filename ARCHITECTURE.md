@@ -40,8 +40,9 @@ target/debug/screepy quit
 | `src/ipc/` | `Command` enum (wire format), `parse_args`, socket server (accept back-off) and client, `scratch` (removes runtime scratch files at daemon start and stop unless another daemon shares the runtime dir) |
 | `src/shot.rs` | Shared vocabulary: `Kind`, `Mode`, `DELAYS`, `ShotResult`, `ResultKind`, `Area` |
 | `src/geom.rs` | `Point`, `Rect` (logical), `PixelRect` (device), `crop`, selection handles |
-| `src/capture/` | `grab_output`: native Wayland capture, grim fallback, Hyprland pointer parking, pixel conversion |
-| `src/compositor/` | `Compositor` trait + `Hyprland`, `Sway`, `Generic` |
+| `src/capture/` | `grab_output`: native Wayland capture, KWin D-Bus capture, grim fallback, Hyprland pointer parking, pixel conversion |
+| `src/compositor/` | `Compositor` trait + `Hyprland`, `Sway`, `Kwin`, `Generic` |
+| `src/kwin/` | KDE Plasma: `shot.rs` (`org.kde.KWin.ScreenShot2` screen and window capture over a pipe, polling `Stream` for recording), `windows.rs` (window list in stacking order through a one-shot KWin script that answers over D-Bus), `portal.rs` (Screenshot portal fallback when KWin older than 6.8 refuses an unauthorized binary) |
 | `src/config.rs` | TOML config, every field defaulted, clamped values, file watcher (hot reload) |
 | `src/theme.rs` | Ecu Slate tokens (light/dark), overrides, CSS provider, portal colour scheme |
 | `src/i18n.rs` | `Strings` tables, English and Turkish, picked from `LC_ALL`/`LC_MESSAGES`/`LANG` |
@@ -49,7 +50,9 @@ target/debug/screepy quit
 | `src/files.rs` | Pictures/Videos folders, timestamps, PNG encoding, `file://` URIs |
 | `src/clipboard.rs` | wl-clipboard-rs copy helpers (served by a detached `screepy serve-clipboard` helper so the clipboard outlives the daemon), `copy_path` by extension, `snapshot`/`restore`/`discard` (previous clipboard kept in `$XDG_RUNTIME_DIR/screepy-clip/`) |
 | `src/desk.rs` | Desktop integration: open, show in folder (FileManager1, `xdg-open` fallback), portal FileChooser save dialog |
-| `src/notify.rs` | `notify-send` wrapper |
+| `src/notify.rs` | `notify-send` wrapper; `failure` logs the error and shows it with a pointer to `screepy log` |
+| `src/log.rs` | `log_error!`, `log_warn!`, `log_info!`: print to stderr as before and append to `$XDG_STATE_HOME/screepy/screepy.log` (0600 in a 0700 directory, rotated to `screepy.log.1` at 1 MB); `screepy log` (tail, `--follow`, `--path`) |
+| `src/report.rs` | `screepy log --report`: collects version, install method, compositor, Wayland globals, D-Bus services, helper tools, daemon and service state and the log tail, renders one fenced block and redacts the home directory and user name |
 | `src/window.rs` | `screepy window`: list toplevels, pick one by app id/title/identifier, capture it in the calling process |
 | `src/deliver.rs` | Save + copy + show result for photos (plain, copy-only, delayed, full screen) |
 | `src/qr.rs` | QR scan with `zbarimg`, scratch images in `$XDG_RUNTIME_DIR` |
@@ -243,5 +246,7 @@ both tables in `src/i18n.rs` in one block per feature to keep merges trivial.
 - English code, UI and docs; Turkish only in `src/i18n.rs`.
 - No comment lines except short `// ---- section` dividers.
 - No `unwrap()` on runtime paths; unit tests for pure logic.
+- Report errors with `log_error!` / `log_warn!` (or `notify::failure`), not `eprintln!`, so they
+  reach the log file. Never log clipboard, OCR or QR contents.
 - Colours only from theme tokens (`theme.c("accent")`, CSS `@accent`); annotation
   colours from `theme.inks`.

@@ -180,7 +180,7 @@ fn resolve_langs(wanted: &str, tessdata: Option<&str>) -> String {
     let mut warned = WARNED.lock().unwrap_or_else(PoisonError::into_inner);
     for l in missing {
         if !warned.contains(&l) {
-            eprintln!("screepy: OCR language `{l}` is not installed for tesseract, using {langs}");
+            crate::log_warn!("OCR language `{l}` is not installed for tesseract, using {langs}");
             warned.push(l);
         }
     }
@@ -279,8 +279,8 @@ fn hint_models(ocr: &Ocr) {
     }
     let mut shown = SHOWN.lock().unwrap_or_else(PoisonError::into_inner);
     if !*shown {
-        eprintln!(
-            "screepy: using tesseract; `screepy models --install` adds a much better engine for Japanese, Chinese and Korean"
+        crate::log_info!(
+            "using tesseract; `screepy models --install` adds a much better engine for Japanese, Chinese and Korean"
         );
         *shown = true;
     }

@@ -92,6 +92,7 @@ rustPlatform.buildRustPackage {
       ../examples
       ../LICENSE
       ../packaging/screepy.service
+      ../packaging/screepy.desktop
     ];
   };
 
@@ -121,6 +122,9 @@ rustPlatform.buildRustPackage {
 
   postInstall = ''
     install -Dm644 LICENSE $out/share/licenses/screepy/LICENSE
+    install -Dm644 packaging/screepy.desktop $out/share/applications/screepy.desktop
+    substituteInPlace $out/share/applications/screepy.desktop \
+      --replace-fail "Exec=/usr/bin/screepy" "Exec=$out/bin/screepy"
   ''
   + lib.optionalString withOcrModels ''
     mkdir -p $out/share/screepy

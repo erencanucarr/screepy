@@ -631,7 +631,7 @@ impl PinLayer {
 
     pub(super) fn copy(&self, pin: &Rc<Pin>) {
         if let Err(e) = clipboard::copy_path(&pin.path) {
-            eprintln!("screepy: {e:#}");
+            crate::log_error!("{e:#}");
             if let Some(app) = self.app() {
                 notify::send(app.t.app, app.t.failed, "");
             }
@@ -881,7 +881,7 @@ impl PinLayer {
 
 pub(super) fn save_copy(src: &std::path::Path, dst: &std::path::Path) {
     if let Err(e) = desk::copy_to(src, dst) {
-        eprintln!("screepy: {e:#}");
+        crate::log_error!("{e:#}");
         if let Some(app) = app::current() {
             notify::send(app.t.app, app.t.save_failed, "");
         }

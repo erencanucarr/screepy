@@ -266,7 +266,7 @@ impl Config {
 
     pub fn load() -> Self {
         Self::try_load().unwrap_or_else(|e| {
-            eprintln!("screepy: ignoring config: {e:#}");
+            crate::log_warn!("ignoring config: {e:#}");
             Self::default()
         })
     }
@@ -287,14 +287,14 @@ pub fn watch<F: Fn() + 'static>(on_change: F) {
     if let Some(dir) = path.parent()
         && let Err(e) = std::fs::create_dir_all(dir)
     {
-        eprintln!("screepy: cannot create {}: {e}", dir.display());
+        crate::log_error!("cannot create {}: {e}", dir.display());
     }
     let file = gio::File::for_path(&path);
     let monitor =
         match file.monitor_file(gio::FileMonitorFlags::WATCH_MOVES, gio::Cancellable::NONE) {
             Ok(m) => m,
             Err(e) => {
-                eprintln!("screepy: cannot watch the config file: {e}");
+                crate::log_warn!("cannot watch the config file: {e}");
                 return;
             }
         };

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=screepy
+Comment=Screenshot, screen recording, OCR and QR tool
+Exec=/usr/bin/screepy daemon
+Terminal=false
+NoDisplay=true
+StartupNotify=false
+Categories=Utility;Graphics;
+X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2

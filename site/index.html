@@ -51,7 +51,7 @@
 <nav class="side" id="side" aria-label="Navigation">
   <a class="brand-block tip" data-tip="screepy" href="#overview">
     <span class="mark"><img src="../assets/logo/screepy.svg" alt=""></span>
-    <span class="brand-text fades"><b>screepy</b><small>v0.1.8 · for Wayland</small></span>
+    <span class="brand-text fades"><b>screepy</b><small>v0.1.9 · for Wayland</small></span>
   </a>
   <span class="side-pill" aria-hidden="true"></span>
   <div class="group">
@@ -123,7 +123,7 @@
       <a class="tile" href="#features"><span class="ic"><svg><use href="#i-pin"/></svg></span><b>Pins</b><span>Keep any shot or image above your windows while you work.</span></a>
       <a class="tile" href="#features"><span class="ic"><svg><use href="#i-scroll"/></svg></span><b>Scrolling capture</b><span>Scroll a long page and get one tall image.</span></a>
     </div>
-    <p class="over-note">Works on Hyprland, Sway, niri, river, COSMIC and other layer-shell compositors.</p>
+    <p class="over-note">Works on Hyprland, Sway, KDE Plasma, niri, river, COSMIC and other layer-shell compositors.</p>
   </section>
 
   <section id="features">
@@ -143,11 +143,12 @@
     <h3>Compositor support</h3>
     <div class="card">
       <table>
-        <tr><th></th><th>Hyprland</th><th>Sway</th><th>niri, river, COSMIC and other layer-shell compositors</th></tr>
-        <tr><td>Area and screen capture</td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td></tr>
-        <tr><td>Window mode</td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td class="dim">no, use area or screen</td></tr>
-        <tr><td>Pointer kept out of frames</td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td class="dim">no</td><td class="dim">no</td></tr>
+        <tr><th></th><th>Hyprland</th><th>Sway</th><th>KDE Plasma 6</th><th>niri, river, COSMIC and other layer-shell compositors</th></tr>
+        <tr><td>Area and screen capture</td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td></tr>
+        <tr><td>Window mode</td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td class="dim">no, use area or screen</td></tr>
+        <tr><td>Pointer kept out of frames</td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td class="dim">no</td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td class="dim">no</td></tr>
       </table>
+      <div class="body"><p class="note">On KDE Plasma screepy takes its frames from KWin's <code>org.kde.KWin.ScreenShot2</code> D-Bus interface. KWin 6.8 and newer need nothing else; older KWin needs the <code>screepy.desktop</code> file the packages install, and falls back to the Screenshot portal without it.</p></div>
     </div>
   </section>
 
@@ -220,7 +221,7 @@ install -Dm755 target/release/screepy ~/.local/bin/screepy</pre></div>
           <tr><th>Tool</th><th>Enables</th></tr>
           <tr><td><code>tesseract</code></td><td>text recognition, with a language pack</td></tr>
           <tr><td><code>zbarimg</code></td><td>QR codes</td></tr>
-          <tr><td><code>wf-recorder</code> <code>ffmpeg</code></td><td>video and GIF recording; on COSMIC only <code>ffmpeg</code> is needed</td></tr>
+          <tr><td><code>wf-recorder</code> <code>ffmpeg</code></td><td>video and GIF recording; on COSMIC and KDE Plasma only <code>ffmpeg</code> is needed</td></tr>
           <tr><td><code>wireplumber</code></td><td>desktop audio in recordings</td></tr>
           <tr><td><code>grim</code></td><td>capture on older compositors</td></tr>
           <tr><td><code>notify-send</code> <code>xdg-open</code></td><td>notifications, opening files</td></tr>
@@ -269,6 +270,7 @@ install -Dm755 target/release/screepy ~/.local/bin/screepy</pre></div>
           <button data-tab="k-niri">niri</button>
           <button data-tab="k-river">river</button>
           <button data-tab="k-cosmic">COSMIC</button>
+          <button data-tab="k-kde">KDE Plasma</button>
         </div>
         <span class="meta" data-file></span>
       </div>
@@ -342,6 +344,20 @@ riverctl map normal Super+Shift Q spawn "screepy qr"</pre></div>
           <tr><td><kbd>Super</kbd> <kbd>Shift</kbd> <kbd>Q</kbd></td><td><code>screepy qr</code></td></tr>
         </table>
       </div>
+
+      <div data-panel="k-kde" data-file="System Settings" hidden>
+        <div class="body"><p>Open <b>System Settings → Keyboard → Shortcuts</b> and choose <b>Add New → Command or Script</b>. Enter the command, give it a name, then select the new entry and set its shortcut. Print and its combinations belong to Spectacle; choose <b>Reassign</b> when asked.</p></div>
+        <table>
+          <tr><td><kbd>Print</kbd></td><td><code>screepy open</code></td></tr>
+          <tr><td><kbd>Shift</kbd> <kbd>Print</kbd></td><td><code>screepy screen</code></td></tr>
+          <tr><td><kbd>Meta</kbd> <kbd>Print</kbd></td><td><code>screepy open --mode window</code></td></tr>
+          <tr><td><kbd>Ctrl</kbd> <kbd>Print</kbd></td><td><code>screepy record</code></td></tr>
+          <tr><td><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Print</kbd></td><td><code>screepy gif</code></td></tr>
+          <tr><td><kbd>Alt</kbd> <kbd>Print</kbd></td><td><code>screepy scroll</code></td></tr>
+          <tr><td><kbd>Meta</kbd> <kbd>Shift</kbd> <kbd>T</kbd></td><td><code>screepy text</code></td></tr>
+          <tr><td><kbd>Meta</kbd> <kbd>Shift</kbd> <kbd>Q</kbd></td><td><code>screepy qr</code></td></tr>
+        </table>
+      </div>
     </div>
 
     <h3>Commands</h3>
@@ -369,6 +385,7 @@ riverctl map normal Super+Shift Q spawn "screepy qr"</pre></div>
         <tr><td><code>screepy service enable</code></td><td>optionally start the daemon with your session (also <code>disable</code>, <code>status</code>)</td></tr>
         <tr><td><code>screepy models [--install]</code></td><td>show or download the OCR models for Japanese, Chinese and Korean</td></tr>
         <tr><td><code>screepy ping</code> <code>quit</code></td><td>check or stop the daemon</td></tr>
+        <tr><td><code>screepy log</code></td><td>show the last lines of the log (<code>-n N</code>, <code>--follow</code>, <code>--path</code>); <code>--report</code> prints a block for a bug report</td></tr>
       </table></div>
     </div>
 
@@ -716,7 +733,7 @@ accent = "#2B8AA3"      };</pre></div>
         <p>Click undo on the result card, or run <code>screepy restore-clipboard</code>.</p>
       </div></details>
       <details class="qa"><summary><span class="badge info"><svg><use href="#i-info"/></svg>tip</span>How do I see what went wrong?<svg><use href="#i-chev"/></svg></summary><div class="detail">
-        <p>Stop the daemon with <code>screepy quit</code>, run <code>screepy daemon</code> in a terminal and try again. Errors print there; paste them into an issue.</p>
+        <p>Run <code>screepy log</code>. screepy writes its errors and warnings to <code>~/.local/state/screepy/screepy.log</code>, also when a key binding started the daemon; <code>screepy log --follow</code> keeps printing while you try again. For an issue, run <code>screepy log --report</code> and paste the block it prints: it has the version, your compositor, the capture protocols it offers, the helper tools and the last log lines, with your home directory and user name removed.</p>
       </div></details>
     </div>
   </section>
@@ -728,7 +745,18 @@ accent = "#2B8AA3"      };</pre></div>
       <li>
         <span class="dot ok"></span>
         <div class="card">
-          <div class="title"><h4>v0.1.8</h4><span class="badge ok"><svg><use href="#i-check"/></svg>latest</span><span class="meta">7 Dec 2026</span></div>
+          <div class="title"><h4>v0.1.9</h4><span class="badge ok"><svg><use href="#i-check"/></svg>latest</span><span class="meta">7 Dec 2026</span></div>
+          <div class="body"><ul>
+            <li>KDE Plasma 6: screenshots, the overlay, window mode, <code>screepy window</code> and recording work on KWin, and <code>screepy setup</code> prints KDE instructions.</li>
+            <li><code>screepy log</code> shows what went wrong, and <code>screepy log --report</code> prints a block to paste into an issue.</li>
+            <li>Failure notifications say why the capture failed.</li>
+          </ul></div>
+        </div>
+      </li>
+      <li>
+        <span class="dot"></span>
+        <div class="card">
+          <div class="title"><h4>v0.1.8</h4><span class="meta">7 Dec 2026</span></div>
           <div class="body"><ul>
             <li><code>screepy window</code> captures one window's own contents from a script, even when it is covered or on another workspace, without raising it.</li>
             <li><code>--mode window</code> opens the overlay straight in a selection mode, and a <code>mode</code> sent while the overlay is opening is no longer lost (<a href="https://github.com/erencanucarr/screepy/issues/8">#8</a>).</li>
