@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>screepy · screenshots for Wayland</title>
-  <meta name="description" content="Screenshots, recordings, OCR and QR for Hyprland, Sway and other Wayland compositors, in one small daemon.">
+  <meta name="description" content="The screepy guide: screenshots, recordings, OCR and QR for Hyprland, Sway, KDE Plasma and other Wayland compositors, one topic per page.">
   <link rel="icon" href="../assets/logo/screepy.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -44,6 +44,16 @@
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3z"/><path d="M12 13v7"/></symbol>
   <symbol id="i-scroll" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M12 8v8M9.5 13.5L12 16l2.5-2.5"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><path d="M12 11v7M12 7h.01"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></symbol>
+  <symbol id="i-pointer" viewBox="0 0 24 24"><path d="M5 4l14 6-6 2-2 6z"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.5v2.5M20 14v.01M14 20v.01M17.5 20H20v-2.5"/></symbol>
+  <symbol id="i-window" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M6 7h.01"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 4v7"/><path d="M7.5 7a7 7 0 1 0 9 0"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></symbol>
+  <symbol id="i-desktop" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1"/><path d="M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/></symbol>
 </svg>
 
 <div class="shell">
@@ -55,31 +65,70 @@
   </a>
   <span class="side-pill" aria-hidden="true"></span>
   <div class="group">
-    <span class="head fades">Guide</span>
+    <button class="head fades" type="button" aria-expanded="true">Get started<svg aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <div class="items"><div class="items-in">
     <a class="item tip" data-tip="Overview" href="#overview"><svg><use href="#i-home"/></svg><span class="label fades">Overview</span></a>
-    <a class="item tip" data-tip="Features" href="#features"><svg><use href="#i-grid"/></svg><span class="label fades">Features</span></a>
     <a class="item tip" data-tip="Install" href="#install"><svg><use href="#i-download"/></svg><span class="label fades">Install</span></a>
-    <a class="item tip" data-tip="Bind your keys" href="#keys"><svg><use href="#i-command"/></svg><span class="label fades">Bind your keys</span></a>
-    <a class="item tip" data-tip="Shortcuts" href="#shortcuts"><svg><use href="#i-keyboard"/></svg><span class="label fades">Shortcuts</span></a>
-    <a class="item tip" data-tip="Configuration" href="#config"><svg><use href="#i-sliders"/></svg><span class="label fades">Configuration</span></a>
-    <a class="item tip" data-tip="Troubleshooting" href="#help"><svg><use href="#i-help"/></svg><span class="label fades">Troubleshooting</span></a>
-    <a class="item tip" data-tip="Changelog" href="#changelog"><svg><use href="#i-history"/></svg><span class="label fades">Changelog</span></a>
+    <a class="item tip" data-tip="Bind your keys" href="#keys"><svg><use href="#i-key"/></svg><span class="label fades">Bind your keys</span></a>
+    <a class="item tip" data-tip="Your first capture" href="#first-capture"><svg><use href="#i-pointer"/></svg><span class="label fades">Your first capture</span></a>
+    </div></div>
   </div>
   <div class="group">
-    <span class="head fades">Project</span>
+    <button class="head fades" type="button" aria-expanded="true">Features<svg aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <div class="items"><div class="items-in">
+    <a class="item tip" data-tip="Screenshots" href="#screenshots"><svg><use href="#i-crop"/></svg><span class="label fades">Screenshots</span></a>
+    <a class="item tip" data-tip="Annotate" href="#annotate"><svg><use href="#i-pen"/></svg><span class="label fades">Annotate</span></a>
+    <a class="item tip" data-tip="Text recognition" href="#ocr"><svg><use href="#i-text"/></svg><span class="label fades">Text recognition</span></a>
+    <a class="item tip" data-tip="QR codes" href="#qr"><svg><use href="#i-qr"/></svg><span class="label fades">QR codes</span></a>
+    <a class="item tip" data-tip="Recording" href="#recording"><svg><use href="#i-rec"/></svg><span class="label fades">Recording</span></a>
+    <a class="item tip" data-tip="Pins" href="#pins"><svg><use href="#i-pin"/></svg><span class="label fades">Pins</span></a>
+    <a class="item tip" data-tip="Scrolling capture" href="#scrolling"><svg><use href="#i-scroll"/></svg><span class="label fades">Scrolling capture</span></a>
+    <a class="item tip" data-tip="Window from a script" href="#window-script"><svg><use href="#i-window"/></svg><span class="label fades">Window from a script</span></a>
+    </div></div>
+  </div>
+  <div class="group">
+    <button class="head fades" type="button" aria-expanded="true">Set up<svg aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <div class="items"><div class="items-in">
+    <a class="item tip" data-tip="Start with your session" href="#service"><svg><use href="#i-power"/></svg><span class="label fades">Start with your session</span></a>
+    <a class="item tip" data-tip="Nix and Home Manager" href="#nix"><svg><use href="#i-box"/></svg><span class="label fades">Nix and Home Manager</span></a>
+    <a class="item tip" data-tip="KDE Plasma" href="#kde"><svg><use href="#i-desktop"/></svg><span class="label fades">KDE Plasma</span></a>
+    </div></div>
+  </div>
+  <div class="group">
+    <button class="head fades" type="button" aria-expanded="true">Reference<svg aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <div class="items"><div class="items-in">
+    <a class="item tip" data-tip="Commands" href="#commands"><svg><use href="#i-command"/></svg><span class="label fades">Commands</span></a>
+    <a class="item tip" data-tip="Keyboard shortcuts" href="#shortcuts"><svg><use href="#i-keyboard"/></svg><span class="label fades">Keyboard shortcuts</span></a>
+    <a class="item tip" data-tip="Configuration" href="#config"><svg><use href="#i-sliders"/></svg><span class="label fades">Configuration</span></a>
+    <a class="item tip" data-tip="Theme" href="#theme"><svg><use href="#i-palette"/></svg><span class="label fades">Theme</span></a>
+    </div></div>
+  </div>
+  <div class="group">
+    <button class="head fades" type="button" aria-expanded="true">Help<svg aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <div class="items"><div class="items-in">
+    <a class="item tip" data-tip="Troubleshooting" href="#help"><svg><use href="#i-help"/></svg><span class="label fades">Troubleshooting</span></a>
+    <a class="item tip" data-tip="Reporting a problem" href="#report"><svg><use href="#i-bug"/></svg><span class="label fades">Reporting a problem</span></a>
+    <a class="item tip" data-tip="Changelog" href="#changelog"><svg><use href="#i-history"/></svg><span class="label fades">Changelog</span></a>
+    </div></div>
+  </div>
+  <div class="group">
+    <button class="head fades" type="button" aria-expanded="true">Project<svg aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <div class="items"><div class="items-in">
     <a class="item tip" data-tip="Source on GitHub" href="https://github.com/erencanucarr/screepy"><svg><use href="#i-code"/></svg><span class="label fades">Source</span></a>
     <a class="item tip" data-tip="Releases" href="https://github.com/erencanucarr/screepy/releases"><svg><use href="#i-tag"/></svg><span class="label fades">Releases</span></a>
-    <a class="item tip" data-tip="Report a problem" href="https://github.com/erencanucarr/screepy/issues"><svg><use href="#i-bug"/></svg><span class="label fades">Issues</span></a>
+    <a class="item tip" data-tip="Issues" href="https://github.com/erencanucarr/screepy/issues"><svg><use href="#i-chat"/></svg><span class="label fades">Issues</span></a>
+    </div></div>
   </div>
   <div class="group foot">
-    <button class="item tip" id="theme" data-tip="Light or dark"><svg><use href="#i-contrast"/></svg><span class="label fades">Light or dark</span></button>
+    <button class="item tip" id="theme-toggle" data-tip="Light or dark"><svg><use href="#i-contrast"/></svg><span class="label fades">Light or dark</span></button>
   </div>
 </nav>
+<div class="rail-tip" id="rail-tip" aria-hidden="true"></div>
 
 <main class="panel">
   <header>
     <button class="btn icon" id="fold" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar   ["><svg><use href="#i-panel"/></svg></button>
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="#overview">screepy</a><span class="slash">/</span><span id="crumb" aria-current="page">Overview</span></nav>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="#overview">screepy</a><span class="slash">/</span><span class="crumb-group" id="crumb-group">Get started</span><span class="slash crumb-group">/</span><span id="crumb" aria-current="page">Overview</span></nav>
     <span class="actions">
       <button class="btn search" id="search-open"><svg><use href="#i-search"/></svg><span class="search-label">Search</span><kbd>Ctrl</kbd><kbd>K</kbd></button>
       <a class="btn" href="https://github.com/erencanucarr/screepy/releases/latest"><svg><use href="#i-download"/></svg>Download</a>
@@ -98,61 +147,70 @@
           <span class="badge">Rust · GTK 4 · layer-shell</span>
         </div>
         <h1>Press a key, drag a box. It's on your clipboard.</h1>
-        <p class="lead">From the same overlay you can annotate the shot, pin it above your windows, pull the text out of it, read a QR code, or record that area as a video or GIF.</p>
+        <p class="lead">screepy takes screenshots, recordings, text and QR codes off your Wayland screen. This guide explains every part of it, one topic per page.</p>
+        <button class="kb-search" id="search-hero" type="button"><svg><use href="#i-search"/></svg><span>Search the guide: a command, a key, a setting, a question…</span><kbd>Ctrl</kbd><kbd>K</kbd></button>
         <div class="row">
           <a class="btn" href="#install"><svg><use href="#i-download"/></svg>Install</a>
-          <a class="btn" href="#keys"><svg><use href="#i-command"/></svg>Bind your keys</a>
+          <a class="btn" href="#keys"><svg><use href="#i-key"/></svg>Bind your keys</a>
+          <a class="btn" href="#first-capture"><svg><use href="#i-pointer"/></svg>Your first capture</a>
         </div>
       </div>
-      <img class="shot" src="../docs/screenshots/demo.gif" alt="Selecting an area, annotating it and saving it with screepy">
+      <img class="shot" src="../docs/screenshots/demo.gif" width="960" height="540" alt="Selecting an area, annotating it and saving it with screepy">
     </div>
 
-    <div class="over-head"><h3>Get started</h3><a href="#install">Install guide →</a></div>
-    <div class="steps">
-      <a class="step" href="#install"><span class="n">1</span><span><b>Install</b><span>A <code>.deb</code>, <code>.rpm</code>, Arch, Nix or a tarball.</span></span></a>
-      <a class="step" href="#keys"><span class="n">2</span><span><b>Bind your keys</b><span><code>screepy setup</code> prints the lines for your compositor.</span></span></a>
-      <a class="step" href="#shortcuts"><span class="n">3</span><span><b>Press Print</b><span>Drag a box, press <kbd>Enter</kbd>. It's saved and on your clipboard.</span></span></a>
+    <div class="over-head"><h3>Browse the guide</h3><span>22 articles in 5 categories</span></div>
+    <div class="cats">
+      <div class="cat">
+        <div class="cat-head"><span class="ic"><svg><use href="#i-pointer"/></svg></span><div class="cat-t"><b>Get started<span>3 articles</span></b><span>From nothing to your first screenshot.</span></div></div>
+        <div class="cat-list">
+          <a href="#install">Install</a>
+          <a href="#keys">Bind your keys</a>
+          <a href="#first-capture">Your first capture</a>
+        </div>
+      </div>
+      <div class="cat wide" id="features">
+        <div class="cat-head"><span class="ic"><svg><use href="#i-crop"/></svg></span><div class="cat-t"><b>Features<span>8 articles</span></b><span>What screepy does, one article each.</span></div></div>
+        <div class="cat-list">
+          <a href="#screenshots">Screenshots and window mode</a>
+          <a href="#annotate">Annotate</a>
+          <a href="#ocr">Text recognition</a>
+          <a href="#qr">QR codes</a>
+          <a href="#recording">Recording</a>
+          <a href="#pins">Pins</a>
+          <a href="#scrolling">Scrolling capture</a>
+          <a href="#window-script">Capture a window from a script</a>
+        </div>
+      </div>
+      <div class="cat">
+        <div class="cat-head"><span class="ic"><svg><use href="#i-power"/></svg></span><div class="cat-t"><b>Set up<span>3 articles</span></b><span>Fit screepy into your system.</span></div></div>
+        <div class="cat-list">
+          <a href="#service">Start with your session</a>
+          <a href="#nix">Nix and Home Manager</a>
+          <a href="#kde">KDE Plasma</a>
+        </div>
+      </div>
+      <div class="cat">
+        <div class="cat-head"><span class="ic"><svg><use href="#i-sliders"/></svg></span><div class="cat-t"><b>Reference<span>4 articles</span></b><span>Look something up.</span></div></div>
+        <div class="cat-list">
+          <a href="#commands">Commands</a>
+          <a href="#shortcuts">Keyboard shortcuts</a>
+          <a href="#config">Configuration</a>
+          <a href="#theme">Theme</a>
+        </div>
+      </div>
+      <div class="cat">
+        <div class="cat-head"><span class="ic"><svg><use href="#i-help"/></svg></span><div class="cat-t"><b>Help<span>3 articles</span></b><span>When something doesn't work.</span></div></div>
+        <div class="cat-list">
+          <a href="#help">Troubleshooting</a>
+          <a href="#report">Reporting a problem</a>
+          <a href="#changelog">Changelog</a>
+        </div>
+      </div>
     </div>
-
-    <div class="over-head"><h3>What it does</h3><a href="#features">All features →</a></div>
-    <div class="highlights">
-      <a class="tile" href="#features"><span class="ic"><svg><use href="#i-crop"/></svg></span><b>Capture</b><span>An area, a window or the whole screen, across every monitor, from a frozen frame.</span></a>
-      <a class="tile" href="#features"><span class="ic"><svg><use href="#i-pen"/></svg></span><b>Annotate</b><span>Pen, arrows, shapes, numbered steps, text and blur before you save.</span></a>
-      <a class="tile" href="#features"><span class="ic"><svg><use href="#i-text"/></svg></span><b>Text and QR</b><span>Copy text straight off the screen, Japanese, Chinese and Korean included, or read a QR code.</span></a>
-      <a class="tile" href="#features"><span class="ic"><svg><use href="#i-rec"/></svg></span><b>Record</b><span>MP4 or GIF of an area or a screen, with optional desktop audio.</span></a>
-      <a class="tile" href="#features"><span class="ic"><svg><use href="#i-pin"/></svg></span><b>Pins</b><span>Keep any shot or image above your windows while you work.</span></a>
-      <a class="tile" href="#features"><span class="ic"><svg><use href="#i-scroll"/></svg></span><b>Scrolling capture</b><span>Scroll a long page and get one tall image.</span></a>
-    </div>
-    <p class="over-note">Works on Hyprland, Sway, KDE Plasma, niri, river, COSMIC and other layer-shell compositors.</p>
+    <p class="over-note">Works on Hyprland, Sway, KDE Plasma 6, niri, river, COSMIC and other layer-shell compositors. <a href="#compositors">What works where</a></p>
   </section>
 
-  <section id="features">
-    <h2>Features</h2>
-    <p class="sub">Everything starts from one overlay on a frozen frame, so what you select is exactly what you get.</p>
-    <div class="grid">
-      <div class="card"><img src="../docs/screenshots/overlay-dark.png" alt="" loading="lazy"><div class="body"><h4>Capture</h4><p>An area, a window or the whole screen, with a loupe, pixel coordinates and a 3 s or 10 s delay.</p></div></div>
-      <div class="card"><img src="../docs/screenshots/editor-dark.png" alt="" loading="lazy"><div class="body"><h4>Annotate</h4><p>Pen, highlighter, arrows, shapes, numbered steps, text and blur, with undo and movable marks.</p></div></div>
-      <div class="card"><img src="../docs/screenshots/ocr-dark.png" alt="" loading="lazy"><div class="body"><h4>Selectable OCR</h4><p>Drag across recognised words to copy them, or copy everything in reading order.</p></div></div>
-      <div class="card"><img src="../docs/screenshots/pins-dark.png" alt="" loading="lazy"><div class="body"><h4>Pins</h4><p>Keep any image above your windows. Zoom, fade, drag, copy or click through it.</p></div></div>
-      <div class="card"><img src="../docs/screenshots/scroll-dark.png" alt="" loading="lazy"><div class="body"><h4>Scrolling capture</h4><p>Scroll a long page and screepy stitches it into one tall image.</p></div></div>
-      <div class="card"><img src="../docs/screenshots/record-dark.png" alt="" loading="lazy"><div class="body"><h4>Recording</h4><p>MP4 (H.264) or GIF of an area or a screen, with optional desktop audio.</p></div></div>
-      <div class="card"><img src="../docs/screenshots/card-dark.png" alt="" loading="lazy"><div class="body"><h4>Result card</h4><p>Open, copy, pin or delete the file, and undo the clipboard change.</p></div></div>
-      <div class="card"><img src="../docs/screenshots/editor-light.png" alt="" loading="lazy"><div class="body"><h4>Light and dark</h4><p>Follows your desktop. Every colour and size is themeable. English and Turkish.</p></div></div>
-    </div>
-
-    <h3>Compositor support</h3>
-    <div class="card">
-      <table>
-        <tr><th></th><th>Hyprland</th><th>Sway</th><th>KDE Plasma 6</th><th>niri, river, COSMIC and other layer-shell compositors</th></tr>
-        <tr><td>Area and screen capture</td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td></tr>
-        <tr><td>Window mode</td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td class="dim">no, use area or screen</td></tr>
-        <tr><td>Pointer kept out of frames</td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td class="dim">no</td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td class="dim">no</td></tr>
-      </table>
-      <div class="body"><p class="note">On KDE Plasma screepy takes its frames from KWin's <code>org.kde.KWin.ScreenShot2</code> D-Bus interface. KWin 6.8 and newer need nothing else; older KWin needs the <code>screepy.desktop</code> file the packages install, and falls back to the Screenshot portal without it.</p></div>
-    </div>
-  </section>
-
-  <section id="install">
+  <section id="install" data-related="keys nix service">
     <h2>Install</h2>
     <p class="sub">Packages pull in GTK 4, gtk4-layer-shell and the tools for OCR, QR codes and recording.</p>
 
@@ -188,7 +246,7 @@ cd screepy/packaging/aur &amp;&amp; makepkg -si</pre></div>
 
 imports = [ inputs.screepy.homeManagerModules.default ];
 programs.screepy.enable = true;</pre></div>
-        <div class="body"><p class="note">The Home Manager module installs every runtime tool, writes the config and runs the daemon as a systemd user service. Every option is explained under <a href="#cfg-nix">Configuration → Home Manager</a>.</p></div>
+        <div class="body"><p class="note">The Home Manager module installs every runtime tool, writes the config and runs the daemon as a systemd user service. Every option is explained under <a href="#nix">Nix and Home Manager</a>.</p></div>
       </div>
       <div data-panel="tar" hidden>
         <div class="code"><pre>tar -xzf screepy-v*-x86_64-linux.tar.gz
@@ -209,7 +267,7 @@ install -m 755 target/release/screepy ~/.local/bin/screepy</pre></div>
 cd screepy
 cargo build --release
 install -Dm755 target/release/screepy ~/.local/bin/screepy</pre></div>
-        <div class="body"><p class="note">Rust 1.94+ and the GTK 4 development files; <code>nix develop</code> has everything. Add the <a href="#tools">runtime tools</a> yourself.</p></div>
+        <div class="body"><p class="note">Rust 1.94+ and the GTK 4 development files; <code>nix develop</code> has everything. Add the <a href="#tools">runtime tools</a> yourself. <a href="https://github.com/erencanucarr/screepy/blob/main/CONTRIBUTING.md#building-from-source">CONTRIBUTING.md</a> lists the packages for each distribution.</p></div>
       </div>
     </div>
 
@@ -251,10 +309,9 @@ install -Dm755 target/release/screepy ~/.local/bin/screepy</pre></div>
       </div>
     </div>
   </section>
-
-  <section id="keys">
+  <section id="keys" data-related="first-capture commands shortcuts">
     <h2>Bind your keys</h2>
-    <p class="sub">screepy binds no keys itself. Add these to your compositor once; the daemon starts by itself on the first capture. Each mode can have its own key: <kbd>Print</kbd> selects an area, <kbd>Shift</kbd> <kbd>Print</kbd> takes the screen, and <kbd>Super</kbd> <kbd>Print</kbd> opens in window mode (Hyprland and Sway).</p>
+    <p class="sub">screepy binds no keys itself. Add these to your compositor once; the daemon starts by itself on the first capture. Each mode can have its own key: <kbd>Print</kbd> selects an area, <kbd>Shift</kbd> <kbd>Print</kbd> takes the screen, and <kbd>Super</kbd> <kbd>Print</kbd> opens in window mode (Hyprland, Sway and KDE Plasma).</p>
 
     <div class="card term" id="term">
       <div class="title"><span class="lights"><i></i><i></i><i></i></span><h4>Terminal</h4><span class="meta">screepy setup detects your compositor and prints exactly the lines below</span></div>
@@ -359,58 +416,597 @@ riverctl map normal Super+Shift Q spawn "screepy qr"</pre></div>
         </table>
       </div>
     </div>
-
-    <h3>Commands</h3>
-    <div class="cols">
-      <div class="card"><table>
-        <tr><th>Capture</th><th></th></tr>
-        <tr><td><code>screepy open</code></td><td>overlay for a screenshot</td></tr>
-        <tr><td><code>screepy open --mode window</code></td><td>open straight in window mode; <code>--mode</code> also works with <code>record</code>, <code>gif</code>, <code>text</code>, <code>qr</code> and <code>scroll</code></td></tr>
-        <tr><td><code>screepy screen</code></td><td>save and copy the focused screen right away</td></tr>
-        <tr><td><code>screepy screen --all</code></td><td>save and copy every display in one image</td></tr>
-        <tr><td><code>screepy window --app-id &lt;id&gt;</code></td><td>capture one window's own contents, even when it is covered, without focusing it; made for scripts and AI agents (also <code>--title</code>, <code>--id</code>, <code>--list</code>, <code>-o &lt;file&gt;</code>, <code>--copy</code>)</td></tr>
-        <tr><td><code>screepy mode window</code></td><td>switch the open overlay to window mode, or <code>region</code>, <code>screen</code></td></tr>
-        <tr><td><code>screepy record</code> <code>gif</code></td><td>start a recording, or stop the running one</td></tr>
-        <tr><td><code>screepy scroll</code></td><td>scrolling (long) screenshot</td></tr>
-        <tr><td><code>screepy text</code></td><td>recognise text in an area</td></tr>
-        <tr><td><code>screepy qr</code></td><td>read a QR code in an area</td></tr>
-      </table></div>
-      <div class="card"><table>
-        <tr><th>Everything else</th><th></th></tr>
-        <tr><td><code>screepy pin &lt;file&gt;</code></td><td>pin any image to the screen</td></tr>
-        <tr><td><code>screepy unpin-all</code></td><td>close every pin</td></tr>
-        <tr><td><code>screepy stop</code> <code>cancel</code></td><td>finish or cancel a recording</td></tr>
-        <tr><td><code>screepy restore-clipboard</code></td><td>undo the last clipboard change</td></tr>
-        <tr><td><code>screepy setup</code></td><td>print key bindings for your compositor</td></tr>
-        <tr><td><code>screepy service enable</code></td><td>optionally start the daemon with your session (also <code>disable</code>, <code>status</code>)</td></tr>
-        <tr><td><code>screepy models [--install]</code></td><td>show or download the OCR models for Japanese, Chinese and Korean</td></tr>
-        <tr><td><code>screepy ping</code> <code>quit</code></td><td>check or stop the daemon</td></tr>
-        <tr><td><code>screepy log</code></td><td>show the last lines of the log (<code>-n N</code>, <code>--follow</code>, <code>--path</code>); <code>--report</code> prints a block for a bug report</td></tr>
-      </table></div>
-    </div>
-
-    <h3 id="service">Start with your session (optional)</h3>
-    <p class="sub">Nothing else is needed: the daemon starts on the first capture and stays running. If you'd rather have it start with your graphical session, so even the first capture opens instantly, run it as a systemd user service.</p>
-    <div class="cols">
-      <div class="card">
-        <div class="title"><h4>Turn it on or off</h4><span class="meta">any distribution</span></div>
-        <div class="code"><pre>screepy service enable    <span class="c"># start with the session from now on</span>
-screepy service status    <span class="c"># where the unit is and whether it runs</span>
-screepy service disable   <span class="c"># back to starting on the first capture</span></pre></div>
-      </div>
-      <div class="card">
-        <div class="title"><h4>Good to know</h4></div>
-        <div class="body"><ul class="cfg-rules">
-          <li>The <code>.deb</code>, <code>.rpm</code> and Arch packages install the unit. With a tarball or a source build, <code>screepy service enable</code> writes one for you, and <code>disable</code> removes it again.</li>
-          <li>The service needs a session that activates <code>graphical-session.target</code> and passes <code>WAYLAND_DISPLAY</code> to systemd, as uwsm and most compositors' systemd integration do. <code>enable</code> tells you if something is missing.</li>
-          <li>With Nix, the Home Manager module runs the service for you: <a href="#cfg-nix-systemd"><code>programs.screepy.systemd.enable</code></a>.</li>
-        </ul></div>
-      </div>
-    </div>
   </section>
 
-  <section id="shortcuts">
-    <h2>Shortcuts</h2>
+  <section id="first-capture" data-related="screenshots annotate shortcuts">
+    <h2>Your first capture</h2>
+    <p class="sub">One screenshot from start to finish. Every other feature starts from the same overlay, so this is the only walkthrough you need.</p>
+
+    <figure class="figure"><img src="../docs/screenshots/overlay-dark.png" width="1600" height="900" alt="The capture overlay with a selected area, the capture bar and the key hints" loading="lazy"><figcaption><b>The overlay</b>A frozen frame of your screen, the capture bar and a line of key hints.</figcaption></figure>
+
+    <ol class="walk">
+      <li><span class="n">1</span><div><h4>Press your key</h4><p>Press <kbd>Print</kbd>, or whatever you <a href="#keys">bound</a> to <code>screepy open</code>. The screen freezes and the overlay opens on every monitor, so what you select is exactly what you get.</p></div></li>
+      <li><span class="n">2</span><div><h4>Drag a box</h4><p>Drag across the part you want. A loupe follows the pointer for pixel-exact edges and a small label shows the width and height. When you let go, the selection gets handles to move or resize it, and the <a href="#annotate">annotation toolbar</a> appears.</p></div></li>
+      <li><span class="n">3</span><div><h4>Press Enter</h4><p><kbd>Enter</kbd> saves the PNG to <code>~/Pictures/Screenshots</code> and copies it to your clipboard. <kbd>Ctrl</kbd><kbd>C</kbd> copies without saving, and <kbd>Esc</kbd> cancels.</p></div></li>
+      <li><span class="n">4</span><div><h4>Use the result card</h4><p>A card with a thumbnail appears in the bottom-right corner. Click it to open the file, or use its buttons, described <a href="#result-card">below</a>. It goes away by itself after a few seconds.</p></div></li>
+    </ol>
+
+    <h3 id="modes">Choose what to select</h3>
+    <p>The overlay starts in area mode. The capture bar names the three modes, and these keys switch between them.</p>
+    <div class="card"><table>
+      <tr><td>drag</td><td><b>Area.</b> Any rectangle, also across monitors.</td></tr>
+      <tr><td><kbd>Space</kbd></td><td><b>Window.</b> The frame snaps to the window under the pointer; click it. Needs Hyprland, Sway or KDE Plasma.</td></tr>
+      <tr><td><kbd>Tab</kbd> <kbd>Shift</kbd><kbd>Tab</kbd></td><td>Step through area → window → <b>screen</b>, which takes a whole monitor.</td></tr>
+      <tr><td><kbd>Ctrl</kbd><kbd>A</kbd></td><td>Select every display at once.</td></tr>
+    </table></div>
+    <p class="note">More about the modes, several monitors and where files go: <a href="#screenshots">Screenshots</a>.</p>
+
+    <h3 id="kinds">Choose what to capture</h3>
+    <p>A screenshot is only one of six kinds. Press <kbd>R</kbd> in the overlay to step through them, or click one in the capture bar. Each kind also has its own command, so it can have its own key.</p>
+    <div class="card"><table>
+      <tr><th>Kind</th><th>What you get</th><th>Command</th></tr>
+      <tr><td>photo</td><td>a screenshot, with the <a href="#annotate">annotation editor</a></td><td><code>screepy open</code></td></tr>
+      <tr><td>scroll</td><td>one tall image of a long page: <a href="#scrolling">Scrolling capture</a></td><td><code>screepy scroll</code></td></tr>
+      <tr><td>video</td><td>an MP4 of the selection: <a href="#recording">Recording</a></td><td><code>screepy record</code></td></tr>
+      <tr><td>gif</td><td>a GIF of the selection: <a href="#recording">Recording</a></td><td><code>screepy gif</code></td></tr>
+      <tr><td>text</td><td>the text in the selection, ready to copy: <a href="#ocr">Text recognition</a></td><td><code>screepy text</code></td></tr>
+      <tr><td>qr</td><td>the content of a QR code: <a href="#qr">QR codes</a></td><td><code>screepy qr</code></td></tr>
+    </table></div>
+
+    <h3 id="delay">Capture after a delay</h3>
+    <p>Press <kbd>T</kbd> to step the delay through 0, 3 and 10 seconds. With a delay, the overlay closes when you confirm and the same area is captured again once the time is up, which leaves you time to open a menu or hover something. Recordings count down before they start. Text, QR and scrolling capture have no delay.</p>
+
+    <h3 id="result-card">The result card</h3>
+    <p>Every capture ends with a card in the bottom-right corner of the screen.</p>
+    <figure class="figure"><img src="../docs/screenshots/card-dark.png" width="1600" height="900" alt="The result card in the corner of the screen after a capture" loading="lazy"><figcaption><b>Result card</b>Open, copy, pin or delete the file, and undo the clipboard change.</figcaption></figure>
+    <div class="card"><table>
+      <tr><td>click the card</td><td>open the screenshot or recording</td></tr>
+      <tr><td>Open, Copy</td><td>open the file, or copy it again</td></tr>
+      <tr><td>Pin to screen</td><td>keep a screenshot or GIF above your windows as a <a href="#pins">pin</a></td></tr>
+      <tr><td>Show in folder</td><td>open your file manager at the file</td></tr>
+      <tr><td>Delete</td><td>remove the file and put back what was on your clipboard before the capture</td></tr>
+    </table></div>
+    <p class="note">You can also drag the thumbnail out of the card, or swipe the card away. If a capture replaced something you had copied and the card is gone, <code>screepy restore-clipboard</code> brings it back.</p>
+  </section>
+
+  <section id="screenshots" data-related="annotate window-script kde config">
+    <h2>Screenshots and window mode</h2>
+    <p class="sub">An area, a window or a whole screen, taken from a frozen frame and saved as a PNG that is also on your clipboard.</p>
+
+    <figure class="figure"><img src="../docs/screenshots/overlay-dark.png" width="1600" height="900" alt="Selecting an area in the capture overlay" loading="lazy"><figcaption><b>Capture</b>An area, a window or the whole screen, with a loupe, pixel coordinates and a 3 s or 10 s delay.</figcaption></figure>
+
+    <h3 id="select">Three ways to select</h3>
+    <div class="cols three">
+      <div class="card"><div class="title"><h4>Area</h4><span class="meta">drag</span></div><div class="body"><p>Drag any rectangle. Afterwards, move it or pull its handles until it fits. This is the mode the overlay opens in.</p></div></div>
+      <div class="card"><div class="title"><h4>Window</h4><span class="meta"><kbd>Space</kbd></span></div><div class="body"><p>The frame snaps to the window under the pointer, and a click takes it. Available on Hyprland, Sway and KDE Plasma.</p></div></div>
+      <div class="card"><div class="title"><h4>Screen</h4><span class="meta"><kbd>Tab</kbd></span></div><div class="body"><p>A whole monitor. <kbd>Tab</kbd> and <kbd>Shift</kbd><kbd>Tab</kbd> step through area, window and screen.</p></div></div>
+    </div>
+    <p>Press <kbd>Enter</kbd> to capture and <kbd>Esc</kbd> to cancel. For a photo, the <a href="#annotate">annotation toolbar</a> is there before you confirm, in case you want to draw on the shot first.</p>
+
+    <h3 id="open-in-mode">Open straight in a mode</h3>
+    <p>Give a mode its own key with <code>--mode</code>, which also works with <code>record</code>, <code>gif</code>, <code>text</code>, <code>qr</code> and <code>scroll</code>. <code>screepy mode</code> switches an overlay that is already open.</p>
+    <div class="card"><div class="code"><pre>screepy open --mode window   <span class="c"># region, window or screen</span>
+screepy mode screen          <span class="c"># switch the open overlay</span></pre></div></div>
+
+    <h3 id="whole-screen">The whole screen, without the overlay</h3>
+    <p><code>screepy screen</code> saves and copies the focused screen right away. Add <code>--all</code> for every display in one image, scaled to the sharpest one.</p>
+    <div class="card"><div class="code"><pre>screepy screen
+screepy screen --all</pre></div></div>
+
+    <h3 id="monitors">Several monitors</h3>
+    <p>The overlay opens on every monitor and a selection can span displays; <kbd>Ctrl</kbd><kbd>A</kbd> selects them all. Displays with different scales are captured sharp: a selection on one display keeps its native resolution, and a spanning selection uses the highest scale it touches.</p>
+
+    <h3 id="files">Where screenshots go</h3>
+    <p>Screenshots are saved as PNG files named after the date and time, in <code>Screenshots</code> inside your pictures directory, and copied to the clipboard at the same moment. Change the folder with <a href="#cfg-folders-pictures"><code>folders.pictures</code></a>. If the copy replaced something you still needed, press Delete on the <a href="#result-card">result card</a> or run <code>screepy restore-clipboard</code>.</p>
+
+    <h3 id="compositors">Compositor support</h3>
+    <p>screepy runs on any compositor with layer-shell. Window mode and hiding the pointer depend on the compositor.</p>
+    <div class="card wide">
+      <table>
+        <tr><th></th><th>Hyprland</th><th>Sway</th><th>KDE Plasma 6</th><th>niri, river, COSMIC and other layer-shell compositors</th></tr>
+        <tr><td>Area and screen capture</td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td></tr>
+        <tr><td>Window mode</td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td class="dim">no, use area or screen</td></tr>
+        <tr><td>Pointer kept out of frames</td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td class="dim">no</td><td><span class="badge ok"><svg><use href="#i-check"/></svg>yes</span></td><td class="dim">no</td></tr>
+      </table>
+    </div>
+    <p class="note">Frames come from the <code>ext-image-copy-capture-v1</code> protocol. If that is missing screepy uses <code>wlr-screencopy</code>, and <code>grim</code> as a last resort. KDE Plasma works differently; see <a href="#kde">KDE Plasma</a>.</p>
+  </section>
+
+  <section id="annotate" data-related="pins ocr theme">
+    <h2>Annotate</h2>
+    <p class="sub">Draw on a screenshot before it is saved: point at things, number the steps, blur what shouldn't be seen.</p>
+
+    <figure class="figure"><img src="../docs/screenshots/editor-dark.png" width="1600" height="900" alt="The annotation editor with arrows, shapes and text on a screenshot" loading="lazy"><figcaption><b>Annotation editor</b>Pen, highlighter, arrows, shapes, numbered steps, text and blur, with undo and movable marks.</figcaption></figure>
+
+    <h3 id="annotate-start">Open the editor</h3>
+    <p>There is nothing to open. Select an area for a photo with <code>screepy open</code> and the toolbar appears next to the selection. Draw if you want to, then press <kbd>Enter</kbd>. The selection itself can still be moved and resized while you edit.</p>
+
+    <h3 id="annotate-tools">Tools</h3>
+    <p>Click a tool in the toolbar or press its key.</p>
+    <div class="cols">
+      <div class="card"><div class="title"><h4>Draw</h4></div><table>
+        <tr><td><kbd>P</kbd></td><td>pen</td></tr>
+        <tr><td><kbd>H</kbd></td><td>highlighter</td></tr>
+        <tr><td><kbd>L</kbd></td><td>line</td></tr>
+        <tr><td><kbd>A</kbd></td><td>arrow</td></tr>
+        <tr><td><kbd>R</kbd></td><td>rectangle</td></tr>
+        <tr><td><kbd>E</kbd></td><td>ellipse</td></tr>
+        <tr><td><kbd>N</kbd></td><td>numbered step</td></tr>
+        <tr><td><kbd>T</kbd></td><td>text</td></tr>
+        <tr><td><kbd>B</kbd></td><td>blur</td></tr>
+      </table></div>
+      <div class="card"><div class="title"><h4>Adjust</h4></div><table>
+        <tr><td><kbd>V</kbd></td><td>select a mark and move it</td></tr>
+        <tr><td><kbd>Del</kbd></td><td>delete the selected mark</td></tr>
+        <tr><td><kbd>1</kbd>–<kbd>8</kbd></td><td>colour</td></tr>
+        <tr><td><kbd>I</kbd></td><td>eyedropper: pick a colour from the screen</td></tr>
+        <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>thinner, thicker</td></tr>
+        <tr><td><kbd>Shift</kbd></td><td>hold while drawing for straight angles, squares and circles</td></tr>
+        <tr><td><kbd>Ctrl</kbd><kbd>Z</kbd></td><td>undo</td></tr>
+        <tr><td><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>Z</kbd></td><td>redo</td></tr>
+      </table></div>
+    </div>
+
+    <h3 id="annotate-finish">Finish</h3>
+    <div class="card"><table>
+      <tr><td><kbd>Enter</kbd> <kbd>Ctrl</kbd><kbd>S</kbd></td><td>save the file and copy it</td></tr>
+      <tr><td><kbd>Ctrl</kbd><kbd>C</kbd></td><td>copy without saving a file</td></tr>
+      <tr><td><kbd>Ctrl</kbd><kbd>P</kbd></td><td>pin the shot above your windows: <a href="#pins">Pins</a></td></tr>
+      <tr><td><kbd>O</kbd></td><td>read the text in the selection: <a href="#ocr">Text recognition</a>. <kbd>Esc</kbd> brings you back to editing.</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>cancel</td></tr>
+    </table></div>
+
+    <h3 id="annotate-customise">Your own colours and sizes</h3>
+    <p>The colour swatches and line widths in the toolbar are settings: <a href="#cfg-theme-inks"><code>theme.inks</code></a> lists the colours and <a href="#cfg-theme-strokes"><code>theme.strokes</code></a> the widths. The rest of the editor's look is on the <a href="#theme">Theme</a> page.</p>
+  </section>
+
+  <section id="ocr" data-related="qr config nix help">
+    <h2>Text recognition</h2>
+    <p class="sub">Select an area and copy the text in it, from an image, a video, a PDF or anything else on screen.</p>
+
+    <figure class="figure"><img src="../docs/screenshots/ocr.gif" width="960" height="540" alt="Selecting recognised text on screen, copying it and pasting it into a terminal" loading="lazy"><figcaption><b>Selectable text</b>Select words on screen, copy them, paste anywhere.</figcaption></figure>
+
+    <h3 id="ocr-use">Read some text</h3>
+    <p>Run <code>screepy text</code>, or press <kbd>R</kbd> in the overlay until the kind is text, and select the area. In the annotation editor, <kbd>O</kbd> reads the current selection. The recognised words become selectable, right where they are on screen.</p>
+    <div class="cols">
+      <div class="card"><table>
+        <tr><td>drag</td><td>select words</td></tr>
+        <tr><td>double-click</td><td>select a word</td></tr>
+        <tr><td>triple-click</td><td>select a line</td></tr>
+        <tr><td><kbd>Ctrl</kbd><kbd>A</kbd></td><td>select everything</td></tr>
+        <tr><td><kbd>Ctrl</kbd><kbd>C</kbd></td><td>copy the selection</td></tr>
+        <tr><td><kbd>Esc</kbd></td><td>close, or go back to editing</td></tr>
+      </table></div>
+      <figure class="figure flat"><img src="../docs/screenshots/ocr-dark.png" width="1600" height="900" alt="Recognised words highlighted over a screenshot" loading="lazy"><figcaption><b>Selectable OCR</b>Drag across recognised words to copy them, or copy everything in reading order.</figcaption></figure>
+    </div>
+    <p>The <b>Copy</b> and <b>Copy all</b> buttons do the same with the mouse. Copy all takes the whole area in reading order.</p>
+
+    <h3 id="ocr-languages">Languages</h3>
+    <p>Text is read by <code>tesseract</code>, which needs a model for every language. English is the default. For another language, install its tesseract data and list the codes in the config. <code>tesseract --list-langs</code> shows what you have.</p>
+    <div class="cols">
+      <div class="card">
+        <div class="title"><h4>Tell screepy what to read</h4><span class="meta">~/.config/screepy/config.toml</span></div>
+        <div class="code"><pre>[ocr]
+languages = ["eng", "tur"]</pre></div>
+      </div>
+      <div class="card">
+        <div class="title"><h4>Install the language data</h4><span class="meta">Turkish as the example</span></div>
+        <div class="code"><pre>sudo apt install tesseract-ocr-tur      <span class="c"># Debian, Ubuntu</span>
+sudo dnf install tesseract-langpack-tur <span class="c"># Fedora</span>
+sudo pacman -S tesseract-data-tur       <span class="c"># Arch</span></pre></div>
+      </div>
+    </div>
+    <p class="note">With Nix, listing a language in <a href="#cfg-nix-languages"><code>settings.ocr.languages</code></a> installs its model too.</p>
+
+    <h3 id="ocr-cjk">Japanese, Chinese and Korean</h3>
+    <p>These scripts are read far better by the PP-OCRv5 models than by tesseract. Download them once, about 35 MB, and add the language codes; screepy then uses them by itself.</p>
+    <div class="cols">
+      <div class="card">
+        <div class="title"><h4>Download the models</h4></div>
+        <div class="code"><pre>screepy models --install   <span class="c"># download, checked against pinned SHA-256 sums</span>
+screepy models             <span class="c"># show where the models are found</span></pre></div>
+      </div>
+      <div class="card">
+        <div class="title"><h4>List the languages</h4><span class="meta">config.toml</span></div>
+        <div class="code"><pre>[ocr]
+languages = ["eng", "jpn"]   <span class="c"># jpn, chi_sim, chi_tra, kor</span></pre></div>
+      </div>
+    </div>
+    <p>The models are stored in <code>~/.local/share/screepy/models</code> and run in a short-lived worker process, so nothing stays in memory between captures. <a href="#cfg-ocr-engine"><code>ocr.engine</code></a> forces one engine or the other.</p>
+
+    <h3 id="ocr-tune">When the text comes out wrong</h3>
+    <p>The defaults suit paragraphs of ordinary text. A few settings help with the rest.</p>
+    <div class="card"><table>
+      <tr><th>What you are reading</th><th>Try</th></tr>
+      <tr><td>one line: a URL, a title, a line of code</td><td><a href="#cfg-ocr-psm"><code>ocr.psm = 7</code></a></td></tr>
+      <tr><td>scattered labels in an app</td><td><a href="#cfg-ocr-psm"><code>ocr.psm = 11</code></a></td></tr>
+      <tr><td>a table where the spacing matters</td><td><a href="#cfg-ocr-options"><code>preserve_interword_spaces = "1"</code></a> under <code>[ocr.options]</code></td></tr>
+      <tr><td>very small or very large letters</td><td><a href="#cfg-ocr-dpi"><code>ocr.dpi</code></a> and <a href="#cfg-ocr-upscale"><code>ocr.upscale</code></a></td></tr>
+      <tr><td>light text on a dark background that is read badly</td><td><a href="#cfg-ocr-invert"><code>ocr.invert</code></a></td></tr>
+    </table></div>
+    <p class="note">Every text recognition setting is explained under <a href="#cfg-ocr">Configuration → Text recognition</a>. To turn the feature off, set <a href="#cfg-ocr-enable"><code>ocr.enable = false</code></a>.</p>
+  </section>
+
+  <section id="qr" data-related="ocr keys">
+    <h2>QR codes</h2>
+    <p class="sub">Select a QR code anywhere on screen and its content is on your clipboard.</p>
+
+    <ol class="walk">
+      <li><span class="n">1</span><div><h4>Start a QR capture</h4><p>Run <code>screepy qr</code>, or press <kbd>R</kbd> in the overlay until the kind is qr.</p></div></li>
+      <li><span class="n">2</span><div><h4>Select the code</h4><p>Drag a box around the code and press <kbd>Enter</kbd>. Window and screen mode work too, when the code is somewhere in a window.</p></div></li>
+      <li><span class="n">3</span><div><h4>Paste</h4><p>The content is copied to your clipboard. Text in any language survives as UTF-8.</p></div></li>
+    </ol>
+
+    <h3 id="qr-safety">The content stays hidden</h3>
+    <p>The result card only says that a QR code was copied. It does not show the content and does not open links, so a code you don't trust does nothing until you paste it somewhere yourself. The content is never written to screepy's <a href="#report">log</a> either.</p>
+
+    <h3 id="qr-needs">What it needs</h3>
+    <p>QR codes are read by <code>zbarimg</code>, which the packages install. With a tarball or a source build, add it from the <a href="#tools">runtime tools</a>. If no code is found in the area, screepy tells you so. To turn the feature off, set <a href="#cfg-qr-enable"><code>qr.enable = false</code></a>.</p>
+    <div class="card"><div class="title"><h4>Give it a key</h4><span class="meta">Hyprland, as an example</span></div><div class="code"><pre>bind = SUPER SHIFT, Q, exec, screepy qr</pre></div></div>
+    <p class="note">The lines for other compositors are under <a href="#keys">Bind your keys</a>.</p>
+  </section>
+
+  <section id="recording" data-related="config kde help">
+    <h2>Recording</h2>
+    <p class="sub">Record an area, a window or a screen as an MP4 video or a GIF, with desktop audio if you want it.</p>
+
+    <figure class="figure"><img src="../docs/screenshots/record-dark.png" width="1600" height="900" alt="A running recording with its indicator and stop button" loading="lazy"><figcaption><b>Recording</b>MP4 (H.264) or GIF of an area or a screen, with optional desktop audio.</figcaption></figure>
+
+    <h3 id="record-start">Start and stop</h3>
+    <ol class="walk">
+      <li><span class="n">1</span><div><h4>Open the overlay for a recording</h4><p><code>screepy record</code> for a video, <code>screepy gif</code> for a GIF. From an open overlay, <kbd>R</kbd> steps to the video and gif kinds.</p></div></li>
+      <li><span class="n">2</span><div><h4>Select and press Enter</h4><p>Select as you would for a <a href="#modes">screenshot</a>. <kbd>A</kbd> turns audio on or off for a video, and <kbd>T</kbd> sets a 3 or 10 second countdown. <kbd>Enter</kbd> starts the recording.</p></div></li>
+      <li><span class="n">3</span><div><h4>Stop it</h4><p>A small indicator shows the elapsed time and a stop button. Click it, or press your recording key again: while a recording runs, <code>screepy record</code>, <code>gif</code>, <code>open</code> and <code>stop</code> all end it and save the file.</p></div></li>
+    </ol>
+    <p>The file is saved in <code>Screen Recordings</code> inside your videos directory and the <a href="#result-card">result card</a> appears; click it to play the recording. A video's file is copied to the clipboard, ready to paste into a chat or a file manager, and a GIF is copied as well. Change the folder with <a href="#cfg-folders-videos"><code>folders.videos</code></a>.</p>
+    <p class="note">A recording stays on one monitor. If the selection spans several, the monitor holding most of it is recorded.</p>
+
+    <h3 id="record-formats">MP4 or GIF</h3>
+    <div class="cols">
+      <div class="card">
+        <div class="title"><h4>MP4</h4><span class="meta">screepy record</span></div>
+        <div class="body"><p>H.264 video at 60 frames per second, with desktop audio when you turn it on. Best for anything longer than a few seconds.</p></div>
+        <table>
+          <tr><td><a href="#cfg-video-fps"><code>video.fps</code></a></td><td>frames per second, default <code>60</code>; 30 is plenty for most screen recordings</td></tr>
+          <tr><td><a href="#cfg-video-quality"><code>video.quality</code></a></td><td>x264 quality, default <code>20</code>; lower is better and bigger</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <div class="title"><h4>GIF</h4><span class="meta">screepy gif</span></div>
+        <div class="body"><p>Plays anywhere without a player, but has no sound and grows quickly. Best for a short loop in an issue or a chat.</p></div>
+        <table>
+          <tr><td><a href="#cfg-gif-fps"><code>gif.fps</code></a></td><td>frames per second, default <code>15</code>; 10–15 is a good range</td></tr>
+          <tr><td><a href="#cfg-gif-maxwidth"><code>gif.maxWidth</code></a></td><td>widest a GIF can be, default <code>960</code> px; wider recordings are scaled down</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="card"><div class="title"><h4>Smaller files</h4><span class="meta">~/.config/screepy/config.toml</span></div><div class="code"><pre>[video]
+fps = 30
+quality = 26
+
+[gif]
+fps = 10
+maxWidth = 720</pre></div></div>
+
+    <h3 id="record-audio">Audio</h3>
+    <p>Press <kbd>A</kbd> in the overlay to record what your computer is playing along with a video. screepy asks <code>wireplumber</code> for your default output, so the sound you hear is the sound that is recorded. The microphone is not recorded, and GIFs have no sound.</p>
+
+    <h3 id="record-tools">What it needs</h3>
+    <p>The packages install everything. With a tarball or a source build, add the <a href="#tools">runtime tools</a>.</p>
+    <div class="card"><table>
+      <tr><th>Compositor</th><th>Tools</th><th>How frames are captured</th></tr>
+      <tr><td>Hyprland, Sway, niri, river</td><td><code>wf-recorder</code> <code>ffmpeg</code></td><td><code>wf-recorder</code> records through <code>wlr-screencopy</code></td></tr>
+      <tr><td>COSMIC and others without <code>wlr-screencopy</code></td><td><code>ffmpeg</code></td><td>screepy captures the frames itself and <code>ffmpeg</code> encodes them</td></tr>
+      <tr><td>KDE Plasma</td><td><code>ffmpeg</code></td><td>screepy asks KWin for every frame, which costs more CPU than elsewhere</td></tr>
+    </table></div>
+    <div class="card callout"><span class="dot warn"></span><div><b>Fedora.</b> Recording encodes with libx264, which Fedora's <code>ffmpeg-free</code> leaves out. If video and GIF recording fail there, install <code>ffmpeg</code> from <a href="https://rpmfusion.org/Howto/Multimedia">RPM Fusion</a>.</div></div>
+    <p class="note">On COSMIC and KDE Plasma, audio also needs an <code>ffmpeg</code> that can read from PulseAudio or PipeWire's pulse server. Without it the video is recorded without sound and the reason is written to the <a href="#report">log</a>.</p>
+  </section>
+
+  <section id="pins" data-related="annotate commands shortcuts">
+    <h2>Pins</h2>
+    <p class="sub">A pin is an image that floats above your windows: a reference to copy from, a design to compare against, a note to keep in sight.</p>
+
+    <figure class="figure"><img src="../docs/screenshots/pins-dark.png" width="1600" height="900" alt="Two pinned images floating above application windows" loading="lazy"><figcaption><b>Pins</b>Keep any image above your windows. Zoom, fade, drag, copy or click through it.</figcaption></figure>
+
+    <h3 id="pin-create">Pin something</h3>
+    <div class="cols three">
+      <div class="card"><div class="title"><h4>From the editor</h4><span class="meta"><kbd>Ctrl</kbd><kbd>P</kbd></span></div><div class="body"><p>Select an area with <code>screepy open</code>, annotate it if you like, and press <kbd>Ctrl</kbd><kbd>P</kbd>. The pin appears where the selection was.</p></div></div>
+      <div class="card"><div class="title"><h4>From the result card</h4></div><div class="body"><p>After a screenshot or a GIF, click <b>Pin to screen</b> on the <a href="#result-card">result card</a>.</p></div></div>
+      <div class="card"><div class="title"><h4>From a file</h4></div><div class="code"><pre>screepy pin ~/Pictures/map.png</pre></div><div class="body"><p class="note">Any image file: PNG, JPEG, WebP and others.</p></div></div>
+    </div>
+
+    <h3 id="pin-use">Work with a pin</h3>
+    <p>Keys go to the pin under the pointer.</p>
+    <div class="cols">
+      <div class="card"><div class="title"><h4>Move and look</h4></div><table>
+        <tr><td>drag</td><td>move</td></tr>
+        <tr><td>scroll <kbd>+</kbd> <kbd>-</kbd></td><td>zoom in and out</td></tr>
+        <tr><td><kbd>0</kbd></td><td>back to the original size</td></tr>
+        <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>more or less see-through</td></tr>
+        <tr><td><kbd>T</kbd></td><td>let clicks pass through to the window below</td></tr>
+      </table></div>
+      <div class="card"><div class="title"><h4>Use and close</h4></div><table>
+        <tr><td><kbd>Ctrl</kbd><kbd>C</kbd></td><td>copy the image</td></tr>
+        <tr><td><kbd>Ctrl</kbd><kbd>S</kbd></td><td>save as…</td></tr>
+        <tr><td><kbd>O</kbd></td><td>open in your image viewer</td></tr>
+        <tr><td><kbd>Esc</kbd> middle-click</td><td>close the pin</td></tr>
+        <tr><td>right-click</td><td>menu with all of the above</td></tr>
+      </table></div>
+    </div>
+
+    <h3 id="pin-through">Click-through</h3>
+    <p>With <kbd>T</kbd>, or <b>Click-through</b> in the menu, a pin stops catching the mouse: you can click and type in the window underneath while the image stays on top. A small pin button stays on the image; click it to make the pin solid again.</p>
+
+    <h3 id="pin-close">Close every pin</h3>
+    <p>Choose <b>Close all pins</b> in a pin's menu, or run the command, which is handy on a key.</p>
+    <div class="card"><div class="code"><pre>screepy unpin-all</pre></div></div>
+  </section>
+
+  <section id="scrolling" data-related="screenshots config">
+    <h2>Scrolling capture</h2>
+    <p class="sub">Capture something taller than your screen, a long page, a chat or a log, as one tall image.</p>
+
+    <figure class="figure"><img src="../docs/screenshots/scroll-dark.png" width="1600" height="900" alt="A scrolling capture in progress, with a preview of the stitched image" loading="lazy"><figcaption><b>Scrolling capture</b>Scroll a long page and screepy stitches it into one tall image.</figcaption></figure>
+
+    <h3 id="scroll-use">Take one</h3>
+    <ol class="walk">
+      <li><span class="n">1</span><div><h4>Start</h4><p>Run <code>screepy scroll</code>, or press <kbd>R</kbd> in the overlay until the kind is scroll.</p></div></li>
+      <li><span class="n">2</span><div><h4>Select the part that scrolls</h4><p>Drag a box over the scrolling content and leave out anything that stays in place, such as a header or a sidebar. Press <kbd>Enter</kbd> to start.</p></div></li>
+      <li><span class="n">3</span><div><h4>Scroll down</h4><p>Scroll at a steady pace. screepy grabs frames as you go and stitches them together, and a small panel shows how tall the image is so far.</p></div></li>
+      <li><span class="n">4</span><div><h4>Finish</h4><p>Press <kbd>Enter</kbd> or click <b>Done</b>. The image is saved with your screenshots and copied. <kbd>Esc</kbd> cancels.</p></div></li>
+    </ol>
+
+    <h3 id="scroll-hints">What the panel tells you</h3>
+    <div class="card"><table>
+      <tr><td>Scroll down…</td><td>ready and waiting for you to scroll</td></tr>
+      <tr><td>Scrolled up · keep going down</td><td>you went backwards; nothing is lost, carry on downwards</td></tr>
+      <tr><td>Lost track · scroll slower</td><td>two frames no longer overlap; scroll in smaller steps</td></tr>
+      <tr><td>Stitching…</td><td>you finished and the image is being saved</td></tr>
+    </table></div>
+
+    <h3 id="scroll-keys">From a key or a script</h3>
+    <p>The same two actions exist as commands.</p>
+    <div class="card"><div class="code"><pre>screepy stop     <span class="c"># finish and save</span>
+screepy cancel   <span class="c"># throw it away</span></pre></div></div>
+
+    <h3 id="scroll-settings">Settings</h3>
+    <div class="card"><table>
+      <tr><td><a href="#cfg-scroll-interval"><code>scroll.interval</code></a></td><td>how often a frame is grabbed, default <code>150</code> ms. Lower keeps up with fast scrolling; raise it on a slow machine.</td></tr>
+      <tr><td><a href="#cfg-scroll-maxheight"><code>scroll.maxHeight</code></a></td><td>the tallest the image can get, default <code>30000</code> px. At this height screepy stops adding to it.</td></tr>
+    </table></div>
+    <p class="note">A scrolling capture stays on one monitor, like a recording.</p>
+  </section>
+
+  <section id="window-script" data-related="commands kde">
+    <h2>Capture a window from a script</h2>
+    <p class="sub"><code>screepy window</code> captures one window's own contents as a PNG: no overlay, no focus change, and nothing that covers the window on screen.</p>
+
+    <p>It is made for scripts and AI agents that need to look at an app under test while you keep working in another window. The window is not raised or focused, the cursor is not painted, and a window that is covered or on another workspace is captured all the same. The command runs on its own and needs no daemon.</p>
+
+    <h3 id="window-examples">Examples</h3>
+    <div class="card"><div class="code"><pre>screepy window --list                         <span class="c"># identifier, app id and title, tab-separated</span>
+screepy window --app-id foot -o shot.png      <span class="c"># app id, exact, ignoring case</span>
+screepy window --title "settings" -o - | …    <span class="c"># title substring, PNG on standard output</span>
+screepy window --id &lt;identifier&gt; --copy       <span class="c"># save in the screenshots folder, print the path, copy</span></pre></div></div>
+
+    <h3 id="window-pick">Pick the window</h3>
+    <p>Start with <code>--list</code> to see what is open, then choose with one or more filters. Together they must match exactly one window; otherwise the command exits with status <code>1</code> and lists what matched.</p>
+    <div class="card"><table>
+      <tr><td><code>--list</code></td><td>print one line per open window: identifier, app id and title, separated by tabs</td></tr>
+      <tr><td><code>--app-id &lt;id&gt;</code></td><td>the window whose app id equals this, ignoring case</td></tr>
+      <tr><td><code>--title &lt;text&gt;</code></td><td>the window whose title contains this, ignoring case</td></tr>
+      <tr><td><code>--id &lt;identifier&gt;</code></td><td>the window with this identifier from <code>--list</code></td></tr>
+    </table></div>
+
+    <h3 id="window-output">Choose where the image goes</h3>
+    <div class="card"><table>
+      <tr><td>no option</td><td>save in the screenshots folder and print the path</td></tr>
+      <tr><td><code>-o &lt;file&gt;</code></td><td>write the PNG to this file</td></tr>
+      <tr><td><code>-o -</code></td><td>write the PNG to standard output</td></tr>
+      <tr><td><code>--copy</code></td><td>also copy the PNG to the clipboard</td></tr>
+    </table></div>
+
+    <h3 id="window-needs">Where it works</h3>
+    <p>The compositor has to offer <code>ext_foreign_toplevel_list_v1</code>, <code>ext_foreign_toplevel_image_capture_source_manager_v1</code> and <code>ext_image_copy_capture_manager_v1</code>, which Hyprland and Sway 1.12 do. On <a href="#kde">KDE Plasma</a> the list and the image come from KWin instead, and the identifiers are KWin's window ids.</p>
+  </section>
+
+  <section id="service" data-related="nix commands report">
+    <h2>Start with your session</h2>
+    <p class="sub">Optional: run the daemon as a systemd user service, so even the first capture opens instantly.</p>
+
+    <h3 id="service-why">Do you need this?</h3>
+    <p>No. The daemon starts by itself on the first capture and stays running, so nothing else is needed. A service only moves that start to the moment you log in.</p>
+
+    <h3 id="service-commands">Turn it on or off</h3>
+    <div class="card">
+      <div class="title"><h4>Terminal</h4><span class="meta">any distribution</span></div>
+      <div class="code"><pre>screepy service enable    <span class="c"># start with the session from now on</span>
+screepy service status    <span class="c"># where the unit is and whether it runs</span>
+screepy service disable   <span class="c"># back to starting on the first capture</span></pre></div>
+    </div>
+    <p><code>enable</code> stops a daemon that was started on demand and runs <code>systemctl --user enable --now screepy.service</code>. <code>disable</code> turns the service off again.</p>
+
+    <h3 id="service-unit">Where the unit comes from</h3>
+    <p>The <code>.deb</code>, <code>.rpm</code> and Arch packages install the unit. With a tarball or a source build, <code>screepy service enable</code> writes one for you, and <code>disable</code> removes it again.</p>
+
+    <h3 id="service-session">What your session must provide</h3>
+    <p>The service needs a session that activates <code>graphical-session.target</code> and passes <code>WAYLAND_DISPLAY</code> to systemd, as uwsm and most compositors' systemd integration do. <code>enable</code> tells you if something is missing.</p>
+
+    <h3 id="service-nix">With Nix</h3>
+    <p>Don't use the command. The Home Manager module runs the service for you: <a href="#cfg-nix-systemd"><code>programs.screepy.systemd.enable</code></a>, which is on by default.</p>
+
+    <h3 id="service-daemon">Check or stop the daemon</h3>
+    <div class="card"><div class="code"><pre>screepy ping   <span class="c"># exit status 1 when the daemon is not running</span>
+screepy quit   <span class="c"># stop it</span></pre></div></div>
+  </section>
+
+  <section id="nix" data-related="config theme service">
+    <h2 id="cfg-nix">Nix and Home Manager</h2>
+    <p class="sub">The Home Manager module installs screepy with the tools it needs, writes <code>config.toml</code> for you and runs the daemon as a user service.</p>
+
+    <h3 id="nix-setup">Set up</h3>
+    <p>Add the flake as an input, import the module and enable it.</p>
+    <div class="card">
+      <div class="title"><h4>Enable the module</h4><span class="meta">flake.nix · home.nix</span></div>
+      <div class="code"><pre><span class="c"># flake.nix</span>
+inputs.screepy.url = "github:erencanucarr/screepy";
+
+<span class="c"># home.nix</span>
+imports = [ inputs.screepy.homeManagerModules.default ];
+programs.screepy.enable = true;</pre></div>
+    </div>
+
+    <h3 id="nix-settings">Settings go in home.nix</h3>
+    <p>Everything on the <a href="#config">Configuration</a> and <a href="#theme">Theme</a> pages is set through <code>programs.screepy.settings</code>. The keys are the same; only the syntax changes.</p>
+    <div class="card">
+      <div class="title"><h4>The same settings, two ways</h4></div>
+      <div class="code"><pre><span class="c"># config.toml</span>          <span class="c"># home.nix</span>
+appearance = "dark"     settings = {
+[ocr]                     appearance = "dark";
+languages = ["eng"]       ocr.languages = [ "eng" ];
+psm = 7                   ocr.psm = 7;
+[theme.light]             theme.light.accent = "#2B8AA3";
+accent = "#2B8AA3"      };</pre></div>
+    </div>
+
+    <h3 id="nix-options">Options</h3>
+      <div class="setting" id="cfg-nix-enable">
+        <div class="k"><code>programs.screepy.enable</code><span class="def">default <code>false</code></span><span class="vals">true · false</span></div>
+        <div class="d"><p>Installs screepy together with tesseract, zbar, wf-recorder, ffmpeg, grim and wl-clipboard, so every feature works without installing anything else.</p></div>
+      </div>
+      <div class="setting" id="cfg-nix-systemd">
+        <div class="k"><code>programs.screepy.systemd.enable</code><span class="def">default <code>true</code></span><span class="vals">true · false</span></div>
+        <div class="d"><p>Runs <code>screepy daemon</code> as a systemd user service that starts with your graphical session and restarts if it crashes, so the first capture opens instantly. Check it with <code>systemctl --user status screepy</code>. Set it to <code>false</code> and the daemon starts on the first command instead.</p></div>
+      </div>
+      <div class="setting" id="cfg-nix-settings">
+        <div class="k"><code>programs.screepy.settings</code><span class="def">default <code>{ }</code></span><span class="vals">attribute set</span></div>
+        <div class="d"><p>Becomes <code>~/.config/screepy/config.toml</code>. Every key from the Configuration and Theme pages works here: a table like <code>[ocr]</code> becomes <code>ocr = { … };</code> or <code>ocr.psm = 7;</code>, and <code>[ocr.options]</code> becomes <code>ocr.options.preserve_interword_spaces = "1";</code>. Leave it empty and no file is written, so the built-in defaults apply.</p>
+          <p>The common keys are typed, so a wrong value such as <code>video.fps = 500</code> or <code>appearance = "blue"</code> stops <code>home-manager switch</code> with an error instead of being clamped later. Other keys are passed through as written.</p>
+          <p><b>Edit <code>home.nix</code>, not the file.</b> Home Manager links <code>config.toml</code> from the Nix store, so it is read-only, and changes made by hand would be replaced on the next switch.</p></div>
+      </div>
+      <div class="setting" id="cfg-nix-languages">
+        <div class="k"><code>settings.ocr.languages</code><span class="def">not set</span><span class="vals">list of codes</span></div>
+        <div class="d"><p>Besides choosing what screepy reads, this decides which tesseract language models are installed; only the listed ones are. With <code>jpn</code>, <code>chi_sim</code>, <code>chi_tra</code> or <code>kor</code> in the list, the PP-OCRv5 models are added to the package as well, so <code>screepy models --install</code> isn't needed. When it is not set, English and Turkish models are installed and screepy reads English.</p></div>
+      </div>
+      <div class="setting" id="cfg-nix-theme">
+        <div class="k"><code>settings.theme</code><span class="def">default <code>{ }</code></span><span class="vals">attribute set</span></div>
+        <div class="d"><p>The keys from the <a href="#theme">Theme</a> page. Overrides for one appearance go in <code>light</code> and <code>dark</code>:</p>
+          <div class="code"><pre>settings.theme = {
+  accent = "#5FB3C8";
+  family = "Inter";
+  inks = [ "#E5484D" "#3E8EF7" "#FFFFFF" ];
+  dark.bar = "#F2151C25";
+  light.accent = "#2B8AA3";
+};</pre></div></div>
+      </div>
+      <div class="setting" id="cfg-nix-package">
+        <div class="k"><code>programs.screepy.package</code><span class="def">the flake's package</span><span class="vals">package</span></div>
+        <div class="d"><p>The screepy package to install. Override it to leave tools out, for example to skip recording:</p>
+          <div class="code"><pre>programs.screepy.package =
+  inputs.screepy.packages.${pkgs.stdenv.hostPlatform.system}.default.override { withRecording = false; };</pre></div>
+          <p>The overrides are <code>withOcr</code>, <code>withQr</code>, <code>withRecording</code>, <code>withGrim</code>, <code>withWlClipboard</code>, <code>withOcrModels</code> and <code>ocrLanguages</code>. They also work without Home Manager, on <code>inputs.screepy.packages.${system}.default</code>.</p></div>
+      </div>
+    <h3 id="nix-kde">On KDE Plasma</h3>
+    <p>KWin older than 6.8 needs to find screepy's desktop file. Install the package into your profile or system so its <code>share/applications</code> is on <code>XDG_DATA_DIRS</code>. More on the <a href="#kde">KDE Plasma</a> page.</p>
+  </section>
+
+  <section id="kde" data-related="keys recording help">
+    <h2>KDE Plasma</h2>
+    <p class="sub">screepy works on Plasma 6. KWin 6.8 and newer need nothing extra; older versions need one desktop file.</p>
+
+    <h3 id="kde-works">What works</h3>
+    <p>Screenshots, the overlay, <a href="#select">window mode</a>, <a href="#window-script"><code>screepy window</code></a> and <a href="#recording">recording</a> all work on KWin, and the pointer is kept out of the frames.</p>
+
+    <h3 id="kde-how">How it captures</h3>
+    <p>KWin offers none of the Wayland capture protocols screepy uses elsewhere, so screepy asks KWin itself. Frames come from the <code>org.kde.KWin.ScreenShot2</code> D-Bus interface and the window list from a short KWin script.</p>
+
+    <h3 id="kde-old">KWin older than 6.8</h3>
+    <p>KWin 6.8 and newer serve any program outside a sandbox. Older KWin only lets a program take screenshots when its desktop file asks for the interface.</p>
+    <div class="cols">
+      <div class="card"><div class="title"><h4>Installed from a package</h4><span class="meta">.deb · .rpm · Arch</span></div><div class="body"><p>The package installs <code>screepy.desktop</code>. Log out and back in once after installing.</p></div></div>
+      <div class="card"><div class="title"><h4>Installed with Nix</h4></div><div class="body"><p>Install the package into your profile or system so its <code>share/applications</code> is on <code>XDG_DATA_DIRS</code>.</p></div></div>
+    </div>
+    <p>With a tarball or a source build, install the file yourself:</p>
+    <ol class="walk">
+      <li><span class="n">1</span><div><h4>Copy the desktop file</h4><p>Copy <code>packaging/screepy.desktop</code> from the source tree to <code>~/.local/share/applications/</code>.</p></div></li>
+      <li><span class="n">2</span><div><h4>Point it at your binary</h4><p>Set its <code>Exec=</code> line to the full path of your <code>screepy</code> binary.</p></div></li>
+      <li><span class="n">3</span><div><h4>Let Plasma see it</h4><p>Run <code>kbuildsycoca6</code>, or log out and in again.</p></div></li>
+    </ol>
+
+    <h3 id="kde-portal">Without the desktop file</h3>
+    <p>screepy falls back to the Screenshot portal (<code>xdg-desktop-portal-kde</code>). It asks for permission once, and it can't capture single windows or record.</p>
+
+    <h3 id="kde-recording">Recording</h3>
+    <p>Recordings are frames taken from KWin and encoded with <code>ffmpeg</code>; <code>wf-recorder</code> is not needed. screepy asks KWin for every frame, so recording costs more CPU than on other compositors.</p>
+
+    <h3 id="kde-keys">Keys</h3>
+    <p>Print and its combinations belong to Spectacle, so shortcuts are added in System Settings and reassigned. The steps and the list of commands are under <a href="#keys">Bind your keys</a>, in the KDE Plasma tab; <code>screepy setup</code> prints the same.</p>
+  </section>
+
+  <section id="commands" data-related="keys shortcuts window-script">
+    <h2>Commands</h2>
+    <p class="sub">Every <code>screepy</code> command. Bind the ones you use to keys; the capture commands start the daemon when it isn't running.</p>
+
+    <h3 id="cmd-capture">Capture</h3>
+    <p>These open the overlay, or capture right away.</p>
+    <div class="card cmds"><table>
+      <tr><td><code>screepy open</code></td><td>overlay for a screenshot</td></tr>
+      <tr><td><code>screepy open --mode window</code></td><td>open straight in window mode; <code>--mode</code> also works with <code>record</code>, <code>gif</code>, <code>text</code>, <code>qr</code> and <code>scroll</code></td></tr>
+      <tr><td><code>screepy screen</code></td><td>save and copy the focused screen right away</td></tr>
+      <tr><td><code>screepy screen --all</code></td><td>save and copy every display in one image</td></tr>
+      <tr><td><code>screepy record</code> <code>gif</code></td><td>start a recording, or stop the running one</td></tr>
+      <tr><td><code>screepy scroll</code></td><td>scrolling (long) screenshot</td></tr>
+      <tr><td><code>screepy text</code></td><td>recognise text in an area</td></tr>
+      <tr><td><code>screepy qr</code></td><td>read a QR code in an area</td></tr>
+      <tr><td><code>screepy window --app-id &lt;id&gt;</code></td><td>capture one window's own contents, even when it is covered, without focusing it; made for scripts and AI agents (also <code>--title</code>, <code>--id</code>, <code>--list</code>, <code>-o &lt;file&gt;</code>, <code>--copy</code>)</td></tr>
+    </table></div>
+
+    <h3 id="cmd-running">While something is running</h3>
+    <p>These act on the open overlay, a recording or a scrolling capture, and are useful on keys.</p>
+    <div class="card cmds"><table>
+      <tr><td><code>screepy mode window</code></td><td>switch the open overlay to window mode, or <code>region</code>, <code>screen</code></td></tr>
+      <tr><td><code>screepy capture</code></td><td>confirm the current selection, like pressing <kbd>Enter</kbd> in the overlay</td></tr>
+      <tr><td><code>screepy stop</code></td><td>finish the running recording or scrolling capture</td></tr>
+      <tr><td><code>screepy cancel</code></td><td>cancel the overlay or the running scrolling capture</td></tr>
+    </table></div>
+
+    <h3 id="cmd-pins">Pins and clipboard</h3>
+    <div class="card cmds"><table>
+      <tr><td><code>screepy pin &lt;file&gt;</code></td><td>pin any image to the screen</td></tr>
+      <tr><td><code>screepy unpin-all</code></td><td>close every pin</td></tr>
+      <tr><td><code>screepy restore-clipboard</code></td><td>undo the last clipboard change</td></tr>
+    </table></div>
+
+    <h3 id="cmd-setup">Setup and daemon</h3>
+    <div class="card cmds"><table>
+      <tr><td><code>screepy setup</code></td><td>print key bindings for your compositor (<code>--compositor &lt;name&gt;</code>, <code>--all</code>)</td></tr>
+      <tr><td><code>screepy service enable</code></td><td>optionally start the daemon with your session (also <code>disable</code>, <code>status</code>)</td></tr>
+      <tr><td><code>screepy models [--install]</code></td><td>show or download the OCR models for Japanese, Chinese and Korean</td></tr>
+      <tr><td><code>screepy reload</code></td><td>reload the configuration file; the daemon also reloads it by itself when it changes</td></tr>
+      <tr><td><code>screepy daemon</code></td><td>run the daemon yourself; the capture commands start it on demand</td></tr>
+      <tr><td><code>screepy ping</code> <code>quit</code></td><td>check or stop the daemon</td></tr>
+      <tr><td><code>screepy log</code></td><td>show the last lines of the log (<code>-n N</code>, <code>--follow</code>, <code>--path</code>); <code>--report</code> prints a block for a bug report</td></tr>
+      <tr><td><code>screepy completions &lt;shell&gt;</code></td><td>print a completion script for bash, zsh, fish, elvish or PowerShell</td></tr>
+    </table></div>
+
+    <h3 id="cmd-exit">Exit status</h3>
+    <div class="card"><table>
+      <tr><td><code>0</code></td><td>success</td></tr>
+      <tr><td><code>1</code></td><td>the command failed, or the daemon is not running (for <code>stop</code>, <code>cancel</code>, <code>capture</code>, <code>mode</code>, <code>unpin-all</code>, <code>reload</code>, <code>ping</code>, <code>quit</code>), or another daemon already runs on this display</td></tr>
+      <tr><td><code>2</code></td><td>invalid arguments</td></tr>
+    </table></div>
+
+    <h3 id="cmd-offline">Help in your terminal</h3>
+    <p><code>screepy --help</code> and <code>screepy &lt;command&gt; --help</code> describe every command, and <code>man screepy</code> has the configuration reference. With a tarball or a source build, install the man page and shell completions yourself:</p>
+    <div class="card"><div class="code"><pre>screepy manpage ~/.local/share/man/man1
+screepy completions bash &gt; ~/.local/share/bash-completion/completions/screepy
+screepy completions zsh  &gt; ~/.local/share/zsh/site-functions/_screepy
+screepy completions fish &gt; ~/.config/fish/completions/screepy.fish</pre></div></div>
+  </section>
+
+  <section id="shortcuts" data-related="first-capture annotate pins">
+    <h2>Keyboard shortcuts</h2>
     <p class="sub">Inside the overlay, the editor and pins, everything has a single-key shortcut.</p>
     <div class="cols">
       <div class="card"><div class="title"><h4>Overlay</h4></div><table>
@@ -418,7 +1014,7 @@ screepy service disable   <span class="c"># back to starting on the first captur
         <tr><td><kbd>Space</kbd></td><td>window mode</td></tr>
         <tr><td><kbd>Tab</kbd> <kbd>Shift</kbd><kbd>Tab</kbd></td><td>area → window → screen</td></tr>
         <tr><td><kbd>Ctrl</kbd><kbd>A</kbd></td><td>select every display</td></tr>
-        <tr><td><kbd>R</kbd></td><td>photo, video, GIF, text, QR</td></tr>
+        <tr><td><kbd>R</kbd></td><td>photo, scroll, video, GIF, text, QR</td></tr>
         <tr><td><kbd>T</kbd></td><td>delay 0, 3 or 10 s</td></tr>
         <tr><td><kbd>A</kbd></td><td>audio on or off</td></tr>
         <tr><td><kbd>Enter</kbd> <kbd>Esc</kbd></td><td>capture, cancel</td></tr>
@@ -443,10 +1039,23 @@ screepy service disable   <span class="c"># back to starting on the first captur
         <tr><td><kbd>O</kbd> <kbd>Esc</kbd></td><td>open, close</td></tr>
         <tr><td>right-click</td><td>menu</td></tr>
       </table></div>
+      <div class="card"><div class="title"><h4>Text recognition</h4></div><table>
+        <tr><td>drag</td><td>select words</td></tr>
+        <tr><td>double-click</td><td>select a word</td></tr>
+        <tr><td>triple-click</td><td>select a line</td></tr>
+        <tr><td><kbd>Ctrl</kbd><kbd>A</kbd></td><td>select all the text</td></tr>
+        <tr><td><kbd>Ctrl</kbd><kbd>C</kbd></td><td>copy the selected text</td></tr>
+        <tr><td><kbd>Esc</kbd></td><td>close the text view</td></tr>
+      </table></div>
+      <div class="card"><div class="title"><h4>Scrolling capture</h4></div><table>
+        <tr><td><kbd>Enter</kbd></td><td>finish and save the long screenshot</td></tr>
+        <tr><td><kbd>Esc</kbd></td><td>cancel the scrolling capture</td></tr>
+      </table></div>
     </div>
+    <p class="note">The keys that open the overlay are yours to choose: <a href="#keys">Bind your keys</a>.</p>
   </section>
 
-  <section id="config">
+  <section id="config" data-related="theme nix ocr">
     <h2>Configuration</h2>
     <p class="sub">screepy works without a config file. Create <code>~/.config/screepy/config.toml</code> to change something. Every key is optional, a missing key keeps its default, and screepy picks up changes as soon as you save.</p>
 
@@ -475,9 +1084,10 @@ accent = "#5FB3C8"</pre></div>
         </ul></div>
       </div>
     </div>
+    <p class="cfg-also">Colours, sizes and fonts have their own page, <a href="#theme">Theme</a>. With Nix, set the same keys through <a href="#nix">Home Manager</a>.</p>
 
     <nav class="cfg-toc" aria-label="Settings groups"><div class="seg boot" role="group" aria-label="Settings groups"><span class="seg-pill" aria-hidden="true"></span>
-      <button type="button" data-group="cfg-general">General</button><button type="button" data-group="cfg-folders">Folders</button><button type="button" data-group="cfg-video">Video</button><button type="button" data-group="cfg-gif">GIF</button><button type="button" data-group="cfg-ocr">Text recognition</button><button type="button" data-group="cfg-qr">QR</button><button type="button" data-group="cfg-scroll">Scrolling capture</button><button type="button" data-group="cfg-theme">Theme</button><button type="button" data-group="cfg-nix">Home Manager</button>
+      <button type="button" data-group="cfg-general">General</button><button type="button" data-group="cfg-folders">Folders</button><button type="button" data-group="cfg-video">Video</button><button type="button" data-group="cfg-gif">GIF</button><button type="button" data-group="cfg-ocr">Text recognition</button><button type="button" data-group="cfg-qr">QR</button><button type="button" data-group="cfg-scroll">Scrolling capture</button>
     </div></nav>
 
     <div class="cfg-group" id="cfg-general">
@@ -604,17 +1214,39 @@ tessedit_char_whitelist = "0123456789" <span class="c"># read digits only</span>
         <div class="d"><p>The tallest the stitched image can get. When it reaches this height, screepy stops adding to it.</p></div>
       </div>
     </div>
+  </section>
 
-    <div class="cfg-group" id="cfg-theme">
-      <div class="cfg-head"><h3>Theme</h3><code>[theme]</code> <code>[theme.light]</code> <code>[theme.dark]</code></div>
-      <p class="note">Change any colour, size or font of screepy's interface. Keys in <code>[theme]</code> apply to both appearances; <code>[theme.light]</code> and <code>[theme.dark]</code> change colours for one of them. Colours are <code>"#RRGGBB"</code>, or <code>"#AARRGGBB"</code> with transparency first.</p>
-      <div class="code cfg-example"><pre>[theme]
+  <section id="theme" data-related="config nix annotate">
+    <h2 id="cfg-theme">Theme</h2>
+    <p class="sub">Change any colour, size or font of screepy's interface, for both appearances or for light and dark separately.</p>
+
+    <figure class="figure"><img src="../docs/screenshots/editor-light.png" width="1600" height="900" alt="The annotation editor in the light appearance" loading="lazy"><figcaption><b>Light and dark</b>Follows your desktop. Every colour and size is themeable.</figcaption></figure>
+
+    <h3 id="theme-appearance">Light or dark</h3>
+    <p>screepy follows your desktop's colour scheme and switches with it. To pin one, set <a href="#cfg-appearance"><code>appearance</code></a> to <code>"light"</code> or <code>"dark"</code>.</p>
+
+    <h3 id="theme-how">How a theme is written</h3>
+    <p>Theme keys live in the same <code>~/.config/screepy/config.toml</code> as every other <a href="#config">setting</a>, in three tables.</p>
+    <div class="cols">
+      <div class="card"><table>
+        <tr><td><code>[theme]</code></td><td>applies to both appearances: colours, sizes, fonts</td></tr>
+        <tr><td><code>[theme.light]</code></td><td>colours for the light appearance only</td></tr>
+        <tr><td><code>[theme.dark]</code></td><td>colours for the dark appearance only</td></tr>
+      </table></div>
+      <div class="card">
+        <div class="title"><h4>An example</h4><span class="meta">config.toml</span></div>
+        <div class="code"><pre>[theme]
 accent = "#C678DD"
 family = "IBM Plex Sans"
 btn = 34
 
 [theme.light]
 accent = "#8E44AD"</pre></div>
+      </div>
+    </div>
+    <p>Colours are <code>"#RRGGBB"</code>, or <code>"#AARRGGBB"</code> with transparency first. Unknown keys are skipped, and changes apply as soon as you save. With Nix, the same keys go under <a href="#cfg-nix-theme"><code>settings.theme</code></a>.</p>
+
+    <h3 id="theme-fonts">Fonts and editor choices</h3>
       <div class="setting" id="cfg-theme-family">
         <div class="k"><code>theme.family</code><span class="def">default <code>"Inter"</code></span><span class="vals">font name</span></div>
         <div class="d"><p>The font of all interface text.</p></div>
@@ -632,113 +1264,123 @@ accent = "#8E44AD"</pre></div>
         <div class="d"><p>The line widths offered in the annotation editor, in pixels.</p></div>
       </div>
 
-      <h4 class="cfg-sub">Colours</h4>
-      <div class="card"><table class="tokens" id="tokens">
-        <tr><th>Key</th><th>Used for</th><th>Dark</th><th>Light</th></tr>
-      </table></div>
+    <h3 id="theme-colours">Colours</h3>
+    <p>Each key can be set in <code>[theme]</code>, <code>[theme.light]</code> or <code>[theme.dark]</code>. The table shows the defaults.</p>
+    <div class="card"><table class="tokens" id="tokens">
+      <tr><th>Key</th><th>Used for</th><th>Dark</th><th>Light</th></tr>
+    </table></div>
 
-      <h4 class="cfg-sub">Sizes and timing</h4>
-      <div class="card"><table class="tokens" id="metrics">
-        <tr><th>Key</th><th>Used for</th><th>Default</th></tr>
-      </table></div>
-    </div>
-
-    <div class="cfg-group" id="cfg-nix">
-      <div class="cfg-head"><h3>Home Manager</h3><code>programs.screepy</code></div>
-      <p class="note">On NixOS or with Nix, the Home Manager module installs screepy with the tools it needs, writes <code>config.toml</code> for you and runs the daemon as a user service. Everything on the other tabs is set through <code>programs.screepy.settings</code>.</p>
-      <div class="cols cfg-nix-start">
-        <div class="card">
-          <div class="title"><h4>Set up</h4><span class="meta">flake.nix · home.nix</span></div>
-          <div class="code"><pre><span class="c"># flake.nix</span>
-inputs.screepy.url = "github:erencanucarr/screepy";
-
-<span class="c"># home.nix</span>
-imports = [ inputs.screepy.homeManagerModules.default ];
-programs.screepy.enable = true;</pre></div>
-        </div>
-        <div class="card">
-          <div class="title"><h4>The same settings, two ways</h4></div>
-          <div class="code"><pre><span class="c"># config.toml</span>          <span class="c"># home.nix</span>
-appearance = "dark"     settings = {
-[ocr]                     appearance = "dark";
-languages = ["eng"]       ocr.languages = [ "eng" ];
-psm = 7                   ocr.psm = 7;
-[theme.light]             theme.light.accent = "#2B8AA3";
-accent = "#2B8AA3"      };</pre></div>
-        </div>
-      </div>
-
-      <div class="setting" id="cfg-nix-enable">
-        <div class="k"><code>programs.screepy.enable</code><span class="def">default <code>false</code></span><span class="vals">true · false</span></div>
-        <div class="d"><p>Installs screepy together with tesseract, zbar, wf-recorder, ffmpeg, grim and wl-clipboard, so every feature works without installing anything else.</p></div>
-      </div>
-      <div class="setting" id="cfg-nix-systemd">
-        <div class="k"><code>programs.screepy.systemd.enable</code><span class="def">default <code>true</code></span><span class="vals">true · false</span></div>
-        <div class="d"><p>Runs <code>screepy daemon</code> as a systemd user service that starts with your graphical session and restarts if it crashes, so the first capture opens instantly. Check it with <code>systemctl --user status screepy</code>. Set it to <code>false</code> and the daemon starts on the first command instead.</p></div>
-      </div>
-      <div class="setting" id="cfg-nix-settings">
-        <div class="k"><code>programs.screepy.settings</code><span class="def">default <code>{ }</code></span><span class="vals">attribute set</span></div>
-        <div class="d"><p>Becomes <code>~/.config/screepy/config.toml</code>. Every key from the other tabs works here: a table like <code>[ocr]</code> becomes <code>ocr = { … };</code> or <code>ocr.psm = 7;</code>, and <code>[ocr.options]</code> becomes <code>ocr.options.preserve_interword_spaces = "1";</code>. Leave it empty and no file is written, so the built-in defaults apply.</p>
-          <p>The common keys are typed, so a wrong value such as <code>video.fps = 500</code> or <code>appearance = "blue"</code> stops <code>home-manager switch</code> with an error instead of being clamped later. Other keys are passed through as written.</p>
-          <p><b>Edit <code>home.nix</code>, not the file.</b> Home Manager links <code>config.toml</code> from the Nix store, so it is read-only, and changes made by hand would be replaced on the next switch.</p></div>
-      </div>
-      <div class="setting" id="cfg-nix-languages">
-        <div class="k"><code>settings.ocr.languages</code><span class="def">not set</span><span class="vals">list of codes</span></div>
-        <div class="d"><p>Besides choosing what screepy reads, this decides which tesseract language models are installed; only the listed ones are. With <code>jpn</code>, <code>chi_sim</code>, <code>chi_tra</code> or <code>kor</code> in the list, the PP-OCRv5 models are added to the package as well, so <code>screepy models --install</code> isn't needed. When it is not set, English and Turkish models are installed and screepy reads English.</p></div>
-      </div>
-      <div class="setting" id="cfg-nix-theme">
-        <div class="k"><code>settings.theme</code><span class="def">default <code>{ }</code></span><span class="vals">attribute set</span></div>
-        <div class="d"><p>The keys from the Theme tab. Overrides for one appearance go in <code>light</code> and <code>dark</code>:</p>
-          <div class="code"><pre>settings.theme = {
-  accent = "#5FB3C8";
-  family = "Inter";
-  inks = [ "#E5484D" "#3E8EF7" "#FFFFFF" ];
-  dark.bar = "#F2151C25";
-  light.accent = "#2B8AA3";
-};</pre></div></div>
-      </div>
-      <div class="setting" id="cfg-nix-package">
-        <div class="k"><code>programs.screepy.package</code><span class="def">the flake's package</span><span class="vals">package</span></div>
-        <div class="d"><p>The screepy package to install. Override it to leave tools out, for example to skip recording:</p>
-          <div class="code"><pre>programs.screepy.package =
-  inputs.screepy.packages.${pkgs.stdenv.hostPlatform.system}.default.override { withRecording = false; };</pre></div>
-          <p>The overrides are <code>withOcr</code>, <code>withQr</code>, <code>withRecording</code>, <code>withGrim</code>, <code>withWlClipboard</code>, <code>withOcrModels</code> and <code>ocrLanguages</code>. They also work without Home Manager, on <code>inputs.screepy.packages.${system}.default</code>.</p></div>
-      </div>
-    </div>
+    <h3 id="theme-sizes">Sizes and timing</h3>
+    <p>These go in <code>[theme]</code> and apply to both appearances.</p>
+    <div class="card"><table class="tokens" id="metrics">
+      <tr><th>Key</th><th>Used for</th><th>Default</th></tr>
+    </table></div>
   </section>
 
-  <section id="help">
+  <section id="help" data-related="report install kde">
     <h2>Troubleshooting</h2>
-    <p class="sub">The questions people actually asked. Something else? <a href="https://github.com/erencanucarr/screepy/issues/new">Open an issue</a>.</p>
+    <p class="sub">The questions people actually asked, by topic. Something else? <a href="#report">Report it</a>.</p>
+
+    <h3 id="help-setup">Setup</h3>
     <div class="card">
-      <details class="qa"><summary><span class="badge info"><svg><use href="#i-info"/></svg>setup</span>Nothing happens when I press Print<svg><use href="#i-chev"/></svg></summary><div class="detail">
+      <details open class="qa" id="q-print-key"><summary>Nothing happens when I press Print<svg><use href="#i-chev"/></svg></summary><div class="detail">
         <p>screepy binds no keys itself. Run <code>screepy setup</code> and paste its output into your compositor config, or see <a href="#keys">Bind your keys</a>. If you already did, check that your desktop doesn't keep Print for its own screenshot tool.</p>
       </div></details>
-      <details class="qa"><summary><span class="badge info"><svg><use href="#i-info"/></svg>setup</span>OCR says "tesseract is not installed" or finds no text<svg><use href="#i-chev"/></svg></summary><div class="detail">
-        <p>Install tesseract and a language pack (see <a href="#tools">Runtime tools</a>). For other languages add their data, for example <code>tesseract-ocr-tur</code>, and list them in <code>[ocr] languages</code>. For Japanese, Chinese and Korean run <code>screepy models --install</code>: the PP-OCRv5 models (about 35 MB) read these scripts far better and run in a short-lived worker, so the daemon keeps no model in memory.</p>
+      <details open class="qa" id="q-log"><summary>How do I see what went wrong?<svg><use href="#i-chev"/></svg></summary><div class="detail">
+        <p>Run <code>screepy log</code>. screepy writes its errors and warnings to <code>~/.local/state/screepy/screepy.log</code>, also when a key binding started the daemon; <code>screepy log --follow</code> keeps printing while you try again. For an issue, run <code>screepy log --report</code> and paste the block it prints: it has the version, your compositor, the capture protocols it offers, the helper tools and the last log lines, with your home directory and user name removed. More under <a href="#report">Reporting a problem</a>.</p>
       </div></details>
-      <details class="qa"><summary><span class="badge ok"><svg><use href="#i-check"/></svg>fixed in v0.1.1</span>The whole screen turns one colour after a capture<svg><use href="#i-chev"/></svg></summary><div class="detail">
+    </div>
+
+    <h3 id="help-capture">Capture</h3>
+    <div class="card">
+      <details open class="qa" id="q-window-mode"><summary><span class="badge info"><svg><use href="#i-info"/></svg>by design</span>Window mode is missing<svg><use href="#i-chev"/></svg></summary><div class="detail">
+        <p>To pick a window, screepy has to ask the compositor where every window is. Only Hyprland, Sway and KDE Plasma can tell it, so on niri, river, COSMIC and other compositors the <b>window</b> button doesn't appear in the capture bar and <kbd>Space</kbd> does nothing.</p>
+        <p>There, drag a box around the window instead, or capture the whole screen with <code>screepy screen</code>.</p>
+      </div></details>
+      <details open class="qa" id="q-clipboard"><summary>A capture replaced something I had copied<svg><use href="#i-chev"/></svg></summary><div class="detail">
+        <p>Run <code>screepy restore-clipboard</code> to put back what was on the clipboard before the capture. <b>Delete</b> on the <a href="#result-card">result card</a> does the same and also removes the file.</p>
+      </div></details>
+      <details open class="qa" id="q-one-colour"><summary><span class="badge ok"><svg><use href="#i-check"/></svg>fixed in v0.1.1</span>The whole screen turns one colour after a capture<svg><use href="#i-chev"/></svg></summary><div class="detail">
         <p>Your <code>~/.config/gtk-4.0/gtk.css</code> painted over the result card's transparent layer. Update to v0.1.1 or newer. (<a href="https://github.com/erencanucarr/screepy/issues/2">#2</a>)</p>
       </div></details>
-      <details class="qa"><summary><span class="badge warn"><svg><use href="#i-bang"/></svg>Fedora</span>Recording fails<svg><use href="#i-chev"/></svg></summary><div class="detail">
+    </div>
+
+    <h3 id="help-ocr">Text recognition</h3>
+    <div class="card">
+      <details open class="qa" id="q-tesseract"><summary>OCR says "tesseract is not installed" or finds no text<svg><use href="#i-chev"/></svg></summary><div class="detail">
+        <p>Install tesseract and a language pack (see <a href="#tools">Runtime tools</a>). For other languages add their data, for example <code>tesseract-ocr-tur</code>, and list them in <code>[ocr] languages</code>. The steps are under <a href="#ocr-languages">Text recognition → Languages</a>.</p>
+      </div></details>
+      <details open class="qa" id="q-cjk"><summary>Japanese, Chinese or Korean text is read badly<svg><use href="#i-chev"/></svg></summary><div class="detail">
+        <p>Run <code>screepy models --install</code> and list the language in <code>[ocr] languages</code>: the PP-OCRv5 models (about 35 MB) read these scripts far better and run in a short-lived worker, so the daemon keeps no model in memory. See <a href="#ocr-cjk">Japanese, Chinese and Korean</a>.</p>
+      </div></details>
+    </div>
+
+    <h3 id="help-recording">Recording</h3>
+    <div class="card">
+      <details open class="qa" id="q-recording-fedora"><summary><span class="badge warn"><svg><use href="#i-bang"/></svg>Fedora</span>Recording fails<svg><use href="#i-chev"/></svg></summary><div class="detail">
         <p>Recording encodes with libx264, which <code>ffmpeg-free</code> leaves out. Install <code>ffmpeg</code> from <a href="https://rpmfusion.org/Howto/Multimedia">RPM Fusion</a>.</p>
       </div></details>
-      <details class="qa"><summary><span class="badge ok"><svg><use href="#i-check"/></svg>fixed in v0.1.7</span>Recording fails on COSMIC with "doesn't support wlr-screencopy"<svg><use href="#i-chev"/></svg></summary><div class="detail">
+      <details open class="qa" id="q-recording-cosmic"><summary><span class="badge ok"><svg><use href="#i-check"/></svg>fixed in v0.1.7</span>Recording fails on COSMIC with "doesn't support wlr-screencopy"<svg><use href="#i-chev"/></svg></summary><div class="detail">
         <p><code>wf-recorder</code> needs the <code>wlr-screencopy</code> protocol, which COSMIC doesn't offer, so up to v0.1.6 recording stopped with <code>screepy: no recording</code>. Since v0.1.7 screepy records on these compositors by capturing the frames itself and encoding them with <code>ffmpeg</code>, so <code>wf-recorder</code> isn't needed there. Update to the latest release.</p>
       </div></details>
-      <details class="qa"><summary><span class="badge info"><svg><use href="#i-info"/></svg>by design</span>Window mode is missing<svg><use href="#i-chev"/></svg></summary><div class="detail">
-        <p>Window selection asks the compositor where windows are, which screepy can do on Hyprland and Sway. Elsewhere use area or screen mode.</p>
+    </div>
+
+    <h3 id="help-kde">KDE Plasma</h3>
+    <div class="card">
+      <details open class="qa" id="q-kde-screenshot"><summary>"Could not take the screenshot" on KDE Plasma<svg><use href="#i-chev"/></svg></summary><div class="detail">
+        <p>KWin older than 6.8 only lets programs take screenshots when their desktop file asks for it. The <code>.deb</code>, <code>.rpm</code> and Arch packages install one; log out and back in once after installing. With a tarball or a source build, copy <code>packaging/screepy.desktop</code> to <code>~/.local/share/applications/</code>, set its <code>Exec=</code> line to the full path of your <code>screepy</code> binary, then run <code>kbuildsycoca6</code> or log in again. Without it screepy falls back to the Screenshot portal, which asks for permission once and can't capture single windows or record. The <a href="#kde-old">KDE Plasma</a> page has the steps.</p>
       </div></details>
-      <details class="qa"><summary><span class="badge info"><svg><use href="#i-info"/></svg>tip</span>A capture replaced something I had copied<svg><use href="#i-chev"/></svg></summary><div class="detail">
-        <p>Click undo on the result card, or run <code>screepy restore-clipboard</code>.</p>
+    </div>
+
+    <h3 id="help-nix">Nix</h3>
+    <div class="card">
+      <details open class="qa" id="q-nix-readonly"><summary>I can't edit config.toml, or my changes disappear<svg><use href="#i-chev"/></svg></summary><div class="detail">
+        <p>Home Manager links <code>config.toml</code> from the Nix store, so it is read-only, and changes made by hand would be replaced on the next switch. Edit <a href="#cfg-nix-settings"><code>programs.screepy.settings</code></a> in <code>home.nix</code> instead.</p>
       </div></details>
-      <details class="qa"><summary><span class="badge info"><svg><use href="#i-info"/></svg>tip</span>How do I see what went wrong?<svg><use href="#i-chev"/></svg></summary><div class="detail">
-        <p>Run <code>screepy log</code>. screepy writes its errors and warnings to <code>~/.local/state/screepy/screepy.log</code>, also when a key binding started the daemon; <code>screepy log --follow</code> keeps printing while you try again. For an issue, run <code>screepy log --report</code> and paste the block it prints: it has the version, your compositor, the capture protocols it offers, the helper tools and the last log lines, with your home directory and user name removed.</p>
+      <details open class="qa" id="q-nix-languages"><summary>A language I listed isn't read, or its model is missing<svg><use href="#i-chev"/></svg></summary><div class="detail">
+        <p>With the Home Manager module, only the tesseract models listed in <a href="#cfg-nix-languages"><code>settings.ocr.languages</code></a> are installed. Add the code there and switch. When the option is not set, English and Turkish models are installed and screepy reads English.</p>
+      </div></details>
+      <details open class="qa" id="q-nix-kde"><summary>"Could not take the screenshot" on KDE Plasma with Nix<svg><use href="#i-chev"/></svg></summary><div class="detail">
+        <p>On KWin older than 6.8, install the package into your profile or system so its <code>share/applications</code> is on <code>XDG_DATA_DIRS</code>. KWin then finds screepy's desktop file and allows the screenshot.</p>
       </div></details>
     </div>
   </section>
 
-  <section id="changelog">
+  <section id="report" data-related="help changelog">
+    <h2>Reporting a problem</h2>
+    <p class="sub">screepy is in beta, so reports help a lot. One command collects what a bug report needs.</p>
+
+    <h3 id="report-steps">Send a report</h3>
+    <ol class="walk">
+      <li><span class="n">1</span><div><h4>Reproduce it</h4><p>Make the problem happen once more, so the error is at the end of the log.</p></div></li>
+      <li><span class="n">2</span><div><h4>Run the report</h4><p><code>screepy log --report</code> prints one block of text. It needs no daemon.</p></div></li>
+      <li><span class="n">3</span><div><h4>Read it, then paste it</h4><p>Paste the block into a <a href="https://github.com/erencanucarr/screepy/issues/new/choose">new issue</a> and say what you did. Read it before you post it.</p></div></li>
+    </ol>
+
+    <h3 id="report-contents">What the report contains</h3>
+    <p>The version and how screepy was installed, your compositor, the capture protocols it offers, the helper tools, whether the daemon and the service run, and the last log lines. Your home directory is replaced with <code>~</code> and your user name is removed.</p>
+
+    <h3 id="report-log">The log</h3>
+    <p>screepy keeps a log of its errors and warnings, so they are not lost when a key binding starts the daemon.</p>
+    <div class="card"><div class="code"><pre>screepy log              <span class="c"># the last 100 lines; -n 20 for fewer</span>
+screepy log --follow     <span class="c"># keep printing while you try again</span>
+screepy log --path       <span class="c"># where the file is</span></pre></div></div>
+    <div class="card"><table>
+      <tr><td>Where</td><td><code>~/.local/state/screepy/screepy.log</code> (<code>$XDG_STATE_HOME/screepy/</code>)</td></tr>
+      <tr><td>Who can read it</td><td>only you</td></tr>
+      <tr><td>What is in it</td><td>error messages and paths, each with a time stamp</td></tr>
+      <tr><td>What never is</td><td>clipboard, recognised text or QR contents</td></tr>
+      <tr><td>Size</td><td>at about 1 MB the file moves to <code>screepy.log.1</code></td></tr>
+    </table></div>
+
+    <h3 id="report-notify">When a capture fails</h3>
+    <p>The failure notification says why, and points you to <code>screepy log</code> for the details.</p>
+
+    <h3 id="report-ideas">Ideas and code</h3>
+    <p>Ideas go in the same <a href="https://github.com/erencanucarr/screepy/issues/new/choose">issue tracker</a>. To help build screepy, see <a href="https://github.com/erencanucarr/screepy/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>.</p>
+  </section>
+
+  <section id="changelog" data-related="install report">
     <h2>Changelog</h2>
     <p class="sub">Every release is on <a href="https://github.com/erencanucarr/screepy/releases">GitHub</a> with binaries, <code>.deb</code> and <code>.rpm</code> packages.</p>
     <ol class="timeline">
@@ -862,7 +1504,7 @@ accent = "#2B8AA3"      };</pre></div>
 </div>
 
 <div popover class="surface palette" id="palette">
-  <label class="field"><svg><use href="#i-search"/></svg><input id="palette-input" type="text" placeholder="Search commands, shortcuts and questions" autocomplete="off" spellcheck="false"></label>
+  <label class="field"><svg><use href="#i-search"/></svg><input id="palette-input" type="text" placeholder="Search articles, commands, shortcuts, settings and questions" autocomplete="off" spellcheck="false"></label>
   <div class="results" id="palette-results" role="listbox"></div>
   <div class="hints"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> go</span><span><kbd>Esc</kbd> close</span></div>
 </div>
@@ -891,6 +1533,7 @@ accent = "#2B8AA3"      };</pre></div>
   const placeSidePill = (instant) => {
     const a = side.querySelector('.group a[aria-current="true"]');
     if (!a || !a.offsetHeight) return;
+    if (a.closest(".group.closed") && !side.classList.contains("rail")) { sidePill.style.opacity = "0"; return; }
     if (sidePill.style.opacity !== "1") instant = true;
     sidePill.classList.toggle("instant", instant);
     sidePill.style.height = `${a.offsetHeight}px`;
@@ -906,12 +1549,38 @@ accent = "#2B8AA3"      };</pre></div>
     const step = () => { placeSidePill(true); if (performance.now() < until) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   };
+  const groups = [...side.querySelectorAll(".group")].filter((g) => g.querySelector(".head"));
+  let folded = {};
+  try { folded = JSON.parse(localStorage.getItem("screepy-groups")) || {}; } catch {}
+  const groupName = (g) => g.querySelector(".head").textContent.trim();
+  const syncGroups = () => {
+    const rail = side.classList.contains("rail");
+    groups.forEach((g) => {
+      const closed = g.classList.contains("closed");
+      g.querySelector(".head").setAttribute("aria-expanded", String(!closed));
+      g.querySelector(".head").tabIndex = rail ? -1 : 0;
+      g.querySelector(".items").inert = closed && !rail;
+    });
+  };
+  const setGroup = (g, open, remember) => {
+    if (g.classList.contains("closed") === !open) return;
+    g.classList.toggle("closed", !open);
+    syncGroups();
+    if (remember) { folded[groupName(g)] = !open; try { localStorage.setItem("screepy-groups", JSON.stringify(folded)); } catch {} }
+    placeSidePill(true);
+    follow();
+  };
+  groups.forEach((g) => {
+    if (folded[groupName(g)]) g.classList.add("closed");
+    g.querySelector(".head").addEventListener("click", () => setGroup(g, g.classList.contains("closed"), true));
+  });
   const setRail = (rail, remember) => {
     side.classList.toggle("rail", rail);
     fold.setAttribute("aria-expanded", String(!rail));
     fold.setAttribute("aria-label", rail ? "Expand sidebar" : "Collapse sidebar");
     fold.title = (rail ? "Expand sidebar" : "Collapse sidebar") + "   [";
     fold.dataset.tip = fold.title;
+    syncGroups();
     if (remember && !phone.matches) { try { localStorage.setItem("screepy-rail", rail ? "1" : "0"); } catch {} }
     follow();
   };
@@ -942,7 +1611,12 @@ accent = "#2B8AA3"      };</pre></div>
     sections.forEach((x) => x.classList.toggle("current", x === s));
     links.forEach((a, j) => a.setAttribute("aria-current", String(j === i)));
     document.getElementById("crumb").textContent = links[i].textContent.trim();
+    const group = links[i].closest(".group").querySelector(".head").textContent.trim();
+    setGroup(links[i].closest(".group"), true, true);
+    document.querySelectorAll(".crumb-group").forEach((n) => { n.hidden = i === 0; });
+    document.getElementById("crumb-group").textContent = group;
     placeSidePill(false);
+    if (!side.classList.contains("rail") || !phone.matches) links[i].scrollIntoView({ block: "nearest" });
     document.title = i > 0 ? `${links[i].textContent.trim()} · ${baseTitle}` : baseTitle;
     const card = (j, cls, dir) => j < 0 || j >= sections.length ? "" :
       `<a class="${cls}" href="#${sections[j].id}"><span class="dir">${dir}</span><span class="name">${links[j].textContent.trim()}</span></a>`;
@@ -1010,6 +1684,7 @@ accent = "#2B8AA3"      };</pre></div>
     const s = pageOf(el);
     const changed = showPage(s);
     const g = reveal(el);
+    if (el.tagName === "DETAILS") el.open = true;
     if (g === el) requestAnimationFrame(() => { if (scroll.scrollTop > g.offsetTop) g.scrollIntoView({ block: "start" }); });
     else if (el !== s) requestAnimationFrame(() => el.scrollIntoView({ block: "start" }));
     else if (!changed) scroll.scrollTop = 0;
@@ -1049,15 +1724,18 @@ accent = "#2B8AA3"      };</pre></div>
   });
 
   const viewer = document.getElementById("viewer");
-  const shots = [...document.querySelectorAll("#features .grid .card")];
+  const shots = [...document.querySelectorAll(".doc .figure")];
   let at = 0;
   const open = (i) => {
     at = (i + shots.length) % shots.length;
     const card = shots[at];
+    const title = card.querySelector("figcaption b").textContent;
+    const text = card.querySelector("figcaption").cloneNode(true);
+    text.querySelector("b").remove();
     document.getElementById("viewer-img").src = card.querySelector("img").src;
-    document.getElementById("viewer-img").alt = card.querySelector("h4").textContent;
-    document.getElementById("viewer-title").textContent = card.querySelector("h4").textContent;
-    document.getElementById("viewer-text").textContent = card.querySelector("p").textContent;
+    document.getElementById("viewer-img").alt = card.querySelector("img").alt;
+    document.getElementById("viewer-title").textContent = title;
+    document.getElementById("viewer-text").textContent = text.textContent.trim();
     document.getElementById("viewer-count").textContent = `${at + 1} / ${shots.length}`;
     if (!viewer.matches(":popover-open")) viewer.showPopover();
   };
@@ -1162,15 +1840,53 @@ accent = "#2B8AA3"      };</pre></div>
     `<tr id="cfg-theme-${k}"><td><code>${k}</code></td><td>${d}</td><td><code>${v}</code></td></tr>`).join(""));
   if (location.hash.startsWith("#cfg-theme-")) route();
 
+  const nameOf = (s) => links[sections.indexOf(s)].textContent.trim();
+  const summaryOf = (s) => s.querySelector(":scope > .sub")?.textContent.trim() || "";
+  sections.forEach((s) => {
+    const heads = [...s.querySelectorAll(":scope > h3[id]")];
+    const sub = s.querySelector(":scope > .sub");
+    if (heads.length > 2 && sub) {
+      const list = `<ol>${heads.map((h) => `<li><a href="#${h.id}">${h.textContent}</a></li>`).join("")}</ol>`;
+      s.classList.add("has-toc");
+      s.insertAdjacentHTML("afterbegin", `<nav class="toc" aria-label="On this page"><span class="toc-head">On this page</span>${list}</nav>`);
+      sub.insertAdjacentHTML("afterend", `<details class="toc-inline"><summary>On this page<svg><use href="#i-chev"/></svg></summary>${list}</details>`);
+    }
+    const related = (s.dataset.related || "").split(" ").filter(Boolean).map((id) => document.getElementById(id));
+    if (related.length) s.insertAdjacentHTML("beforeend",
+      `<nav class="related" aria-label="Related articles"><h3>Related articles</h3><div class="rel-grid">${
+        related.map((r) => `<a class="rel" href="#${r.id}"><b>${nameOf(r)}</b><span>${summaryOf(r)}</span></a>`).join("")}</div></nav>`);
+  });
+  let spying = false;
+  const spy = () => {
+    spying = false;
+    const toc = page && page.querySelector(":scope > .toc");
+    if (!toc || !toc.offsetHeight) return;
+    const heads = [...page.querySelectorAll(":scope > h3[id]")];
+    const top = scroll.getBoundingClientRect().top + 96;
+    let on = heads.filter((h) => h.getBoundingClientRect().top <= top).pop();
+    if (scroll.scrollTop > 0 && scroll.scrollTop + scroll.clientHeight >= scroll.scrollHeight - 2) on = heads[heads.length - 1];
+    toc.querySelectorAll("a").forEach((a) => a.setAttribute("aria-current", String(!!on && a.getAttribute("href") === `#${on.id}`)));
+  };
+  const watch = () => { if (!spying) { spying = true; requestAnimationFrame(spy); } };
+  scroll.addEventListener("scroll", watch, { passive: true });
+  addEventListener("hashchange", watch);
+  new ResizeObserver(watch).observe(scroll);
+  spy();
+  document.querySelectorAll("#help details.qa[id]").forEach((d) => {
+    d.querySelector("summary").addEventListener("click", (e) => e.preventDefault());
+  });
+
   const entries = [];
-  links.forEach((a) => entries.push({ kind: "Section", label: a.textContent.trim(), icon: "i-hash", el: document.querySelector(a.getAttribute("href")) }));
+  sections.forEach((s) => entries.push({ kind: "Article", label: nameOf(s), note: summaryOf(s), icon: "i-hash", el: s }));
+  sections.forEach((s) => s.querySelectorAll(":scope > h3[id]").forEach((h) => entries.push({
+    kind: "On a page", label: h.textContent, note: nameOf(s), icon: "i-hash", el: h })));
   document.querySelector("#install [data-tabs]").querySelectorAll(":scope > .title [data-tab]").forEach((b) => entries.push({
     kind: "Install", label: `Install on ${b.textContent}`, icon: "i-download",
     el: b.closest("[data-tabs]"), before: () => b.click() }));
   document.querySelectorAll("#keys .title [data-tab]").forEach((b) => entries.push({
-    kind: "Keys", label: `Bind keys on ${b.textContent}`, icon: "i-command",
+    kind: "Keys", label: `Bind keys on ${b.textContent}`, icon: "i-key",
     el: b.closest("[data-tabs]"), before: () => b.click() }));
-  document.querySelectorAll("#keys .cols tr").forEach((tr) => {
+  document.querySelectorAll("#commands .cmds tr").forEach((tr) => {
     const td = tr.querySelectorAll("td");
     if (td.length === 2) entries.push({ kind: "Command", label: td[0].textContent.replace(/\s+/g, " ").trim(), note: td[1].textContent, icon: "i-command", el: tr });
   });
@@ -1178,11 +1894,12 @@ accent = "#2B8AA3"      };</pre></div>
     const group = card.querySelector("h4").textContent;
     card.querySelectorAll("tr").forEach((tr) => {
       const td = tr.querySelectorAll("td");
-      entries.push({ kind: group, label: td[1].textContent, keys: td[0].innerHTML, icon: "i-keyboard", el: tr });
+      entries.push({ kind: `${group} shortcut`, label: td[1].textContent, keys: td[0].innerHTML, icon: "i-keyboard", el: tr });
     });
   });
-  document.querySelectorAll("#config .setting").forEach((s) => entries.push({
-    kind: "Setting", label: s.querySelector(".k code").textContent, note: s.querySelector(".d p").textContent, icon: "i-sliders", el: s }));
+  document.querySelectorAll("#config .setting, #theme .setting, #nix .setting").forEach((s) => entries.push({
+    kind: s.closest("#nix") ? "Home Manager option" : "Setting", label: s.querySelector(".k code").textContent,
+    note: s.querySelector(".d p").textContent, icon: s.closest("#nix") ? "i-box" : "i-sliders", el: s }));
   tokens.concat(metrics).forEach(([k, d]) => entries.push({
     kind: "Theme", label: `theme.${k}`, note: d, icon: "i-contrast", el: document.getElementById(`cfg-theme-${k}`) }));
   document.querySelectorAll("#help details").forEach((d) => {
@@ -1203,7 +1920,10 @@ accent = "#2B8AA3"      };</pre></div>
     shown = entries.filter((e) => {
       const hay = `${e.kind} ${e.label} ${e.note || ""} ${e.keys ? e.keys.replace(/<[^>]+>/g, " ") : ""}`.toLowerCase();
       return words.every((w) => hay.includes(w));
-    }).slice(0, 40);
+    });
+    const inLabel = (e) => words.every((w) => e.label.toLowerCase().includes(w));
+    if (words.length) shown = shown.filter(inLabel).concat(shown.filter((e) => !inLabel(e)));
+    shown = shown.slice(0, 40);
     active = Math.min(active, Math.max(shown.length - 1, 0));
     if (!shown.length) { results.innerHTML = '<div class="empty">No matches</div>'; return; }
     let last = "";
@@ -1229,6 +1949,7 @@ accent = "#2B8AA3"      };</pre></div>
     input.focus();
   };
   document.getElementById("search-open").addEventListener("click", openPalette);
+  document.getElementById("search-hero").addEventListener("click", openPalette);
   addEventListener("keydown", (e) => {
     const typing = e.target.closest("input, textarea, select, [contenteditable]");
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); palette.matches(":popover-open") ? palette.hidePopover() : openPalette(); }
@@ -1281,16 +2002,27 @@ accent = "#2B8AA3"      };</pre></div>
     seen.observe(term);
   }
 
-  document.querySelectorAll("#features .grid .card").forEach((card) => {
-    card.addEventListener("pointermove", (e) => {
-      const r = card.getBoundingClientRect();
-      card.style.setProperty("--mx", `${e.clientX - r.left}px`);
-      card.style.setProperty("--my", `${e.clientY - r.top}px`);
-    });
+  const railTip = document.getElementById("rail-tip");
+  const hideTip = () => railTip.classList.remove("on");
+  side.querySelectorAll(".tip").forEach((el) => {
+    const show = () => {
+      if (!side.classList.contains("rail") || phone.matches) return;
+      const r = el.getBoundingClientRect();
+      railTip.textContent = el.dataset.tip;
+      railTip.style.left = `${r.right + 10}px`;
+      railTip.style.top = `${r.top + r.height / 2}px`;
+      railTip.classList.add("on");
+    };
+    el.addEventListener("pointerenter", show);
+    el.addEventListener("focus", show);
+    el.addEventListener("pointerleave", hideTip);
+    el.addEventListener("blur", hideTip);
+    el.addEventListener("click", hideTip);
   });
+  side.addEventListener("scroll", hideTip, { passive: true });
 
   const root = document.documentElement;
-  document.getElementById("theme").addEventListener("click", () => {
+  document.getElementById("theme-toggle").addEventListener("click", () => {
     const next = root.dataset.theme === "light" ? "dark" : "light";
     root.dataset.theme = next;
     try { localStorage.setItem("screepy-theme", next); } catch {}
