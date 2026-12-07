@@ -1,6 +1,6 @@
 [package]
 name = "screepy"
-version = "0.1.7"
+version = "0.1.8"
 edition = "2024"
 rust-version = "1.94"
 description = "Screenshot, screen recording, OCR and QR tool for Hyprland, Sway and other layer-shell Wayland compositors"
@@ -60,6 +60,7 @@ assets = [
   ["target/dist/completions/_screepy", "usr/share/zsh/vendor-completions/", "644"],
   ["target/dist/completions/screepy.fish", "usr/share/fish/vendor_completions.d/", "644"],
   ["README.md", "usr/share/doc/screepy/", "644"],
+  ["packaging/screepy.service", "usr/lib/systemd/user/", "644"],
 ]
 
 [package.metadata.generate-rpm]
@@ -73,6 +74,7 @@ assets = [
   { source = "target/dist/completions/screepy.fish", dest = "/usr/share/fish/vendor_completions.d/screepy.fish", mode = "644" },
   { source = "LICENSE", dest = "/usr/share/licenses/screepy/LICENSE", mode = "644", doc = true },
   { source = "README.md", dest = "/usr/share/doc/screepy/README.md", mode = "644", doc = true },
+  { source = "packaging/screepy.service", dest = "/usr/lib/systemd/user/screepy.service", mode = "644" },
 ]
 
 [package.metadata.generate-rpm.requires]
