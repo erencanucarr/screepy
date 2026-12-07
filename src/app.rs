@@ -14,7 +14,7 @@ use crate::pins::Pins;
 use crate::record::Recorder;
 use crate::result_card::ResultCard;
 use crate::scroll::Scroller;
-use crate::shot::Kind;
+use crate::shot::{Kind, Mode};
 use crate::theme::{self, Theme};
 use crate::ui::overlay::{Overlay, Shot};
 use crate::{capture, clipboard, deliver, notify, ui};
@@ -39,6 +39,7 @@ pub struct App {
     pub recorder: Recorder,
     pub scroller: Scroller,
     overlay: RefCell<Option<Overlay>>,
+    pending_mode: Cell<Option<Mode>>,
     freezing: Cell<bool>,
     freeze_gen: Cell<u64>,
     system_dark: Cell<bool>,
@@ -71,6 +72,7 @@ impl App {
             recorder: Recorder::new(),
             scroller: Scroller::new(),
             overlay: RefCell::new(None),
+            pending_mode: Cell::new(None),
             freezing: Cell::new(false),
             freeze_gen: Cell::new(0),
             system_dark: Cell::new(true),
@@ -127,7 +129,7 @@ impl App {
 
     // ---- commands
 
-    pub fn open(self: &Rc<Self>, kind: Kind) {
+    pub fn open(self: &Rc<Self>, kind: Kind, mode: Option<Mode>) {
         if self.recorder.busy() {
             self.recorder.stop(self);
             return;
@@ -136,7 +138,16 @@ impl App {
             self.scroller.finish(self);
             return;
         }
-        if self.overlay.borrow().is_some() || self.freezing.get() {
+        if let Some(o) = self.overlay() {
+            if let Some(mode) = mode {
+                o.set_mode(mode);
+            }
+            return;
+        }
+        if self.freezing.get() {
+            if mode.is_some() {
+                self.pending_mode.set(mode);
+            }
             return;
         }
         let cfg = self.config.borrow();
@@ -163,6 +174,7 @@ impl App {
             .iter()
             .position(|o| o.name == focused.name)
             .unwrap_or(0);
+        self.pending_mode.set(mode);
         self.freezing.set(true);
         let ticket = self.freeze_gen.get();
         let app = self.clone();
@@ -185,6 +197,7 @@ impl App {
             })
             .await;
             app.freezing.set(false);
+            let mode = app.pending_mode.take();
             if app.freeze_gen.get() != ticket {
                 return;
             }
@@ -201,6 +214,9 @@ impl App {
                         })
                         .collect();
                     let o = Overlay::open(&app, kind, shots, home, windows);
+                    if let Some(mode) = mode {
+                        o.set_mode(mode);
+                    }
                     app.overlay.replace(Some(o));
                 }
                 Ok(Err(e)) => {
@@ -233,7 +249,7 @@ impl App {
 
     pub fn dispatch(self: &Rc<Self>, cmd: Command) -> Reply {
         match cmd {
-            Command::Open { kind } => self.open(kind),
+            Command::Open { kind, mode } => self.open(kind, mode),
             Command::Screen => self.screen(false),
             Command::ScreenAll => self.screen(true),
             Command::Stop => {
@@ -257,11 +273,11 @@ impl App {
                     o.capture_now();
                 }
             }
-            Command::Mode { mode } => {
-                if let Some(o) = self.overlay() {
-                    o.set_mode(mode);
-                }
-            }
+            Command::Mode { mode } => match self.overlay() {
+                Some(o) => o.set_mode(mode),
+                None if self.freezing.get() => self.pending_mode.set(Some(mode)),
+                None => {}
+            },
             Command::Pin { path } => {
                 if let Err(e) = self.pins.add(self, &path, None) {
                     return Reply::err(e.to_string());

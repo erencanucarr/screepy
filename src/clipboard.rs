@@ -31,6 +31,10 @@ pub fn serve(bytes: Vec<u8>, mime: &str, sensitive: bool) -> Result<()> {
 }
 
 fn put(bytes: Vec<u8>, mime: &str, sensitive: bool) -> Result<()> {
+    put_with(bytes, mime, sensitive, Stdio::inherit())
+}
+
+fn put_with(bytes: Vec<u8>, mime: &str, sensitive: bool, errors: Stdio) -> Result<()> {
     let exe = std::env::current_exe().context("cannot locate the screepy binary")?;
     let mut cmd = Command::new(exe);
     cmd.arg("serve-clipboard").arg(mime);
@@ -41,6 +45,7 @@ fn put(bytes: Vec<u8>, mime: &str, sensitive: bool) -> Result<()> {
         .process_group(0)
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
+        .stderr(errors)
         .spawn()
         .context("cannot start the clipboard helper")?;
     let written = child
@@ -58,6 +63,10 @@ fn put(bytes: Vec<u8>, mime: &str, sensitive: bool) -> Result<()> {
 
 pub fn copy_png(bytes: Vec<u8>) -> Result<()> {
     put(bytes, "image/png", false)
+}
+
+pub fn copy_png_detached(bytes: Vec<u8>) -> Result<()> {
+    put_with(bytes, "image/png", false, Stdio::null())
 }
 
 pub fn copy_text(text: &str) -> Result<()> {

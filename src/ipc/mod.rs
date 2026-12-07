@@ -14,14 +14,22 @@ pub use server::{listen, remove_socket};
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "cmd", rename_all = "kebab-case")]
 pub enum Command {
-    Open { kind: Kind },
+    Open {
+        kind: Kind,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        mode: Option<Mode>,
+    },
     Screen,
     ScreenAll,
     Stop,
     Cancel,
     Capture,
-    Mode { mode: Mode },
-    Pin { path: PathBuf },
+    Mode {
+        mode: Mode,
+    },
+    Pin {
+        path: PathBuf,
+    },
     UnpinAll,
     RestoreClipboard,
     Reload,
@@ -78,17 +86,41 @@ pub fn socket_path() -> PathBuf {
     run.join(format!("screepy-{display}.sock"))
 }
 
+fn parse_mode(m: &str) -> Result<Mode, String> {
+    match m {
+        "region" | "0" => Ok(Mode::Region),
+        "window" | "1" => Ok(Mode::Window),
+        "screen" | "2" => Ok(Mode::Screen),
+        other => Err(format!("unknown mode: {other}")),
+    }
+}
+
+fn open_kind(word: &str) -> Option<Kind> {
+    Some(match word {
+        "open" => Kind::Photo,
+        "scroll" => Kind::Scroll,
+        "record" => Kind::Video,
+        "gif" => Kind::Gif,
+        "text" => Kind::Text,
+        "qr" => Kind::Qr,
+        _ => return None,
+    })
+}
+
 pub fn parse_args(args: &[String]) -> Result<Invocation, String> {
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
-    let open = |kind| Ok(Invocation::Send(Command::Open { kind }));
+    if let [w, rest @ ..] = words.as_slice()
+        && let Some(kind) = open_kind(w)
+    {
+        let mode = match rest {
+            [] => None,
+            ["--mode", m] => Some(parse_mode(m)?),
+            _ => return Err(format!("unknown command: {}", words.join(" "))),
+        };
+        return Ok(Invocation::Send(Command::Open { kind, mode }));
+    }
     match words.as_slice() {
         ["daemon"] => Ok(Invocation::Daemon),
-        ["open"] => open(Kind::Photo),
-        ["scroll"] => open(Kind::Scroll),
-        ["record"] => open(Kind::Video),
-        ["gif"] => open(Kind::Gif),
-        ["text"] => open(Kind::Text),
-        ["qr"] => open(Kind::Qr),
         ["screen"] => Ok(Invocation::Send(Command::Screen)),
         ["screen", "--all"] => Ok(Invocation::Send(Command::ScreenAll)),
         ["stop"] => Ok(Invocation::Send(Command::Stop)),
@@ -99,15 +131,9 @@ pub fn parse_args(args: &[String]) -> Result<Invocation, String> {
         ["reload"] => Ok(Invocation::Send(Command::Reload)),
         ["ping"] => Ok(Invocation::Send(Command::Ping)),
         ["quit"] => Ok(Invocation::Send(Command::Quit)),
-        ["mode", m] => {
-            let mode = match *m {
-                "region" | "0" => Mode::Region,
-                "window" | "1" => Mode::Window,
-                "screen" | "2" => Mode::Screen,
-                other => return Err(format!("unknown mode: {other}")),
-            };
-            Ok(Invocation::Send(Command::Mode { mode }))
-        }
+        ["mode", m] => Ok(Invocation::Send(Command::Mode {
+            mode: parse_mode(m)?,
+        })),
         ["pin", file] => {
             let path =
                 std::fs::canonicalize(file).map_err(|_| format!("file not found: {file}"))?;
@@ -124,6 +150,7 @@ pub fn parse_args(args: &[String]) -> Result<Invocation, String> {
 
 pub const USAGE: &str = "usage: screepy daemon
        screepy open|screen|scroll|record|gif|text|qr|stop|cancel|capture
+       screepy open|scroll|record|gif|text|qr --mode region|window|screen
        screepy screen --all
        screepy mode region|window|screen
        screepy unpin-all|restore-clipboard|reload|quit
@@ -142,16 +169,51 @@ mod tests {
     fn parses_kinds() {
         assert!(matches!(
             parse("record"),
-            Ok(Invocation::Send(Command::Open { kind: Kind::Video }))
+            Ok(Invocation::Send(Command::Open {
+                kind: Kind::Video,
+                mode: None
+            }))
         ));
         assert!(matches!(
             parse("text"),
-            Ok(Invocation::Send(Command::Open { kind: Kind::Text }))
+            Ok(Invocation::Send(Command::Open {
+                kind: Kind::Text,
+                mode: None
+            }))
         ));
         assert!(matches!(parse("daemon"), Ok(Invocation::Daemon)));
         assert!(matches!(parse(""), Ok(Invocation::Help)));
         assert!(parse("bogus").is_err());
         assert!(parse("pin /definitely/not/here.png").is_err());
+    }
+
+    #[test]
+    fn opens_in_a_mode() {
+        assert!(matches!(
+            parse("open --mode window"),
+            Ok(Invocation::Send(Command::Open {
+                kind: Kind::Photo,
+                mode: Some(Mode::Window)
+            }))
+        ));
+        assert!(matches!(
+            parse("gif --mode screen"),
+            Ok(Invocation::Send(Command::Open {
+                kind: Kind::Gif,
+                mode: Some(Mode::Screen)
+            }))
+        ));
+        assert!(parse("open --mode sideways").is_err());
+        assert!(parse("open --mode").is_err());
+        assert!(parse("open window").is_err());
+        let old = r#"{"cmd":"open","kind":"photo"}"#;
+        assert!(matches!(
+            serde_json::from_str::<Command>(old),
+            Ok(Command::Open {
+                kind: Kind::Photo,
+                mode: None
+            })
+        ));
     }
 
     #[test]
@@ -176,7 +238,10 @@ mod tests {
     #[test]
     fn only_useful_commands_start_the_daemon() {
         let starts = [
-            Command::Open { kind: Kind::Photo },
+            Command::Open {
+                kind: Kind::Photo,
+                mode: None,
+            },
             Command::Screen,
             Command::ScreenAll,
             Command::Pin {
@@ -201,7 +266,10 @@ mod tests {
     #[test]
     fn wire_roundtrip() {
         let cmds = [
-            Command::Open { kind: Kind::Gif },
+            Command::Open {
+                kind: Kind::Gif,
+                mode: Some(Mode::Window),
+            },
             Command::Mode { mode: Mode::Window },
             Command::Pin {
                 path: PathBuf::from("/tmp/a b.png"),

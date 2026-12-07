@@ -53,7 +53,7 @@ jobs:
         run: |
           name="screepy-${GITHUB_REF_NAME}-${{ matrix.arch }}-linux"
           mkdir -p "$name/man" "$name/completions"
-          cp target/release/screepy LICENSE README.md "$name/"
+          cp target/release/screepy LICENSE README.md packaging/screepy.service "$name/"
           target/release/screepy manpage "$name/man"
           cp target/dist/completions/* "$name/completions/"
           tar -czf "$name.tar.gz" "$name"

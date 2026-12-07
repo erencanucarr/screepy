@@ -40,7 +40,7 @@ pub struct Snippet {
 
 pub const HYPRLAND: &str = "bind = , Print, exec, screepy open
 bind = SHIFT, Print, exec, screepy screen
-bind = SUPER, Print, exec, screepy open && screepy mode window
+bind = SUPER, Print, exec, screepy open --mode window
 bind = CTRL, Print, exec, screepy record
 bind = CTRL SHIFT, Print, exec, screepy gif
 bind = ALT, Print, exec, screepy scroll
@@ -54,7 +54,7 @@ pub const HYPRLAND_LUA: &str =
 
 hl.bind(\"Print\", shot(\"open\"))
 hl.bind(\"SHIFT + Print\", shot(\"screen\"))
-hl.bind(\"SUPER + Print\", shot(\"open && screepy mode window\"))
+hl.bind(\"SUPER + Print\", shot(\"open --mode window\"))
 hl.bind(\"CTRL + Print\", shot(\"record\"))
 hl.bind(\"CTRL + SHIFT + Print\", shot(\"gif\"))
 hl.bind(\"ALT + Print\", shot(\"scroll\"))
@@ -65,7 +65,7 @@ hl.layer_rule({ name = \"screepy\", match = { namespace = \"^screepy\" }, no_ani
 
 pub const SWAY: &str = "bindsym Print exec screepy open
 bindsym Shift+Print exec screepy screen
-bindsym Mod4+Print exec 'screepy open && screepy mode window'
+bindsym Mod4+Print exec screepy open --mode window
 bindsym Ctrl+Print exec screepy record
 bindsym Ctrl+Shift+Print exec screepy gif
 bindsym Alt+Print exec screepy scroll

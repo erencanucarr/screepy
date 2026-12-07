@@ -11,6 +11,7 @@ use crate::config::{
 };
 use crate::ipc::{self, Invocation};
 use crate::setup::{Choice, Target};
+use crate::window::{Output, Query, Request};
 
 const ABOUT: &str = "Screenshot, screen recording, OCR and QR tool for Wayland";
 
@@ -49,6 +50,26 @@ pub enum ModeArg {
     Screen,
 }
 
+impl ModeArg {
+    fn word(self) -> &'static str {
+        match self {
+            ModeArg::Region => "region",
+            ModeArg::Window => "window",
+            ModeArg::Screen => "screen",
+        }
+    }
+}
+
+const MODE_HELP: &str = "Start in this selection mode; window mode needs Hyprland or Sway";
+
+fn with_mode(cmd: &str, mode: Option<ModeArg>) -> Vec<String> {
+    let mut out = vec![cmd.to_owned()];
+    if let Some(m) = mode {
+        out.extend(["--mode".to_owned(), m.word().to_owned()]);
+    }
+    out
+}
+
 #[derive(Debug, Subcommand)]
 pub enum Cmd {
     #[command(
@@ -60,7 +81,10 @@ time of the first capture. Exits with status 1 when a daemon already runs on thi
     )]
     Daemon,
     #[command(about = "Open the capture overlay for a screenshot of an area, window or screen")]
-    Open,
+    Open {
+        #[arg(long, value_enum, help = MODE_HELP)]
+        mode: Option<ModeArg>,
+    },
     #[command(about = "Save and copy the whole focused screen without the overlay")]
     Screen {
         #[arg(
@@ -70,19 +94,34 @@ time of the first capture. Exits with status 1 when a daemon already runs on thi
         all: bool,
     },
     #[command(about = "Open the overlay for a scrolling (long) screenshot")]
-    Scroll,
+    Scroll {
+        #[arg(long, value_enum, help = MODE_HELP)]
+        mode: Option<ModeArg>,
+    },
     #[command(
         about = "Open the overlay for a video recording; stops a running recording",
         long_about = "Open the overlay for a video recording (MP4, H.264). While a recording \
 runs, this command, `open`, `gif` and `stop` end it and save the file."
     )]
-    Record,
+    Record {
+        #[arg(long, value_enum, help = MODE_HELP)]
+        mode: Option<ModeArg>,
+    },
     #[command(about = "Open the overlay for a GIF recording; stops a running recording")]
-    Gif,
+    Gif {
+        #[arg(long, value_enum, help = MODE_HELP)]
+        mode: Option<ModeArg>,
+    },
     #[command(about = "Recognise text in an area and select or copy it")]
-    Text,
+    Text {
+        #[arg(long, value_enum, help = MODE_HELP)]
+        mode: Option<ModeArg>,
+    },
     #[command(about = "Read a QR code in an area (zbarimg) and copy its content")]
-    Qr,
+    Qr {
+        #[arg(long, value_enum, help = MODE_HELP)]
+        mode: Option<ModeArg>,
+    },
     #[command(about = "Finish the running recording or scrolling capture")]
     Stop,
     #[command(about = "Cancel the overlay or the running scrolling capture")]
@@ -131,6 +170,71 @@ the bindings for every supported compositor are printed. Needs no daemon and no 
         compositor: Option<Target>,
         #[arg(long, help = "Print the bindings for every supported compositor")]
         all: bool,
+    },
+    #[command(
+        about = "Run the daemon as a systemd user service, or stop doing so",
+        long_about = "Optional: without a service the daemon starts on the first capture. \
+`enable` installs a user unit when no package provides one, stops a daemon started on demand \
+and runs `systemctl --user enable --now screepy.service`, so the daemon starts with your \
+graphical session. `disable` turns it off and removes the unit it wrote. `status` shows where \
+the unit is and whether it runs. With Nix, use the Home Manager option \
+programs.screepy.systemd.enable instead."
+    )]
+    Service {
+        #[arg(value_enum)]
+        step: crate::service::Step,
+    },
+    #[command(
+        about = "Capture one window's own contents, even when it is covered or not focused",
+        long_about = "Capture one window's own contents as a PNG, without the cursor, without \
+raising or focusing it and without whatever covers it on screen. Made for scripts and AI agents \
+that need to look at an app under test. Runs in the calling process and needs no daemon.
+
+`--list` prints one line per open window: identifier, app id and title, separated by tabs. \
+Pick the window with --app-id, --title and --id; together they must match exactly one window, \
+otherwise the command exits with status 1 and lists what matched. Without --output the image \
+is saved in the screenshots folder and its path is printed.
+
+Needs a compositor with ext_foreign_toplevel_list_v1, \
+ext_foreign_toplevel_image_capture_source_manager_v1 and ext_image_copy_capture_manager_v1, \
+for example Hyprland or Sway 1.12."
+    )]
+    Window {
+        #[arg(
+            long,
+            conflicts_with_all = ["app_id", "title", "id", "output", "copy"],
+            help = "Print identifier, app id and title of every open window, tab-separated"
+        )]
+        list: bool,
+        #[arg(
+            long,
+            value_name = "APP_ID",
+            help = "Window whose app id equals this, ignoring case"
+        )]
+        app_id: Option<String>,
+        #[arg(
+            long,
+            value_name = "TEXT",
+            help = "Window whose title contains this, ignoring case"
+        )]
+        title: Option<String>,
+        #[arg(
+            long,
+            value_name = "IDENTIFIER",
+            help = "Window with this identifier from --list"
+        )]
+        id: Option<String>,
+        #[arg(
+            short,
+            long,
+            value_name = "FILE",
+            value_hint = clap::ValueHint::FilePath,
+            help = "Write the PNG to this file, or to standard output with `-` \
+(default: the screenshots folder, printing the path)"
+        )]
+        output: Option<PathBuf>,
+        #[arg(long, help = "Also copy the PNG to the clipboard")]
+        copy: bool,
     },
     #[command(
         about = "Show or install the OCR models for Japanese, Chinese and Korean",
@@ -317,26 +421,18 @@ fn words(cmd: &Cmd) -> Vec<String> {
     let w = |s: &str| vec![s.to_owned()];
     match cmd {
         Cmd::Daemon => w("daemon"),
-        Cmd::Open => w("open"),
+        Cmd::Open { mode } => with_mode("open", *mode),
         Cmd::Screen { all: false } => w("screen"),
         Cmd::Screen { all: true } => vec!["screen".into(), "--all".into()],
-        Cmd::Scroll => w("scroll"),
-        Cmd::Record => w("record"),
-        Cmd::Gif => w("gif"),
-        Cmd::Text => w("text"),
-        Cmd::Qr => w("qr"),
+        Cmd::Scroll { mode } => with_mode("scroll", *mode),
+        Cmd::Record { mode } => with_mode("record", *mode),
+        Cmd::Gif { mode } => with_mode("gif", *mode),
+        Cmd::Text { mode } => with_mode("text", *mode),
+        Cmd::Qr { mode } => with_mode("qr", *mode),
         Cmd::Stop => w("stop"),
         Cmd::Cancel => w("cancel"),
         Cmd::Capture => w("capture"),
-        Cmd::Mode { mode } => vec![
-            "mode".into(),
-            match mode {
-                ModeArg::Region => "region",
-                ModeArg::Window => "window",
-                ModeArg::Screen => "screen",
-            }
-            .into(),
-        ],
+        Cmd::Mode { mode } => vec!["mode".into(), mode.word().into()],
         Cmd::Pin { file } => vec!["pin".into(), file.to_string_lossy().into_owned()],
         Cmd::UnpinAll => w("unpin-all"),
         Cmd::RestoreClipboard => w("restore-clipboard"),
@@ -348,6 +444,8 @@ fn words(cmd: &Cmd) -> Vec<String> {
         | Cmd::Manpage { .. }
         | Cmd::ServeClipboard { .. }
         | Cmd::Setup { .. }
+        | Cmd::Service { .. }
+        | Cmd::Window { .. }
         | Cmd::Models { .. }
         | Cmd::OcrWorker { .. } => Vec::new(),
     }
@@ -365,6 +463,8 @@ pub enum Action {
     },
     Completions(Shell),
     Setup(Choice),
+    Service(crate::service::Step),
+    Window(Request),
     Manpage(Option<PathBuf>),
     ServeClipboard {
         mime: String,
@@ -372,8 +472,42 @@ pub enum Action {
     },
 }
 
+const WINDOW_USAGE: &str = "window needs --list or a window to capture: --app-id, --title or --id";
+
+fn window_request(
+    list: bool,
+    query: Query,
+    output: Option<&Path>,
+    copy: bool,
+) -> Result<Request, String> {
+    match (list, query.is_empty()) {
+        (true, _) => Ok(Request::List),
+        (false, true) => Err(WINDOW_USAGE.to_owned()),
+        (false, false) => Ok(Request::Capture {
+            query,
+            output: Output::from_arg(output),
+            copy,
+        }),
+    }
+}
+
 pub fn action(cli: &Cli) -> Result<Action, String> {
     match &cli.command {
+        Cmd::Window {
+            list,
+            app_id,
+            title,
+            id,
+            output,
+            copy,
+        } => {
+            let query = Query {
+                app_id: app_id.clone(),
+                title: title.clone(),
+                id: id.clone(),
+            };
+            window_request(*list, query, output.as_deref(), *copy).map(Action::Window)
+        }
         Cmd::Completions { shell } => Ok(Action::Completions(*shell)),
         Cmd::Models { install } => Ok(Action::Models { install: *install }),
         Cmd::OcrWorker {
@@ -386,6 +520,7 @@ pub fn action(cli: &Cli) -> Result<Action, String> {
             image: image.clone(),
         }),
         Cmd::Manpage { dir } => Ok(Action::Manpage(dir.clone())),
+        Cmd::Service { step } => Ok(Action::Service(*step)),
         Cmd::Setup { compositor, all } => Ok(Action::Setup(match (compositor, all) {
             (_, true) => Choice::All,
             (Some(target), false) => Choice::Only(*target),
@@ -441,9 +576,25 @@ mod tests {
         assert!(matches!(
             parse("gif"),
             Ok(Action::Run(Invocation::Send(Command::Open {
-                kind: Kind::Gif
+                kind: Kind::Gif,
+                mode: None
             })))
         ));
+        assert!(matches!(
+            parse("open --mode window"),
+            Ok(Action::Run(Invocation::Send(Command::Open {
+                kind: Kind::Photo,
+                mode: Some(Mode::Window)
+            })))
+        ));
+        assert!(matches!(
+            parse("record --mode screen"),
+            Ok(Action::Run(Invocation::Send(Command::Open {
+                kind: Kind::Video,
+                mode: Some(Mode::Screen)
+            })))
+        ));
+        assert!(parse("open --mode sideways").is_err());
         assert!(matches!(
             parse("mode window"),
             Ok(Action::Run(Invocation::Send(Command::Mode {
@@ -497,6 +648,53 @@ mod tests {
         assert!(parse("setup --compositor kwin").is_err());
         assert!(parse("setup --compositor sway --all").is_err());
         assert!(parse("setup sway").is_err());
+    }
+
+    #[test]
+    fn parses_window() {
+        assert!(matches!(
+            parse("window --list"),
+            Ok(Action::Window(Request::List))
+        ));
+        match parse("window --app-id foot --title log -o -") {
+            Ok(Action::Window(Request::Capture {
+                query,
+                output,
+                copy,
+            })) => {
+                assert_eq!(query.app_id.as_deref(), Some("foot"));
+                assert_eq!(query.title.as_deref(), Some("log"));
+                assert_eq!(query.id, None);
+                assert_eq!(output, Output::Stdout);
+                assert!(!copy);
+            }
+            _ => panic!("window --app-id"),
+        }
+        match parse("window --id abc --output /tmp/a.png --copy") {
+            Ok(Action::Window(Request::Capture {
+                query,
+                output,
+                copy,
+            })) => {
+                assert_eq!(query.id.as_deref(), Some("abc"));
+                assert_eq!(output, Output::File(PathBuf::from("/tmp/a.png")));
+                assert!(copy);
+            }
+            _ => panic!("window --id"),
+        }
+        assert!(matches!(
+            parse("window --title docs"),
+            Ok(Action::Window(Request::Capture {
+                output: Output::Folder,
+                copy: false,
+                ..
+            }))
+        ));
+        assert_eq!(parse("window").err().as_deref(), Some(WINDOW_USAGE));
+        assert_eq!(parse("window --copy").err().as_deref(), Some(WINDOW_USAGE));
+        assert!(parse("window --list --app-id foot").is_err());
+        assert!(parse("window --list -o a.png").is_err());
+        assert!(parse("window foot").is_err());
     }
 
     #[test]

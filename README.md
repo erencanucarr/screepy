@@ -1,4 +1,3 @@
-| `screepy models [--install]` | Show or download the OCR models for Japanese, Chinese and Korean |
 <div align="center">
 
 <img src="assets/logo/screepy.svg" width="104" alt="screepy logo">
@@ -184,7 +183,7 @@ compositor, or `screepy setup --all` to print them for every supported one. The 
 starts by itself on the first capture.
 
 Each selection mode can have its own key: `screepy open` selects an area, `screepy screen`
-captures the focused screen right away, and `screepy open && screepy mode window` opens the
+captures the focused screen right away, and `screepy open --mode window` opens the
 overlay in window mode, where you click the window to capture. Window mode needs Hyprland or
 Sway.
 
@@ -194,7 +193,7 @@ Sway.
 ```ini
 bind = , Print, exec, screepy open
 bind = SHIFT, Print, exec, screepy screen
-bind = SUPER, Print, exec, screepy open && screepy mode window
+bind = SUPER, Print, exec, screepy open --mode window
 bind = CTRL, Print, exec, screepy record
 bind = CTRL SHIFT, Print, exec, screepy gif
 bind = ALT, Print, exec, screepy scroll
@@ -214,7 +213,7 @@ local function shot(cmd) return hl.dsp.exec_cmd("screepy " .. cmd) end
 
 hl.bind("Print", shot("open"))
 hl.bind("SHIFT + Print", shot("screen"))
-hl.bind("SUPER + Print", shot("open && screepy mode window"))
+hl.bind("SUPER + Print", shot("open --mode window"))
 hl.bind("CTRL + Print", shot("record"))
 hl.bind("CTRL + SHIFT + Print", shot("gif"))
 hl.bind("ALT + Print", shot("scroll"))
@@ -232,7 +231,7 @@ hl.layer_rule({ name = "screepy", match = { namespace = "^screepy" }, no_anim = 
 ```ini
 bindsym Print exec screepy open
 bindsym Shift+Print exec screepy screen
-bindsym Mod4+Print exec 'screepy open && screepy mode window'
+bindsym Mod4+Print exec screepy open --mode window
 bindsym Ctrl+Print exec screepy record
 bindsym Ctrl+Shift+Print exec screepy gif
 bindsym Alt+Print exec screepy scroll
@@ -297,6 +296,25 @@ riverctl map normal Super+Shift Q spawn "screepy qr"
 
 </details>
 
+### Start with your session (optional)
+
+Nothing else is needed: the daemon starts on the first capture and stays running. If you'd
+rather have it start with your graphical session, so even the first capture opens instantly,
+run it as a systemd user service:
+
+```sh
+screepy service enable    # start with the session from now on
+screepy service status    # where the unit is and whether it runs
+screepy service disable   # back to starting on the first capture
+```
+
+The `.deb`, `.rpm` and Arch packages install the unit; with a tarball or a source build
+`screepy service enable` writes one for you. The service needs a session that activates
+`graphical-session.target` and passes `WAYLAND_DISPLAY` to systemd, as uwsm and most
+compositors' systemd integration do; `screepy service enable` tells you if something is
+missing. With Nix, the Home Manager module runs the service for you
+(`programs.screepy.systemd.enable`).
+
 ## Usage
 
 With your keys bound (see [above](#bind-your-keys)), these are the commands and shortcuts.
@@ -307,8 +325,10 @@ With your keys bound (see [above](#bind-your-keys)), these are the commands and 
 | Command | What it does |
 |---|---|
 | `screepy open` | Open the overlay for a screenshot |
+| `screepy open --mode window` | Open it in window mode (also `region`, `screen`; works with `record`, `gif`, `text`, `qr`, `scroll`) |
 | `screepy screen` | Save and copy the focused screen right away |
 | `screepy screen --all` | Save and copy every display in one image |
+| `screepy window --app-id <id>` | Capture one window's own contents, even when it is covered (also `--title`, `--id`, `--list`, `-o <file>`, `--copy`) |
 | `screepy scroll` | Scrolling (long) screenshot |
 | `screepy record` · `gif` | Start a recording, or stop the running one |
 | `screepy text` | Recognise text in an area |
@@ -318,10 +338,12 @@ With your keys bound (see [above](#bind-your-keys)), these are the commands and 
 | `screepy mode region\|window\|screen` | Switch the open overlay's selection mode |
 | `screepy pin <file>` | Pin any image to the screen |
 | `screepy unpin-all` | Close every pin |
+| `screepy service enable\|disable\|status` | Optionally run the daemon as a systemd user service |
 | `screepy restore-clipboard` | Put back what was on the clipboard before the last capture |
 | `screepy reload` | Reload the config (it also reloads by itself on change) |
 | `screepy daemon` · `quit` · `ping` | Run, stop or check the daemon |
 | `screepy setup` | Print key bindings for your compositor |
+| `screepy models [--install]` | Show or download the OCR models for Japanese, Chinese and Korean |
 | `screepy completions <shell>` | Print a bash, zsh, fish, elvish or PowerShell completion |
 
 Exit status: `0` success, `1` failure or no daemon running, `2` invalid arguments.
@@ -364,6 +386,25 @@ Exit status: `0` success, `1` failure or no daemon running, `2` invalid argument
 <kbd>Ctrl</kbd><kbd>S</kbd> to save as, <kbd>O</kbd> to open, <kbd>Esc</kbd> to close, right-click for a menu.
 
 </details>
+
+### Capture a window from a script
+
+`screepy window` captures one window's own contents without the overlay, without focusing or
+raising it, and without whatever covers it on screen. It is made for scripts and AI agents
+that need to look at an app under test while you keep working in another window. It runs on
+its own, with no daemon.
+
+```sh
+screepy window --list                         # identifier, app id and title, tab-separated
+screepy window --app-id foot -o shot.png      # app id, exact, ignoring case
+screepy window --title "settings" -o - | …    # title substring, PNG on standard output
+screepy window --id <identifier> --copy       # save in the screenshots folder, print the path, copy
+```
+
+The filters combine and must match exactly one window; otherwise the command exits with
+status `1` and lists what matched. The cursor is not painted. The compositor has to offer
+`ext_foreign_toplevel_list_v1`, `ext_foreign_toplevel_image_capture_source_manager_v1` and
+`ext_image_copy_capture_manager_v1`, which Hyprland and Sway 1.12 do.
 
 ## Configuration
 

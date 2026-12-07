@@ -50,6 +50,7 @@ target/debug/screepy quit
 | `src/clipboard.rs` | wl-clipboard-rs copy helpers (served by a detached `screepy serve-clipboard` helper so the clipboard outlives the daemon), `copy_path` by extension, `snapshot`/`restore`/`discard` (previous clipboard kept in `$XDG_RUNTIME_DIR/screepy-clip/`) |
 | `src/desk.rs` | Desktop integration: open, show in folder (FileManager1, `xdg-open` fallback), portal FileChooser save dialog |
 | `src/notify.rs` | `notify-send` wrapper |
+| `src/window.rs` | `screepy window`: list toplevels, pick one by app id/title/identifier, capture it in the calling process |
 | `src/deliver.rs` | Save + copy + show result for photos (plain, copy-only, delayed, full screen) |
 | `src/qr.rs` | QR scan with `zbarimg`, scratch images in `$XDG_RUNTIME_DIR` |
 | `src/ui/paint.rs` | `PaintArea`: a widget that draws with a `GtkSnapshot` closure |

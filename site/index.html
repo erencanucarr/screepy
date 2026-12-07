@@ -51,7 +51,7 @@
 <nav class="side" id="side" aria-label="Navigation">
   <a class="brand-block tip" data-tip="screepy" href="#overview">
     <span class="mark"><img src="../assets/logo/screepy.svg" alt=""></span>
-    <span class="brand-text fades"><b>screepy</b><small>v0.1.7 · for Wayland</small></span>
+    <span class="brand-text fades"><b>screepy</b><small>v0.1.8 · for Wayland</small></span>
   </a>
   <span class="side-pill" aria-hidden="true"></span>
   <div class="group">
@@ -275,7 +275,7 @@ install -Dm755 target/release/screepy ~/.local/bin/screepy</pre></div>
 
       <div data-panel="k-hypr" data-file="~/.config/hypr/hyprland.conf"><div class="code"><pre>bind = , Print, exec, screepy open
 bind = SHIFT, Print, exec, screepy screen
-bind = SUPER, Print, exec, screepy open &amp;&amp; screepy mode window
+bind = SUPER, Print, exec, screepy open --mode window
 bind = CTRL, Print, exec, screepy record
 bind = CTRL SHIFT, Print, exec, screepy gif
 bind = ALT, Print, exec, screepy scroll
@@ -288,7 +288,7 @@ layerrule = noanim, ^screepy</pre></div></div>
 
 hl.bind("Print", shot("open"))
 hl.bind("SHIFT + Print", shot("screen"))
-hl.bind("SUPER + Print", shot("open &amp;&amp; screepy mode window"))
+hl.bind("SUPER + Print", shot("open --mode window"))
 hl.bind("CTRL + Print", shot("record"))
 hl.bind("CTRL + SHIFT + Print", shot("gif"))
 hl.bind("ALT + Print", shot("scroll"))
@@ -299,7 +299,7 @@ hl.layer_rule({ name = "screepy", match = { namespace = "^screepy" }, no_anim = 
 
       <div data-panel="k-sway" data-file="~/.config/sway/config" hidden><div class="code"><pre>bindsym Print exec screepy open
 bindsym Shift+Print exec screepy screen
-bindsym Mod4+Print exec 'screepy open &amp;&amp; screepy mode window'
+bindsym Mod4+Print exec screepy open --mode window
 bindsym Ctrl+Print exec screepy record
 bindsym Ctrl+Shift+Print exec screepy gif
 bindsym Alt+Print exec screepy scroll
@@ -349,8 +349,10 @@ riverctl map normal Super+Shift Q spawn "screepy qr"</pre></div>
       <div class="card"><table>
         <tr><th>Capture</th><th></th></tr>
         <tr><td><code>screepy open</code></td><td>overlay for a screenshot</td></tr>
+        <tr><td><code>screepy open --mode window</code></td><td>open straight in window mode; <code>--mode</code> also works with <code>record</code>, <code>gif</code>, <code>text</code>, <code>qr</code> and <code>scroll</code></td></tr>
         <tr><td><code>screepy screen</code></td><td>save and copy the focused screen right away</td></tr>
         <tr><td><code>screepy screen --all</code></td><td>save and copy every display in one image</td></tr>
+        <tr><td><code>screepy window --app-id &lt;id&gt;</code></td><td>capture one window's own contents, even when it is covered, without focusing it; made for scripts and AI agents (also <code>--title</code>, <code>--id</code>, <code>--list</code>, <code>-o &lt;file&gt;</code>, <code>--copy</code>)</td></tr>
         <tr><td><code>screepy mode window</code></td><td>switch the open overlay to window mode, or <code>region</code>, <code>screen</code></td></tr>
         <tr><td><code>screepy record</code> <code>gif</code></td><td>start a recording, or stop the running one</td></tr>
         <tr><td><code>screepy scroll</code></td><td>scrolling (long) screenshot</td></tr>
@@ -364,9 +366,29 @@ riverctl map normal Super+Shift Q spawn "screepy qr"</pre></div>
         <tr><td><code>screepy stop</code> <code>cancel</code></td><td>finish or cancel a recording</td></tr>
         <tr><td><code>screepy restore-clipboard</code></td><td>undo the last clipboard change</td></tr>
         <tr><td><code>screepy setup</code></td><td>print key bindings for your compositor</td></tr>
+        <tr><td><code>screepy service enable</code></td><td>optionally start the daemon with your session (also <code>disable</code>, <code>status</code>)</td></tr>
         <tr><td><code>screepy models [--install]</code></td><td>show or download the OCR models for Japanese, Chinese and Korean</td></tr>
         <tr><td><code>screepy ping</code> <code>quit</code></td><td>check or stop the daemon</td></tr>
       </table></div>
+    </div>
+
+    <h3 id="service">Start with your session (optional)</h3>
+    <p class="sub">Nothing else is needed: the daemon starts on the first capture and stays running. If you'd rather have it start with your graphical session, so even the first capture opens instantly, run it as a systemd user service.</p>
+    <div class="cols">
+      <div class="card">
+        <div class="title"><h4>Turn it on or off</h4><span class="meta">any distribution</span></div>
+        <div class="code"><pre>screepy service enable    <span class="c"># start with the session from now on</span>
+screepy service status    <span class="c"># where the unit is and whether it runs</span>
+screepy service disable   <span class="c"># back to starting on the first capture</span></pre></div>
+      </div>
+      <div class="card">
+        <div class="title"><h4>Good to know</h4></div>
+        <div class="body"><ul class="cfg-rules">
+          <li>The <code>.deb</code>, <code>.rpm</code> and Arch packages install the unit. With a tarball or a source build, <code>screepy service enable</code> writes one for you, and <code>disable</code> removes it again.</li>
+          <li>The service needs a session that activates <code>graphical-session.target</code> and passes <code>WAYLAND_DISPLAY</code> to systemd, as uwsm and most compositors' systemd integration do. <code>enable</code> tells you if something is missing.</li>
+          <li>With Nix, the Home Manager module runs the service for you: <a href="#cfg-nix-systemd"><code>programs.screepy.systemd.enable</code></a>.</li>
+        </ul></div>
+      </div>
     </div>
   </section>
 
@@ -706,7 +728,18 @@ accent = "#2B8AA3"      };</pre></div>
       <li>
         <span class="dot ok"></span>
         <div class="card">
-          <div class="title"><h4>v0.1.7</h4><span class="badge ok"><svg><use href="#i-check"/></svg>latest</span><span class="meta">6 Dec 2026</span></div>
+          <div class="title"><h4>v0.1.8</h4><span class="badge ok"><svg><use href="#i-check"/></svg>latest</span><span class="meta">7 Dec 2026</span></div>
+          <div class="body"><ul>
+            <li><code>screepy window</code> captures one window's own contents from a script, even when it is covered or on another workspace, without raising it.</li>
+            <li><code>--mode window</code> opens the overlay straight in a selection mode, and a <code>mode</code> sent while the overlay is opening is no longer lost (<a href="https://github.com/erencanucarr/screepy/issues/8">#8</a>).</li>
+            <li><code>screepy service enable</code> optionally runs the daemon as a systemd user service; the packages ship the unit.</li>
+          </ul></div>
+        </div>
+      </li>
+      <li>
+        <span class="dot"></span>
+        <div class="card">
+          <div class="title"><h4>v0.1.7</h4><span class="meta">6 Dec 2026</span></div>
           <div class="body"><ul>
             <li>Video and GIF recording works on COSMIC and other compositors without <code>wlr-screencopy</code> (<a href="https://github.com/erencanucarr/screepy/pull/6">#6</a>).</li>
             <li><code>screepy setup</code> prints a key for window mode: <code>screepy open &amp;&amp; screepy mode window</code>.</li>

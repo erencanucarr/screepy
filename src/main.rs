@@ -49,6 +49,23 @@ fn main() -> ExitCode {
             print!("{}", screepy::setup::run(choice));
             ExitCode::SUCCESS
         }
+        Ok(Action::Service(step)) => match screepy::service::run(step) {
+            Ok(report) => {
+                print!("{report}");
+                ExitCode::SUCCESS
+            }
+            Err(e) => {
+                eprintln!("screepy: {e:#}");
+                ExitCode::FAILURE
+            }
+        },
+        Ok(Action::Window(request)) => match screepy::window::run(&request) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("screepy: {e:#}");
+                ExitCode::FAILURE
+            }
+        },
         Ok(Action::ServeClipboard { mime, sensitive }) => {
             let mut data = Vec::new();
             if let Err(e) = std::io::Read::read_to_end(&mut std::io::stdin(), &mut data) {

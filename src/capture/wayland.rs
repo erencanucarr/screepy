@@ -7,10 +7,16 @@ use anyhow::{Context, Result, anyhow, bail};
 use image::RgbaImage;
 use rustix::event::{PollFd, PollFlags};
 use wayland_client::backend::WaylandError;
-use wayland_client::globals::{GlobalListContents, registry_queue_init};
+use wayland_client::globals::{GlobalList, GlobalListContents, registry_queue_init};
 use wayland_client::protocol::{wl_buffer, wl_output, wl_registry, wl_shm, wl_shm_pool};
-use wayland_client::{Connection, Dispatch, EventQueue, Proxy, QueueHandle, WEnum, delegate_noop};
+use wayland_client::{
+    Connection, Dispatch, EventQueue, Proxy, QueueHandle, WEnum, delegate_noop, event_created_child,
+};
+use wayland_protocols::ext::foreign_toplevel_list::v1::client::{
+    ext_foreign_toplevel_handle_v1 as ext_handle, ext_foreign_toplevel_list_v1 as ext_list,
+};
 use wayland_protocols::ext::image_capture_source::v1::client::{
+    ext_foreign_toplevel_image_capture_source_manager_v1 as ext_window_source,
     ext_image_capture_source_v1, ext_output_image_capture_source_manager_v1 as ext_source,
 };
 use wayland_protocols::ext::image_copy_capture::v1::client::{
@@ -37,6 +43,7 @@ struct State {
     transform: Option<wl_output::Transform>,
     ready: bool,
     failed: bool,
+    toplevels: Vec<Seen>,
 }
 
 struct Shm {
@@ -237,20 +244,35 @@ fn grab_ext(
     let Some((sources, manager)) = &g.ext else {
         bail!("ext-image-copy-capture unavailable");
     };
+    let source = sources.create_source(output, &queue.handle(), ());
+    let img = copy_source(&g.shm, manager, &source, queue, state);
+    source.destroy();
+    img
+}
+
+fn copy_source(
+    shm: &Shm,
+    manager: &ext_manager::ExtImageCopyCaptureManagerV1,
+    source: &ext_image_capture_source_v1::ExtImageCaptureSourceV1,
+    queue: &mut EventQueue<State>,
+    state: &mut State,
+) -> Result<RgbaImage> {
     let qh = queue.handle();
-    let source = sources.create_source(output, &qh, ());
-    let session = manager.create_session(&source, ext_manager::Options::empty(), &qh, ());
+    let session = manager.create_session(source, ext_manager::Options::empty(), &qh, ());
     wait(queue, state, |s| s.session_done || s.stopped)?;
     if state.stopped {
         bail!("capture session stopped");
     }
     let (w, h) = state.size.ok_or_else(|| anyhow!("no buffer size"))?;
+    if w == 0 || h == 0 {
+        bail!("the capture source has no size");
+    }
     let format = PREFERRED
         .into_iter()
         .find(|f| state.formats.contains(f))
         .ok_or_else(|| anyhow!("no supported shm format"))?;
     let buf = make_buffer(
-        &g.shm,
+        shm,
         &qh,
         Layout {
             format,
@@ -267,7 +289,6 @@ fn grab_ext(
     wait(queue, state, |s| s.ready || s.failed)?;
     frame.destroy();
     session.destroy();
-    source.destroy();
     if state.failed {
         bail!("ext-image-copy-capture failed");
     }
@@ -532,6 +553,115 @@ impl Drop for Stream {
     }
 }
 
+// ---- windows
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Toplevel {
+    pub id: String,
+    pub app_id: String,
+    pub title: String,
+}
+
+struct Seen {
+    handle: ext_handle::ExtForeignToplevelHandleV1,
+    info: Toplevel,
+    closed: bool,
+}
+
+type WindowCapture = (
+    ext_window_source::ExtForeignToplevelImageCaptureSourceManagerV1,
+    ext_manager::ExtImageCopyCaptureManagerV1,
+);
+
+struct Windows {
+    queue: EventQueue<State>,
+    state: State,
+    shm: Shm,
+    capture: Option<WindowCapture>,
+    _list: ext_list::ExtForeignToplevelListV1,
+    _conn: Connection,
+}
+
+fn lacking(globals: &GlobalList, wanted: &[&'static str]) -> Vec<&'static str> {
+    globals.contents().with_list(|list| {
+        wanted
+            .iter()
+            .copied()
+            .filter(|w| !list.iter().any(|g| g.interface == *w))
+            .collect()
+    })
+}
+
+fn window_protocols(capture: bool) -> Vec<&'static str> {
+    let mut wanted = vec![ext_list::ExtForeignToplevelListV1::interface().name];
+    if capture {
+        wanted.push(
+            ext_window_source::ExtForeignToplevelImageCaptureSourceManagerV1::interface().name,
+        );
+        wanted.push(ext_manager::ExtImageCopyCaptureManagerV1::interface().name);
+    }
+    wanted
+}
+
+fn connect_windows(capture: bool) -> Result<Windows> {
+    let conn = Connection::connect_to_env().context("no wayland connection")?;
+    let (globals, mut queue) = registry_queue_init::<State>(&conn)?;
+    let missing = lacking(&globals, &window_protocols(capture));
+    if !missing.is_empty() {
+        bail!(
+            "this compositor does not offer {}; capture an area or the screen with \
+`screepy open` or `screepy screen` instead",
+            missing.join(", ")
+        );
+    }
+    let qh = queue.handle();
+    let shm = Shm {
+        shm: globals.bind(&qh, 1..=1, ())?,
+    };
+    let list = globals.bind(&qh, 1..=1, ())?;
+    let capture = if capture {
+        Some((globals.bind(&qh, 1..=1, ())?, globals.bind(&qh, 1..=1, ())?))
+    } else {
+        None
+    };
+    let mut state = State::default();
+    queue.roundtrip(&mut state)?;
+    queue.roundtrip(&mut state)?;
+    Ok(Windows {
+        queue,
+        state,
+        shm,
+        capture,
+        _list: list,
+        _conn: conn,
+    })
+}
+
+pub fn toplevels(capture: bool) -> Result<Vec<Toplevel>> {
+    let w = connect_windows(capture)?;
+    let open = w.state.toplevels.iter().filter(|s| !s.closed);
+    Ok(open.map(|s| s.info.clone()).collect())
+}
+
+pub fn grab_toplevel(id: &str) -> Result<RgbaImage> {
+    let mut w = connect_windows(true)?;
+    let Some((sources, manager)) = &w.capture else {
+        bail!("window capture unavailable");
+    };
+    let handle = w
+        .state
+        .toplevels
+        .iter()
+        .find(|s| !s.closed && s.info.id == id)
+        .map(|s| s.handle.clone())
+        .ok_or_else(|| anyhow!("window {id} is gone"))?;
+    let source = sources.create_source(&handle, &w.queue.handle(), ());
+    let img = copy_source(&w.shm, manager, &source, &mut w.queue, &mut w.state);
+    source.destroy();
+    let _ = w.queue.flush();
+    img
+}
+
 // ---- dispatch
 
 impl Dispatch<wl_registry::WlRegistry, GlobalListContents> for State {
@@ -646,6 +776,51 @@ impl Dispatch<wlr_frame::ZwlrScreencopyFrameV1, ()> for State {
     }
 }
 
+impl Dispatch<ext_list::ExtForeignToplevelListV1, ()> for State {
+    fn event(
+        state: &mut Self,
+        _: &ext_list::ExtForeignToplevelListV1,
+        event: ext_list::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let ext_list::Event::Toplevel { toplevel } = event {
+            state.toplevels.push(Seen {
+                handle: toplevel,
+                info: Toplevel::default(),
+                closed: false,
+            });
+        }
+    }
+
+    event_created_child!(State, ext_list::ExtForeignToplevelListV1, [
+        ext_list::EVT_TOPLEVEL_OPCODE => (ext_handle::ExtForeignToplevelHandleV1, ()),
+    ]);
+}
+
+impl Dispatch<ext_handle::ExtForeignToplevelHandleV1, ()> for State {
+    fn event(
+        state: &mut Self,
+        proxy: &ext_handle::ExtForeignToplevelHandleV1,
+        event: ext_handle::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        let Some(seen) = state.toplevels.iter_mut().find(|s| &s.handle == proxy) else {
+            return;
+        };
+        match event {
+            ext_handle::Event::Identifier { identifier } => seen.info.id = identifier,
+            ext_handle::Event::AppId { app_id } => seen.info.app_id = app_id,
+            ext_handle::Event::Title { title } => seen.info.title = title,
+            ext_handle::Event::Closed => seen.closed = true,
+            _ => {}
+        }
+    }
+}
+
 delegate_noop!(State: ignore wl_shm::WlShm);
 delegate_noop!(State: ignore wl_shm_pool::WlShmPool);
 delegate_noop!(State: ignore wl_buffer::WlBuffer);
@@ -653,3 +828,4 @@ delegate_noop!(State: ext_source::ExtOutputImageCaptureSourceManagerV1);
 delegate_noop!(State: ext_image_capture_source_v1::ExtImageCaptureSourceV1);
 delegate_noop!(State: ext_manager::ExtImageCopyCaptureManagerV1);
 delegate_noop!(State: wlr_manager::ZwlrScreencopyManagerV1);
+delegate_noop!(State: ext_window_source::ExtForeignToplevelImageCaptureSourceManagerV1);

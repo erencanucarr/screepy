@@ -91,6 +91,7 @@ rustPlatform.buildRustPackage {
       ../assets
       ../examples
       ../LICENSE
+      ../packaging/screepy.service
     ];
   };
 

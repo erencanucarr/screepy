@@ -71,9 +71,21 @@ mod tests {
             Kind::Text,
             Kind::Qr,
         ] {
-            assert!(should_show(&send(Command::Open { kind }), true, false));
-            assert!(!should_show(&send(Command::Open { kind }), false, false));
-            assert!(!should_show(&send(Command::Open { kind }), true, true));
+            assert!(should_show(
+                &send(Command::Open { kind, mode: None }),
+                true,
+                false
+            ));
+            assert!(!should_show(
+                &send(Command::Open { kind, mode: None }),
+                false,
+                false
+            ));
+            assert!(!should_show(
+                &send(Command::Open { kind, mode: None }),
+                true,
+                true
+            ));
         }
         assert!(should_show(&send(Command::Screen), true, false));
         assert!(!should_show(&send(Command::Screen), false, false));
