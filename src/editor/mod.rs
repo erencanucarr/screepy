@@ -16,7 +16,7 @@ use crate::ui::widgets::pill_label;
 use crate::{files, notify, ocr};
 
 use bar::{Cmd, EditBar, View};
-use mark::{Edges, FONTS, History, PIXELS, RADII};
+use mark::{Edges, FONTS, History, PIXELS, RADII, REDACT};
 pub use mark::{Mark, Shape, Tool};
 use render::{BlurCache, Painter};
 
@@ -709,6 +709,12 @@ impl Editor {
             Tool::Pen => mk(Tool::Pen, w, Shape::Path(vec![p])),
             Tool::Highlighter => mk(Tool::Highlighter, w * 4.0 + 4.0, Shape::Path(vec![p])),
             Tool::Blur => mk(Tool::Blur, PIXELS[size], Shape::Span(p, p)),
+            Tool::Redact => Mark {
+                tool: Tool::Redact,
+                color: REDACT,
+                width: 0.0,
+                shape: Shape::Span(p, p),
+            },
             t => mk(t, w, Shape::Span(p, p)),
         };
         st.live = Some(live);
@@ -738,7 +744,9 @@ impl Editor {
                         Shape::Path(pts) => pts.push(p),
                         Shape::Span(a, b) => {
                             *b = if shift && l.tool != Tool::Blur {
-                                mark::snap(*a, p, matches!(l.tool, Tool::Rect | Tool::Ellipse))
+                                let square =
+                                    matches!(l.tool, Tool::Rect | Tool::Ellipse | Tool::Redact);
+                                mark::snap(*a, p, square)
                             } else {
                                 p
                             };

@@ -161,7 +161,7 @@ annotation toolbar; finish with `overlay.deliver_photo(flattened, copy_only)`, p
 editing on Esc when opened from the editor).
 
 Implemented: `editor/mark.rs` (pure mark model, hit testing, snapping, selection edges,
-undo history), `editor/render.rs` (GSK drawing of marks, pixelate cache, flatten at device
+undo history), `editor/render.rs` (GSK drawing of marks, pixelate cache, redact fill, flatten at device
 resolution through the window's renderer), `editor/bar.rs` (edit toolbar, full / compact /
 stacked layout, colour popover, placement below / above / inside the selection) and
 `editor/mod.rs` (the `Editor` overlay layer). The editor takes every canvas pointer event

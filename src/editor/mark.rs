@@ -15,10 +15,11 @@ pub enum Tool {
     Step,
     Text,
     Blur,
+    Redact,
 }
 
 impl Tool {
-    pub const ALL: [Tool; 10] = [
+    pub const ALL: [Tool; 11] = [
         Tool::Select,
         Tool::Pen,
         Tool::Highlighter,
@@ -29,6 +30,7 @@ impl Tool {
         Tool::Step,
         Tool::Text,
         Tool::Blur,
+        Tool::Redact,
     ];
 
     pub fn name(self) -> &'static str {
@@ -43,6 +45,7 @@ impl Tool {
             Tool::Step => "step",
             Tool::Text => "text",
             Tool::Blur => "blur",
+            Tool::Redact => "redact",
         }
     }
 
@@ -58,17 +61,28 @@ impl Tool {
             Tool::Step => 'n',
             Tool::Text => 't',
             Tool::Blur => 'b',
+            Tool::Redact => 'x',
         }
     }
 
     pub fn from_key(c: char) -> Option<Tool> {
         Tool::ALL.into_iter().find(|t| t.key() == c)
     }
+
+    pub fn area(self) -> bool {
+        matches!(self, Tool::Blur | Tool::Redact)
+    }
 }
 
 pub const FONTS: [f64; 3] = [15.0, 21.0, 30.0];
 pub const RADII: [f64; 3] = [10.0, 13.0, 17.0];
 pub const PIXELS: [f64; 3] = [6.0, 10.0, 16.0];
+pub const REDACT: Color = Color {
+    r: 0.0,
+    g: 0.0,
+    b: 0.0,
+    a: 1.0,
+};
 
 // ---- marks
 
@@ -140,7 +154,7 @@ impl Mark {
             Shape::Step { at, r, .. } => Rect::new(at.x - r, at.y - r, r * 2.0, r * 2.0),
             Shape::Text { at, w, h, .. } => Rect::new(at.x, at.y, *w, *h),
             Shape::Span(a, b) => {
-                let pad = if self.tool == Tool::Blur {
+                let pad = if self.tool.area() {
                     0.0
                 } else {
                     self.width / 2.0
@@ -212,7 +226,10 @@ impl Mark {
 }
 
 pub fn mark_at(marks: &[Mark], p: Point) -> Option<usize> {
-    marks.iter().rposition(|m| m.hit(p))
+    marks
+        .iter()
+        .rposition(|m| m.tool == Tool::Redact && m.hit(p))
+        .or_else(|| marks.iter().rposition(|m| m.hit(p)))
 }
 
 pub fn next_step(marks: &[Mark]) -> u32 {
@@ -424,6 +441,8 @@ mod tests {
         assert_eq!(r.bounds(), Rect::new(8.0, 8.0, 24.0, 34.0));
         let b = span(Tool::Blur, (30.0, 40.0), (10.0, 10.0), 6.0);
         assert_eq!(b.bounds(), Rect::new(10.0, 10.0, 20.0, 30.0));
+        let x = span(Tool::Redact, (30.0, 40.0), (10.0, 10.0), 0.0);
+        assert_eq!(x.bounds(), Rect::new(10.0, 10.0, 20.0, 30.0));
         let p = Mark {
             tool: Tool::Pen,
             color: RED,
@@ -450,6 +469,17 @@ mod tests {
         assert_eq!(mark_at(&marks, Point::new(200.0, 200.0)), None);
         assert_eq!(next_step(&marks), 3);
         assert_eq!(next_step(&[]), 1);
+    }
+
+    #[test]
+    fn redactions_are_picked_before_marks_drawn_later() {
+        let marks = vec![
+            span(Tool::Redact, (0.0, 0.0), (50.0, 50.0), 0.0),
+            span(Tool::Rect, (10.0, 10.0), (40.0, 40.0), 2.0),
+        ];
+        assert_eq!(mark_at(&marks, Point::new(20.0, 20.0)), Some(0));
+        assert_eq!(mark_at(&marks[1..], Point::new(20.0, 20.0)), Some(0));
+        assert_eq!(Tool::from_key('x'), Some(Tool::Redact));
     }
 
     #[test]

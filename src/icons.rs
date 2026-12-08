@@ -33,6 +33,7 @@ icons!(
     "qr",
     "record",
     "rect",
+    "redact",
     "redo",
     "region",
     "save",

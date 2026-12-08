@@ -514,9 +514,9 @@ screepy screen --all</pre></div></div>
 
   <section id="annotate" data-related="pins ocr theme">
     <h2>Annotate</h2>
-    <p class="sub">Draw on a screenshot before it is saved: point at things, number the steps, blur what shouldn't be seen.</p>
+    <p class="sub">Draw on a screenshot before it is saved: point at things, number the steps, black out what shouldn't be seen.</p>
 
-    <figure class="figure"><img src="../docs/screenshots/editor-dark.png" width="1600" height="900" alt="The annotation editor with arrows, shapes and text on a screenshot" loading="lazy"><figcaption><b>Annotation editor</b>Pen, highlighter, arrows, shapes, numbered steps, text and blur, with undo and movable marks.</figcaption></figure>
+    <figure class="figure"><img src="../docs/screenshots/editor-dark.png" width="1600" height="900" alt="The annotation editor with arrows, shapes and text on a screenshot" loading="lazy"><figcaption><b>Annotation editor</b>Pen, highlighter, arrows, shapes, numbered steps, text, pixelate and redact, with undo and movable marks.</figcaption></figure>
 
     <h3 id="annotate-start">Open the editor</h3>
     <p>There is nothing to open. Select an area for a photo with <code>screepy open</code> and the toolbar appears next to the selection. Draw if you want to, then press <kbd>Enter</kbd>. The selection itself can still be moved and resized while you edit.</p>
@@ -533,7 +533,8 @@ screepy screen --all</pre></div></div>
         <tr><td><kbd>E</kbd></td><td>ellipse</td></tr>
         <tr><td><kbd>N</kbd></td><td>numbered step</td></tr>
         <tr><td><kbd>T</kbd></td><td>text</td></tr>
-        <tr><td><kbd>B</kbd></td><td>blur</td></tr>
+        <tr><td><kbd>B</kbd></td><td>pixelate (not for secrets)</td></tr>
+        <tr><td><kbd>X</kbd></td><td>redact: a solid box</td></tr>
       </table></div>
       <div class="card"><div class="title"><h4>Adjust</h4></div><table>
         <tr><td><kbd>V</kbd></td><td>select a mark and move it</td></tr>
@@ -546,6 +547,9 @@ screepy screen --all</pre></div></div>
         <tr><td><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>Z</kbd></td><td>redo</td></tr>
       </table></div>
     </div>
+
+    <h3 id="annotate-redact">Hiding secrets</h3>
+    <p>Use <b>redact</b> (<kbd>X</kbd>) for passwords, tokens, keys and anything else that must not be read. It paints a solid, fully opaque box, black unless you select it and pick another colour, and the saved or copied image holds only that colour there: redactions sit above every other mark and the pixels underneath are not kept anywhere in the file. <b>Pixelate</b> (<kbd>B</kbd>) only averages the pixels into coarse blocks, which tools such as Depix can partly reverse for text, so keep it for faces, backgrounds and other things that just need to be less distracting.</p>
 
     <h3 id="annotate-finish">Finish</h3>
     <div class="card"><table>
@@ -1023,7 +1027,8 @@ screepy completions fish &gt; ~/.config/fish/completions/screepy.fish</pre></div
       </table></div>
       <div class="card"><div class="title"><h4>Editor</h4></div><table>
         <tr><td><kbd>P</kbd> <kbd>H</kbd> <kbd>L</kbd> <kbd>A</kbd></td><td>pen, highlighter, line, arrow</td></tr>
-        <tr><td><kbd>R</kbd> <kbd>E</kbd> <kbd>N</kbd> <kbd>T</kbd> <kbd>B</kbd></td><td>rectangle, ellipse, step, text, blur</td></tr>
+        <tr><td><kbd>R</kbd> <kbd>E</kbd> <kbd>N</kbd> <kbd>T</kbd></td><td>rectangle, ellipse, step, text</td></tr>
+        <tr><td><kbd>B</kbd> <kbd>X</kbd></td><td>pixelate, redact</td></tr>
         <tr><td><kbd>V</kbd> <kbd>Del</kbd></td><td>move, delete a mark</td></tr>
         <tr><td><kbd>1</kbd>–<kbd>8</kbd> <kbd>I</kbd></td><td>colour, eyedropper</td></tr>
         <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>thinner, thicker</td></tr>

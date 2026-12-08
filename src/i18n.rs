@@ -170,7 +170,8 @@ pub static EN: Strings = Strings {
         ("ellipse", "Ellipse"),
         ("step", "Numbered step"),
         ("text", "Text"),
-        ("blur", "Blur"),
+        ("blur", "Pixelate (not safe for secrets, use Redact)"),
+        ("redact", "Redact (solid box)"),
         ("undo", "Undo"),
         ("redo", "Redo"),
         ("copy", "Copy"),
@@ -314,7 +315,11 @@ pub static TR: Strings = Strings {
         ("ellipse", "Elips"),
         ("step", "Numaralı adım"),
         ("text", "Yazı"),
-        ("blur", "Bulanıklaştır"),
+        (
+            "blur",
+            "Pikselleştir (gizli bilgi için güvenli değil, Karart'ı kullan)",
+        ),
+        ("redact", "Karart (dolu kutu)"),
         ("undo", "Geri al"),
         ("redo", "Yinele"),
         ("copy", "Kopyala"),
@@ -559,7 +564,7 @@ mod tests {
         for (k, v) in en.iter().chain(tr.iter()) {
             assert!(!v.trim().is_empty(), "empty string for {k}");
         }
-        assert_eq!(EN.tips.len(), 36);
+        assert_eq!(EN.tips.len(), 37);
         assert_eq!((EN.lang, TR.lang), ("en", "tr"));
     }
 

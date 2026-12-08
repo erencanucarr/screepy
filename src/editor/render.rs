@@ -63,6 +63,38 @@ pub fn pixelate(img: &RgbaImage, x: f64, y: f64, w: f64, h: f64, nx: u32, ny: u3
     out
 }
 
+// ---- redact
+
+pub fn cover(r: &Rect, sx: f64, sy: f64) -> (i64, i64, i64, i64) {
+    (
+        (r.x * sx).floor() as i64,
+        (r.y * sy).floor() as i64,
+        (r.right() * sx).ceil() as i64,
+        (r.bottom() * sy).ceil() as i64,
+    )
+}
+
+pub fn solid(c: Color) -> image::Rgba<u8> {
+    let b = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
+    image::Rgba([b(c.r), b(c.g), b(c.b), 255])
+}
+
+pub fn redact(img: &mut RgbaImage, origin: (i64, i64), scale: (f64, f64), marks: &[Mark]) {
+    let (w, h) = (i64::from(img.width()), i64::from(img.height()));
+    for m in marks {
+        let (Tool::Redact, Shape::Span(a, b)) = (m.tool, &m.shape) else {
+            continue;
+        };
+        let (x1, y1, x2, y2) = cover(&Rect::from_points(*a, *b), scale.0, scale.1);
+        let px = solid(m.color);
+        for y in (y1 - origin.1).max(0)..(y2 - origin.1).min(h) {
+            for x in (x1 - origin.0).max(0)..(x2 - origin.0).min(w) {
+                img.put_pixel(x as u32, y as u32, px);
+            }
+        }
+    }
+}
+
 fn texture_of(img: &RgbaImage) -> gdk::Texture {
     let bytes = glib::Bytes::from(img.as_raw().as_slice());
     gdk::MemoryTexture::new(
@@ -186,6 +218,17 @@ impl Painter<'_> {
                     draw::texture_nearest(s, &tex, &r);
                 }
             }
+            (Shape::Span(a, b), Tool::Redact) => {
+                let k = self.k.max(f64::MIN_POSITIVE);
+                let (x1, y1, x2, y2) = cover(&Rect::from_points(*a, *b), k, k);
+                let r = Rect::new(
+                    x1 as f64 / k,
+                    y1 as f64 / k,
+                    (x2 - x1) as f64 / k,
+                    (y2 - y1) as f64 / k,
+                );
+                draw::fill(s, &r, m.color.with_alpha(1.0));
+            }
             (Shape::Span(a, b), _) => {
                 let st = stroke(m.width, gsk::LineCap::Round, gsk::LineJoin::Round);
                 s.append_stroke(&polyline(&[*a, *b]), &st, &c);
@@ -265,7 +308,8 @@ impl Painter<'_> {
         marks: impl Iterator<Item = &'m Mark>,
     ) {
         s.push_clip(&draw::rect(page.x, page.y, page.w, page.h));
-        for m in marks {
+        let (over, under): (Vec<&Mark>, Vec<&Mark>) = marks.partition(|m| m.tool == Tool::Redact);
+        for m in under.into_iter().chain(over) {
             self.mark(s, m);
         }
         s.pop();
@@ -285,11 +329,12 @@ pub fn flatten(
     let (fw, fh) = (painter.frame.width(), painter.frame.height());
     let s = gtk4::Snapshot::new();
     s.append_texture(texture, &draw::rect(0.0, 0.0, f64::from(fw), f64::from(fh)));
-    s.save();
-    s.scale(
-        (f64::from(fw) / view.0.max(1.0)) as f32,
-        (f64::from(fh) / view.1.max(1.0)) as f32,
+    let scale = (
+        f64::from(fw) / view.0.max(1.0),
+        f64::from(fh) / view.1.max(1.0),
     );
+    s.save();
+    s.scale(scale.0 as f32, scale.1 as f32);
     let page = Rect::new(
         f64::from(crop.x) / painter.k,
         f64::from(crop.y) / painter.k,
@@ -319,6 +364,12 @@ pub fn flatten(
     for p in img.pixels_mut() {
         p.0[3] = 255;
     }
+    redact(
+        &mut img,
+        (i64::from(crop.x), i64::from(crop.y)),
+        scale,
+        marks,
+    );
     Some(img)
 }
 
@@ -356,6 +407,87 @@ mod tests {
         assert_eq!(out.get_pixel(1, 0).0, [200, 200, 200, 255]);
         let one = pixelate(&img, 0.0, 0.0, 4.0, 2.0, 1, 1);
         assert_eq!(one.get_pixel(0, 0).0, [100, 100, 100, 255]);
+    }
+
+    const BLACK: Color = Color {
+        r: 0.0,
+        g: 0.0,
+        b: 0.0,
+        a: 1.0,
+    };
+
+    fn pattern(w: u32, h: u32) -> RgbaImage {
+        RgbaImage::from_fn(w, h, |x, y| {
+            image::Rgba([
+                (x * 7 + 3) as u8,
+                (y * 11 + 5) as u8,
+                ((x ^ y) * 13 + 1) as u8,
+                255,
+            ])
+        })
+    }
+
+    fn box_mark(a: (f64, f64), b: (f64, f64), color: Color) -> Mark {
+        Mark {
+            tool: Tool::Redact,
+            color,
+            width: 0.0,
+            shape: Shape::Span(Point::new(a.0, a.1), Point::new(b.0, b.1)),
+        }
+    }
+
+    #[test]
+    fn redact_leaves_only_the_fill_colour() {
+        let before = pattern(64, 48);
+        assert!(before.pixels().all(|p| p.0 != [0, 0, 0, 255]));
+        let mut img = before.clone();
+        let m = box_mark((40.0, 30.0), (10.0, 8.0), BLACK);
+        redact(&mut img, (0, 0), (1.0, 1.0), &[m]);
+        for (x, y, p) in img.enumerate_pixels() {
+            if (10..40).contains(&x) && (8..30).contains(&y) {
+                assert_eq!(p.0, [0, 0, 0, 255], "inside at {x},{y}");
+            } else {
+                assert_eq!(p, before.get_pixel(x, y), "outside at {x},{y}");
+            }
+        }
+    }
+
+    #[test]
+    fn redact_ignores_ink_alpha_and_covers_partial_pixels() {
+        let ink = Color {
+            r: 1.0,
+            g: 0.0,
+            b: 0.5,
+            a: 0.2,
+        };
+        assert_eq!(solid(ink).0, [255, 0, 128, 255]);
+        let before = pattern(40, 40);
+        let mut img = before.clone();
+        let m = box_mark((10.3, 10.6), (15.2, 14.1), ink);
+        assert_eq!(cover(&m.bounds(), 1.5, 1.5), (15, 15, 23, 22));
+        redact(&mut img, (10, 10), (1.5, 1.5), &[m]);
+        for (x, y, p) in img.enumerate_pixels() {
+            if (5..13).contains(&x) && (5..12).contains(&y) {
+                assert_eq!(p.0, [255, 0, 128, 255], "inside at {x},{y}");
+            } else {
+                assert_eq!(p, before.get_pixel(x, y), "outside at {x},{y}");
+            }
+        }
+    }
+
+    #[test]
+    fn redact_clamps_to_the_image_and_skips_other_marks() {
+        let before = pattern(8, 8);
+        let mut img = before.clone();
+        let blur = Mark {
+            tool: Tool::Blur,
+            ..box_mark((0.0, 0.0), (8.0, 8.0), BLACK)
+        };
+        redact(&mut img, (0, 0), (1.0, 1.0), &[blur]);
+        assert_eq!(img, before);
+        let all = box_mark((-50.0, -50.0), (500.0, 500.0), BLACK);
+        redact(&mut img, (4, 4), (1.0, 1.0), &[all]);
+        assert!(img.pixels().all(|p| p.0 == [0, 0, 0, 255]));
     }
 
     #[test]

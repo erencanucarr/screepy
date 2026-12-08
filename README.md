@@ -26,7 +26,7 @@ that area as a video or GIF.
 ## Features
 
 - **Capture** an area, a window or the whole screen, across every monitor, from a frozen frame.
-- **Annotate** with pen, arrows, shapes, numbered steps, text and blur.
+- **Annotate** with pen, arrows, shapes, numbered steps, text, pixelate and a solid redact box.
 - **Copy text off the screen** (OCR), Japanese, Chinese and Korean included, or read QR codes.
 - **Record** MP4 or GIF, with optional desktop audio.
 - **Pin** any shot or image above your windows.

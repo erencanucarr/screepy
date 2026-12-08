@@ -326,7 +326,7 @@ mod tests {
     fn layout_collapses_with_room() {
         let m = Metrics::default();
         assert_eq!(layout_for(2000.0, &m, 7), Layout::Full);
-        assert_eq!(layout_for(650.0, &m, 7), Layout::Compact);
+        assert_eq!(layout_for(690.0, &m, 7), Layout::Compact);
         assert_eq!(layout_for(400.0, &m, 7), Layout::Stacked);
     }
 
