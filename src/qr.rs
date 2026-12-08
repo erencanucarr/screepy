@@ -131,7 +131,11 @@ pub fn scan(app: &Rc<App>, img: RgbaImage, area: Area) {
                 let why = crate::tools::missing(&e).map(t.missing).unwrap_or_default();
                 notify::send(t.app, t.qr_failed, &why);
             }
-            Err(_) => notify::send(t.app, t.qr_failed, ""),
+            Err(_) => notify::failure(
+                t.app,
+                t.qr_failed,
+                &anyhow::anyhow!("the QR thread crashed"),
+            ),
         }
     });
 }

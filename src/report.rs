@@ -44,7 +44,7 @@ pub struct Facts {
     pub kwin: bool,
     pub portal: bool,
     pub tools: Vec<Tool>,
-    pub daemon: bool,
+    pub daemon: Option<String>,
     pub service: String,
     pub log_path: String,
     pub log: Vec<String>,
@@ -148,6 +148,15 @@ fn rows(out: &mut String, label: &str, lines: &[String]) {
     }
 }
 
+fn daemon_line(f: &Facts) -> String {
+    match f.daemon.as_deref() {
+        None => "not running".to_owned(),
+        Some(v) if v == f.version => format!("running ({v})"),
+        Some("") => "running (an older version; restart it with `screepy quit`)".to_owned(),
+        Some(v) => format!("running ({v}; restart it with `screepy quit`)"),
+    }
+}
+
 pub fn render(f: &Facts) -> String {
     let mut out = String::from("```text\n");
     rows(&mut out, "screepy", std::slice::from_ref(&f.version));
@@ -192,8 +201,7 @@ pub fn render(f: &Facts) -> String {
         })
         .collect();
     rows(&mut out, "tools", &tools);
-    let daemon = if f.daemon { "running" } else { "not running" };
-    rows(&mut out, "daemon", &[daemon.to_owned()]);
+    rows(&mut out, "daemon", &[daemon_line(f)]);
     rows(&mut out, "service", std::slice::from_ref(&f.service));
     let shown = f.log.len();
     rows(
@@ -305,7 +313,10 @@ pub fn collect() -> Facts {
         kwin: kwin::present(),
         portal,
         tools: TOOLS.iter().map(|(name, flag)| tool(name, *flag)).collect(),
-        daemon: ipc::send(&ipc::Command::Ping).is_ok_and(|r| r.ok),
+        daemon: ipc::send(&ipc::Command::Ping)
+            .ok()
+            .filter(|r| r.ok)
+            .map(|r| r.version),
         service: service::summary(),
         log_path: log::path().map_or_else(|| "unknown".to_owned(), |p| p.display().to_string()),
         log: log::tail(LOG_LINES),
@@ -423,7 +434,7 @@ mod tests {
                     version: None,
                 },
             ],
-            daemon: true,
+            daemon: Some("0.1.8".into()),
             service: "unit not installed, enabled: disabled, active: inactive".into(),
             log_path: "/home/u/.local/state/screepy/screepy.log".into(),
             log: vec![
@@ -450,9 +461,30 @@ mod tests {
         assert!(text.contains("tools        ffmpeg       7.1 (/usr/bin/ffmpeg)\n"));
         assert!(text.contains("             grim         found (/usr/bin/grim)\n"));
         assert!(text.contains("             wf-recorder  missing\n"));
-        assert!(text.contains("daemon       running\n"));
+        assert!(text.contains("daemon       running (0.1.8)\n"));
         assert!(text.contains("(last 2 lines)\n"));
         assert!(text.contains("grim failed '''\n"));
+    }
+
+    #[test]
+    fn report_flags_a_daemon_from_another_version() {
+        let older = Facts {
+            daemon: Some(String::new()),
+            ..facts()
+        };
+        assert!(
+            render(&older).contains(
+                "daemon       running (an older version; restart it with `screepy quit`)\n"
+            )
+        );
+        let other = Facts {
+            daemon: Some("0.1.7".into()),
+            ..facts()
+        };
+        assert!(
+            render(&other)
+                .contains("daemon       running (0.1.7; restart it with `screepy quit`)\n")
+        );
     }
 
     #[test]
@@ -461,7 +493,7 @@ mod tests {
             protocols: Err("no wayland connection".into()),
             log: Vec::new(),
             wayland: false,
-            daemon: false,
+            daemon: None,
             ..facts()
         };
         let text = render(&f);

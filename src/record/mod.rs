@@ -696,9 +696,8 @@ impl Recorder {
         let file = match file {
             Ok(f) => f,
             Err(e) => {
-                crate::log_error!("{e:#}");
                 self.end();
-                notify::send(app.t.app_rec, app.t.rec_failed, "");
+                notify::failure(app.t.app_rec, app.t.rec_failed, &e);
                 return;
             }
         };
@@ -728,9 +727,10 @@ impl Recorder {
             Ok(handle) => {
                 se.worker.replace(Some(handle));
             }
-            Err(_) => {
+            Err(e) => {
                 self.end();
-                notify::send(app.t.app_rec, app.t.rec_failed, "");
+                let e = anyhow::Error::new(e).context("cannot start the recording thread");
+                notify::failure(app.t.app_rec, app.t.rec_failed, &e);
             }
         }
     }
@@ -832,7 +832,11 @@ impl Recorder {
                             let why = crate::tools::missing(&e).map(t.missing).unwrap_or_default();
                             notify::send(t.app_rec, t.rec_failed, &why);
                         }
-                        Err(_) => notify::send(t.app_rec, t.rec_failed, ""),
+                        Err(_) => notify::failure(
+                            t.app_rec,
+                            t.rec_failed,
+                            &anyhow::anyhow!("the encoding thread crashed"),
+                        ),
                     }
                 });
             }

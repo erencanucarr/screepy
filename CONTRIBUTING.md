@@ -23,6 +23,9 @@ When something fails, reproduce it, run `screepy log --report` and paste the blo
 into your issue. It replaces your home directory with `~` and removes your user name; read
 it before you post it.
 
+After upgrading screepy, run `screepy quit` once so the next capture starts the new daemon; an
+old one keeps running until then.
+
 ## Building from source
 
 You need Rust 1.94 or newer and the GTK 4 development files.

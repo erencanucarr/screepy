@@ -8,6 +8,8 @@ use anyhow::{Context, Result};
 use gtk4::{gio, glib, prelude::*};
 use serde::{Deserialize, Serialize};
 
+use crate::shot::Kind;
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Appearance {
@@ -29,6 +31,7 @@ pub struct Folders {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Video {
+    pub enable: bool,
     pub fps: u32,
     pub quality: u32,
 }
@@ -36,6 +39,7 @@ pub struct Video {
 impl Default for Video {
     fn default() -> Self {
         Self {
+            enable: true,
             fps: 60,
             quality: 20,
         }
@@ -45,6 +49,7 @@ impl Default for Video {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Gif {
+    pub enable: bool,
     pub fps: u32,
     pub max_width: u32,
 }
@@ -52,6 +57,7 @@ pub struct Gif {
 impl Default for Gif {
     fn default() -> Self {
         Self {
+            enable: true,
             fps: 15,
             max_width: 960,
         }
@@ -254,6 +260,30 @@ impl Config {
         self
     }
 
+    pub fn switch(kind: Kind) -> Option<&'static str> {
+        match kind {
+            Kind::Photo | Kind::Scroll => None,
+            Kind::Video => Some("video.enable"),
+            Kind::Gif => Some("gif.enable"),
+            Kind::Text => Some("ocr.enable"),
+            Kind::Qr => Some("qr.enable"),
+        }
+    }
+
+    pub fn offers(&self, kind: Kind) -> bool {
+        match kind {
+            Kind::Photo | Kind::Scroll => true,
+            Kind::Video => self.video.enable,
+            Kind::Gif => self.gif.enable,
+            Kind::Text => self.ocr.enable,
+            Kind::Qr => self.qr.enable,
+        }
+    }
+
+    pub fn kinds(&self) -> Vec<Kind> {
+        Kind::ALL.into_iter().filter(|k| self.offers(*k)).collect()
+    }
+
     pub fn try_load() -> Result<Self> {
         let path = Self::path();
         let text = match std::fs::read_to_string(&path) {
@@ -341,8 +371,52 @@ mod tests {
         assert_eq!((d.gif.fps, d.gif.max_width), (15, 960));
         assert_eq!((d.scroll.interval, d.scroll.max_height), (150, 30000));
         assert!(d.ocr.enable && d.qr.enable);
+        assert!(d.video.enable && d.gif.enable);
+        assert_eq!(d.kinds(), Kind::ALL);
         assert_eq!(d.ocr.languages, ["eng"]);
         assert_eq!(d.folders, Folders::default());
+    }
+
+    #[test]
+    fn kinds_can_be_turned_off() {
+        let c = Config::parse("[video]\nenable = false\nfps = 30\n").unwrap();
+        assert!(!c.video.enable);
+        assert_eq!(c.video.fps, 30);
+        assert!(c.gif.enable);
+        assert!(!c.offers(Kind::Video));
+        assert!(c.offers(Kind::Gif));
+        assert_eq!(
+            c.kinds(),
+            [Kind::Photo, Kind::Scroll, Kind::Gif, Kind::Text, Kind::Qr]
+        );
+        let c = Config::parse("[gif]\nenable = false\n").unwrap();
+        assert!(c.video.enable && !c.gif.enable);
+        assert_eq!(c.gif.max_width, 960);
+        assert_eq!(
+            c.kinds(),
+            [Kind::Photo, Kind::Scroll, Kind::Video, Kind::Text, Kind::Qr]
+        );
+        let c = Config::parse(
+            "[video]\nenable = false\n[gif]\nenable = false\n[ocr]\nenable = false\n[qr]\nenable = false\n",
+        )
+        .unwrap();
+        assert_eq!(c.kinds(), [Kind::Photo, Kind::Scroll]);
+        assert!(Config::parse("[video]\nenable = 1\n").is_err());
+    }
+
+    #[test]
+    fn every_optional_kind_has_a_switch() {
+        for kind in Kind::ALL {
+            let optional = !matches!(kind, Kind::Photo | Kind::Scroll);
+            assert_eq!(Config::switch(kind).is_some(), optional);
+        }
+        let text = Config::default_toml();
+        for kind in Kind::ALL {
+            if let Some((table, key)) = Config::switch(kind).and_then(|s| s.split_once('.')) {
+                let body = text.split(&format!("[{table}]\n")).nth(1).unwrap();
+                assert!(body.starts_with(&format!("{key} = true\n")));
+            }
+        }
     }
 
     #[test]
@@ -370,6 +444,7 @@ bar = "#F2151C25"
         assert_eq!(
             c.gif,
             Gif {
+                enable: true,
                 fps: 15,
                 max_width: 640
             }

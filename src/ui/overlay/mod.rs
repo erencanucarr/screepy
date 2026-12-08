@@ -162,16 +162,7 @@ impl Overlay {
             })
             .collect();
 
-        let config = app.config.borrow();
-        let kinds: Vec<Kind> = Kind::ALL
-            .into_iter()
-            .filter(|k| match k {
-                Kind::Text => config.ocr.enable,
-                Kind::Qr => config.qr.enable,
-                _ => true,
-            })
-            .collect();
-        drop(config);
+        let kinds = app.config.borrow().kinds();
         let prefs = app.prefs.get();
 
         let slot: Rc<RefCell<Option<WeakOverlay>>> = Rc::new(RefCell::new(None));

@@ -325,9 +325,11 @@ fn config_section() -> String {
   pictures          folder in the XDG pictures directory (default \"Screenshots\", localised)
   videos            folder in the XDG videos directory (default \"Screen Recordings\", localised)
   [video]
+  enable            offer the video kind (default {video})
   fps               recording frame rate, {vfr} (default {vfps})
   quality           x264 CRF, {vqr}, lower is better (default {vq})
   [gif]
+  enable            offer the GIF kind (default {gif})
   fps               GIF frame rate, {gfr} (default {gfps})
   maxWidth          maximum GIF width in pixels, {gwr} (default {gw})
   [ocr]
@@ -367,10 +369,12 @@ fn config_section() -> String {
     [theme.light]
     accent = \"#2B8AA3\"",
         appearance = "auto",
+        video = d.video.enable,
         vfr = range(VIDEO_FPS),
         vfps = d.video.fps,
         vqr = range(VIDEO_QUALITY),
         vq = d.video.quality,
+        gif = d.gif.enable,
         gfr = range(GIF_FPS),
         gfps = d.gif.fps,
         gwr = range(GIF_WIDTH),

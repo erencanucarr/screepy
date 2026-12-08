@@ -81,11 +81,13 @@ in
           };
 
           video = {
+            enable = opt types.bool "Whether the video kind is offered (default true).";
             fps = opt (types.ints.between 1 240) "Frame rate of video recordings (default 60).";
             quality = opt (types.ints.between 0 51) "x264 CRF; lower means higher quality and larger files (default 20).";
           };
 
           gif = {
+            enable = opt types.bool "Whether the GIF kind is offered (default true).";
             fps = opt (types.ints.between 1 50) "Frame rate of GIF recordings (default 15).";
             maxWidth = opt (types.ints.between 16 7680) "Maximum GIF width in pixels (default 960).";
           };

@@ -180,6 +180,10 @@ fn status() -> String {
     out
 }
 
+pub fn active() -> bool {
+    state(&["is-active", UNIT]) == "active"
+}
+
 pub fn summary() -> String {
     let unit = installed_unit().map_or_else(
         || "unit not installed".to_owned(),

@@ -26,6 +26,8 @@ pub struct Strings {
     pub save_copy: &'static str,
     pub ocr_off: &'static str,
     pub qr_off: &'static str,
+    pub video_off: &'static str,
+    pub gif_off: &'static str,
     pub text_failed: &'static str,
     pub qr_failed: &'static str,
     pub no_text: &'static str,
@@ -94,6 +96,16 @@ impl Strings {
             .iter()
             .find(|(k, _)| *k == kind)
             .map_or("", |(_, v)| v)
+    }
+
+    pub fn kind_off(&self, kind: Kind) -> &'static str {
+        match kind {
+            Kind::Photo | Kind::Scroll => "",
+            Kind::Video => self.video_off,
+            Kind::Gif => self.gif_off,
+            Kind::Text => self.ocr_off,
+            Kind::Qr => self.qr_off,
+        }
     }
 
     pub fn kind_tip(&self, kind: Kind) -> &'static str {
@@ -192,6 +204,8 @@ pub static EN: Strings = Strings {
     save_copy: "Save and copy",
     ocr_off: "Text recognition is turned off",
     qr_off: "QR reading is turned off",
+    video_off: "Video recording is turned off",
+    gif_off: "GIF recording is turned off",
     text_failed: "Could not read text",
     qr_failed: "Could not read the QR code",
     no_text: "No text",
@@ -342,6 +356,8 @@ pub static TR: Strings = Strings {
     save_copy: "Kaydet ve kopyala",
     ocr_off: "Yazı okuma kapalı",
     qr_off: "QR okuma kapalı",
+    video_off: "Video kaydı kapalı",
+    gif_off: "GIF kaydı kapalı",
     text_failed: "Yazı okunamadı",
     qr_failed: "QR kod okunamadı",
     no_text: "Yazı yok",
@@ -448,6 +464,8 @@ mod tests {
             save_copy,
             ocr_off,
             qr_off,
+            video_off,
+            gif_off,
             text_failed,
             qr_failed,
             no_text,

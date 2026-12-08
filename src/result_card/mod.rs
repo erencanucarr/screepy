@@ -738,9 +738,9 @@ impl Card {
     fn copy(&self) {
         let Some(p) = self.file() else { return };
         if let Err(e) = clipboard::copy_path(&p) {
-            crate::log_error!("{e:#}");
-            if let Some(app) = self.app() {
-                notify::send(app.t.app, app.t.failed, "");
+            match self.app() {
+                Some(app) => notify::failure(app.t.app, app.t.failed, &e),
+                None => crate::log_error!("{e:#}"),
             }
             return;
         }

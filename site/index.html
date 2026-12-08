@@ -669,6 +669,7 @@ languages = ["eng", "jpn"]   <span class="c"># jpn, chi_sim, chi_tra, kor</span>
         <table>
           <tr><td><a href="#cfg-video-fps"><code>video.fps</code></a></td><td>frames per second, default <code>60</code>; 30 is plenty for most screen recordings</td></tr>
           <tr><td><a href="#cfg-video-quality"><code>video.quality</code></a></td><td>x264 quality, default <code>20</code>; lower is better and bigger</td></tr>
+          <tr><td><a href="#cfg-video-enable"><code>video.enable</code></a></td><td>set to <code>false</code> to turn video recording off</td></tr>
         </table>
       </div>
       <div class="card">
@@ -677,6 +678,7 @@ languages = ["eng", "jpn"]   <span class="c"># jpn, chi_sim, chi_tra, kor</span>
         <table>
           <tr><td><a href="#cfg-gif-fps"><code>gif.fps</code></a></td><td>frames per second, default <code>15</code>; 10–15 is a good range</td></tr>
           <tr><td><a href="#cfg-gif-maxwidth"><code>gif.maxWidth</code></a></td><td>widest a GIF can be, default <code>960</code> px; wider recordings are scaled down</td></tr>
+          <tr><td><a href="#cfg-gif-enable"><code>gif.enable</code></a></td><td>set to <code>false</code> to turn GIF recording off</td></tr>
         </table>
       </div>
     </div>
@@ -1112,6 +1114,10 @@ accent = "#5FB3C8"</pre></div>
 
     <div class="cfg-group" id="cfg-video">
       <div class="cfg-head"><h3>Video</h3><code>[video]</code></div>
+      <div class="setting" id="cfg-video-enable">
+        <div class="k"><code>video.enable</code><span class="def">default <code>true</code></span><span class="vals">true · false</span></div>
+        <div class="d"><p>Set to <code>false</code> to turn video recording off. The video kind then leaves the capture bar, and <code>screepy record</code> shows a notice instead.</p></div>
+      </div>
       <div class="setting" id="cfg-video-fps">
         <div class="k"><code>video.fps</code><span class="def">default <code>60</code></span><span class="vals">1–240</span></div>
         <div class="d"><p>Frames per second of MP4 recordings. Higher is smoother but takes more CPU and makes bigger files. 30 is plenty for most screen recordings.</p></div>
@@ -1124,6 +1130,10 @@ accent = "#5FB3C8"</pre></div>
 
     <div class="cfg-group" id="cfg-gif">
       <div class="cfg-head"><h3>GIF</h3><code>[gif]</code></div>
+      <div class="setting" id="cfg-gif-enable">
+        <div class="k"><code>gif.enable</code><span class="def">default <code>true</code></span><span class="vals">true · false</span></div>
+        <div class="d"><p>Set to <code>false</code> to turn GIF recording off. The GIF kind then leaves the capture bar, and <code>screepy gif</code> shows a notice instead.</p></div>
+      </div>
       <div class="setting" id="cfg-gif-fps">
         <div class="k"><code>gif.fps</code><span class="def">default <code>15</code></span><span class="vals">1–50</span></div>
         <div class="d"><p>Frames per second of GIF recordings. GIFs grow quickly with every extra frame, so 10–15 is a good range.</p></div>
@@ -1138,7 +1148,7 @@ accent = "#5FB3C8"</pre></div>
       <div class="cfg-head"><h3>Text recognition</h3><code>[ocr]</code></div>
       <div class="setting" id="cfg-ocr-enable">
         <div class="k"><code>ocr.enable</code><span class="def">default <code>true</code></span><span class="vals">true · false</span></div>
-        <div class="d"><p>Set to <code>false</code> to turn text recognition off. Choosing the text kind then shows a notice instead.</p></div>
+        <div class="d"><p>Set to <code>false</code> to turn text recognition off. The text kind then leaves the capture bar, and <code>screepy text</code> shows a notice instead.</p></div>
       </div>
       <div class="setting" id="cfg-ocr-languages">
         <div class="k"><code>ocr.languages</code><span class="def">default <code>["eng"]</code></span><span class="vals">list of codes</span></div>
@@ -1199,7 +1209,7 @@ tessedit_char_whitelist = "0123456789" <span class="c"># read digits only</span>
       <div class="cfg-head"><h3>QR</h3><code>[qr]</code></div>
       <div class="setting" id="cfg-qr-enable">
         <div class="k"><code>qr.enable</code><span class="def">default <code>true</code></span><span class="vals">true · false</span></div>
-        <div class="d"><p>Set to <code>false</code> to turn QR reading off. Choosing the QR kind then shows a notice instead.</p></div>
+        <div class="d"><p>Set to <code>false</code> to turn QR reading off. The QR kind then leaves the capture bar, and <code>screepy qr</code> shows a notice instead.</p></div>
       </div>
     </div>
 
@@ -1288,6 +1298,7 @@ accent = "#8E44AD"</pre></div>
       </div></details>
       <details open class="qa" id="q-log"><summary>How do I see what went wrong?<svg><use href="#i-chev"/></svg></summary><div class="detail">
         <p>Run <code>screepy log</code>. screepy writes its errors and warnings to <code>~/.local/state/screepy/screepy.log</code>, also when a key binding started the daemon; <code>screepy log --follow</code> keeps printing while you try again. For an issue, run <code>screepy log --report</code> and paste the block it prints: it has the version, your compositor, the capture protocols it offers, the helper tools and the last log lines, with your home directory and user name removed. More under <a href="#report">Reporting a problem</a>.</p>
+        <p>After upgrading screepy, run <code>screepy quit</code> once so the next capture starts the new daemon; an old one keeps running until then.</p>
       </div></details>
     </div>
 

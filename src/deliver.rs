@@ -75,11 +75,12 @@ pub fn photo(app: &Rc<App>, img: RgbaImage, copy_only: bool, what: String, area:
                 r.area = area;
                 app.card.show(&app, r);
             }
-            Ok(Err(e)) => {
-                crate::log_error!("{e:#}");
-                notify::send(t.app, t.save_failed, "");
-            }
-            Err(_) => notify::send(t.app, t.save_failed, ""),
+            Ok(Err(e)) => notify::failure(t.app, t.save_failed, &e),
+            Err(_) => notify::failure(
+                t.app,
+                t.save_failed,
+                &anyhow::anyhow!("the save thread crashed"),
+            ),
         }
     });
 }
@@ -92,7 +93,7 @@ pub fn grab(
     async move {
         gio::spawn_blocking(move || capture::grab_output(&output, comp.as_ref()))
             .await
-            .unwrap_or_else(|_| Err(anyhow::anyhow!("capture thread failed")))
+            .unwrap_or_else(|_| Err(anyhow::anyhow!("the capture thread crashed")))
     }
 }
 
@@ -114,7 +115,7 @@ pub fn delayed_photo(
             anyhow::Ok(capture::desktop(&outputs, &frames, k))
         })
         .await
-        .unwrap_or_else(|_| Err(anyhow::anyhow!("capture thread failed")));
+        .unwrap_or_else(|_| Err(anyhow::anyhow!("the capture thread crashed")));
         match job {
             Ok(frame) => photo(&app, frame.crop(crop), false, what, Some(area)),
             Err(e) => {
@@ -126,7 +127,11 @@ pub fn delayed_photo(
 
 pub fn screen(app: &Rc<App>) {
     let Some(monitor) = app.focused_monitor() else {
-        notify::send(app.t.app, app.t.failed, "");
+        notify::failure(
+            app.t.app,
+            app.t.failed,
+            &anyhow::anyhow!("no monitor found"),
+        );
         return;
     };
     let info = ui::output_info(&monitor);
@@ -156,7 +161,11 @@ pub fn screen(app: &Rc<App>) {
 pub fn screen_all(app: &Rc<App>) {
     let monitors = ui::monitors();
     if monitors.is_empty() {
-        notify::send(app.t.app, app.t.failed, "");
+        notify::failure(
+            app.t.app,
+            app.t.failed,
+            &anyhow::anyhow!("no monitor found"),
+        );
         return;
     }
     let outputs: Vec<OutputInfo> = monitors.iter().map(ui::output_info).collect();
@@ -176,7 +185,7 @@ pub fn screen_all(app: &Rc<App>) {
             anyhow::Ok(capture::desktop(&outputs, &frames, None))
         })
         .await
-        .unwrap_or_else(|_| Err(anyhow::anyhow!("capture thread failed")));
+        .unwrap_or_else(|_| Err(anyhow::anyhow!("the capture thread crashed")));
         app.set_capturing(false);
         match job {
             Ok(frame) => {

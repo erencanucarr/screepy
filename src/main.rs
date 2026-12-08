@@ -33,10 +33,14 @@ fn main() -> ExitCode {
             }
         }
         Ok(Action::Run(Invocation::Send(cmd))) => match ipc::send(&cmd) {
-            Ok(reply) if reply.ok => ExitCode::SUCCESS,
             Ok(reply) => {
-                screepy::log_error!("{}: {}", cmd.word(), reply.error);
-                ExitCode::FAILURE
+                ipc::warn_if_stale(&cmd, &reply);
+                if reply.ok {
+                    ExitCode::SUCCESS
+                } else {
+                    screepy::log_error!("{}: {}", cmd.word(), reply.error);
+                    ExitCode::FAILURE
+                }
             }
             Err(e) if !cmd.starts_daemon() => {
                 eprintln!("screepy: {e:#}");

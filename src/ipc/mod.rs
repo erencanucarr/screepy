@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::shot::{Kind, Mode};
 
-pub use client::send;
+pub use client::{Stale, send, stale, stale_message, warn_if_stale};
 pub use server::{listen, remove_socket};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -79,13 +79,18 @@ pub struct Reply {
     pub ok: bool,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub error: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub version: String,
 }
+
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 impl Reply {
     pub fn ok() -> Self {
         Self {
             ok: true,
             error: String::new(),
+            version: VERSION.to_owned(),
         }
     }
 
@@ -93,6 +98,7 @@ impl Reply {
         Self {
             ok: false,
             error: error.into(),
+            version: VERSION.to_owned(),
         }
     }
 }
@@ -285,6 +291,38 @@ mod tests {
         ];
         assert!(starts.iter().all(Command::starts_daemon));
         assert!(!idle.iter().any(Command::starts_daemon));
+    }
+
+    #[test]
+    fn replies_carry_the_daemon_version() {
+        let line = serde_json::to_string(&Reply::ok()).unwrap();
+        assert_eq!(line, format!(r#"{{"ok":true,"version":"{VERSION}"}}"#));
+        assert_eq!(serde_json::from_str::<Reply>(&line).unwrap(), Reply::ok());
+        let failed = Reply::err("no monitor found");
+        let line = serde_json::to_string(&failed).unwrap();
+        assert!(!line.contains('\n'));
+        assert_eq!(serde_json::from_str::<Reply>(&line).unwrap(), failed);
+    }
+
+    #[test]
+    fn replies_from_older_daemons_still_parse() {
+        let old = serde_json::from_str::<Reply>(r#"{"ok":true}"#).unwrap();
+        assert!(old.ok);
+        assert!(old.version.is_empty());
+        let old = serde_json::from_str::<Reply>(r#"{"ok":false,"error":"busy"}"#).unwrap();
+        assert_eq!(old.error, "busy");
+        assert!(old.version.is_empty());
+        let newer = r#"{"ok":true,"version":"9.9.9","extra":1}"#;
+        assert_eq!(
+            serde_json::from_str::<Reply>(newer).unwrap().version,
+            "9.9.9"
+        );
+        let bare = Reply {
+            ok: true,
+            error: String::new(),
+            version: String::new(),
+        };
+        assert_eq!(serde_json::to_string(&bare).unwrap(), r#"{"ok":true}"#);
     }
 
     #[test]

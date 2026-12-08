@@ -150,18 +150,19 @@ impl App {
             }
             return;
         }
-        let cfg = self.config.borrow();
-        if kind == Kind::Text && !cfg.ocr.enable {
-            notify::send(self.t.app, self.t.ocr_off, "");
+        if !self.config.borrow().offers(kind) {
+            if let Some(switch) = Config::switch(kind) {
+                crate::log_info!("{switch} is false, so the overlay stays closed");
+            }
+            notify::send(self.t.app, self.t.kind_off(kind), "");
             return;
         }
-        if kind == Kind::Qr && !cfg.qr.enable {
-            notify::send(self.t.app, self.t.qr_off, "");
-            return;
-        }
-        drop(cfg);
         let Some(monitor) = self.focused_monitor() else {
-            notify::send(self.t.app, self.t.failed, "");
+            notify::failure(
+                self.t.app,
+                self.t.failed,
+                &anyhow::anyhow!("no monitor found"),
+            );
             return;
         };
         let focused = ui::output_info(&monitor);
@@ -222,7 +223,11 @@ impl App {
                 Ok(Err(e)) => {
                     notify::failure(app.t.app, app.t.failed, &e);
                 }
-                Err(_) => notify::send(app.t.app, app.t.failed, ""),
+                Err(_) => notify::failure(
+                    app.t.app,
+                    app.t.failed,
+                    &anyhow::anyhow!("the capture thread crashed"),
+                ),
             }
         });
     }
