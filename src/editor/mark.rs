@@ -72,6 +72,38 @@ impl Tool {
     pub fn area(self) -> bool {
         matches!(self, Tool::Blur | Tool::Redact)
     }
+
+    pub fn index(self) -> usize {
+        self as usize
+    }
+
+    pub fn sized(self) -> bool {
+        !matches!(self, Tool::Select | Tool::Redact)
+    }
+
+    pub fn extent(self, size: f64) -> f64 {
+        let s = clamp_size(size);
+        match self {
+            Tool::Select | Tool::Redact => 0.0,
+            Tool::Highlighter => s * 4.0 + 4.0,
+            Tool::Blur => scale(s, &PIXELS),
+            Tool::Step => scale(s, &RADII),
+            Tool::Text => scale(s, &FONTS),
+            _ => s,
+        }
+    }
+
+    pub fn size_of(self, extent: f64) -> f64 {
+        let s = match self {
+            Tool::Select | Tool::Redact => SIZE_MIN,
+            Tool::Highlighter => (extent - 4.0) / 4.0,
+            Tool::Blur => unscale(extent, &PIXELS),
+            Tool::Step => unscale(extent, &RADII),
+            Tool::Text => unscale(extent, &FONTS),
+            _ => extent,
+        };
+        clamp_size((s * 100.0).round() / 100.0)
+    }
 }
 
 pub const FONTS: [f64; 3] = [15.0, 21.0, 30.0];
@@ -83,6 +115,49 @@ pub const REDACT: Color = Color {
     b: 0.0,
     a: 1.0,
 };
+
+// ---- sizes
+
+pub const SIZE_MIN: f64 = 1.0;
+pub const SIZE_MAX: f64 = 64.0;
+const STOPS: [f64; 3] = [2.0, 4.0, 8.0];
+
+pub fn clamp_size(s: f64) -> f64 {
+    if s.is_finite() {
+        s.clamp(SIZE_MIN, SIZE_MAX)
+    } else {
+        SIZE_MIN
+    }
+}
+
+pub fn step_size(s: f64, d: i32) -> f64 {
+    let s = clamp_size(s);
+    if d == 0 {
+        return s;
+    }
+    let from = if d > 0 { s.floor() } else { s.ceil() };
+    clamp_size(from + f64::from(d))
+}
+
+pub fn preset(sizes: &[f64], s: f64) -> Option<usize> {
+    sizes
+        .iter()
+        .position(|v| (clamp_size(*v) - s).abs() < 0.005)
+}
+
+fn slope(i: usize, table: &[f64; 3]) -> f64 {
+    (table[i + 1] - table[i]) / (STOPS[i + 1] - STOPS[i])
+}
+
+fn scale(s: f64, table: &[f64; 3]) -> f64 {
+    let i = usize::from(s > STOPS[1]);
+    table[i] + (s - STOPS[i]) * slope(i, table)
+}
+
+fn unscale(v: f64, table: &[f64; 3]) -> f64 {
+    let i = usize::from(v > table[1]);
+    STOPS[i] + (v - table[i]) / slope(i, table)
+}
 
 // ---- marks
 
@@ -216,6 +291,34 @@ impl Mark {
         }
     }
 
+    pub fn size(&self) -> Option<f64> {
+        match &self.shape {
+            Shape::Step { r, .. } => Some(Tool::Step.size_of(*r)),
+            Shape::Text { size, .. } => Some(Tool::Text.size_of(*size)),
+            _ if self.tool.sized() => Some(self.tool.size_of(self.width)),
+            _ => None,
+        }
+    }
+
+    pub fn resized(&self, size: f64) -> Mark {
+        let mut m = self.clone();
+        match &mut m.shape {
+            Shape::Step { r, .. } => *r = Tool::Step.extent(size),
+            Shape::Text {
+                size: font, w, h, ..
+            } => {
+                let next = Tool::Text.extent(size);
+                let k = if *font > 0.0 { next / *font } else { 1.0 };
+                *font = next;
+                *w *= k;
+                *h *= k;
+            }
+            _ if self.tool.sized() => m.width = self.tool.extent(size),
+            _ => {}
+        }
+        m
+    }
+
     pub fn worth_keeping(&self) -> bool {
         match &self.shape {
             Shape::Path(pts) => pts.len() > 1,
@@ -230,6 +333,42 @@ pub fn mark_at(marks: &[Mark], p: Point) -> Option<usize> {
         .iter()
         .rposition(|m| m.tool == Tool::Redact && m.hit(p))
         .or_else(|| marks.iter().rposition(|m| m.hit(p)))
+}
+
+pub fn sample(tool: Tool, color: Color, size: f64, at: Point, n: u32) -> Option<Mark> {
+    let e = tool.extent(size);
+    let dot = Shape::Path(vec![at, Point::new(at.x + 0.1, at.y)]);
+    let (tool, width, shape) = match tool {
+        Tool::Select | Tool::Redact => return None,
+        Tool::Step => (tool, 0.0, Shape::Step { at, r: e, n }),
+        Tool::Text => (
+            tool,
+            0.0,
+            Shape::Text {
+                at: Point::new(at.x, at.y - e * 0.7),
+                text: "Aa".to_owned(),
+                size: e,
+                w: 0.0,
+                h: 0.0,
+            },
+        ),
+        Tool::Blur => (
+            tool,
+            e,
+            Shape::Span(
+                Point::new(at.x - e * 2.0, at.y - e * 2.0),
+                Point::new(at.x + e * 2.0, at.y + e * 2.0),
+            ),
+        ),
+        Tool::Highlighter => (tool, e, dot),
+        _ => (Tool::Pen, e, dot),
+    };
+    Some(Mark {
+        tool,
+        color,
+        width,
+        shape,
+    })
 }
 
 pub fn next_step(marks: &[Mark]) -> u32 {
@@ -336,6 +475,7 @@ pub struct History {
     pub marks: Vec<Mark>,
     past: Vec<Vec<Mark>>,
     future: Vec<Vec<Mark>>,
+    sizing: Option<usize>,
 }
 
 impl History {
@@ -343,6 +483,36 @@ impl History {
         let prev = std::mem::replace(&mut self.marks, next);
         self.past.push(prev);
         self.future.clear();
+        self.sizing = None;
+    }
+
+    pub fn settle(&mut self) {
+        self.sizing = None;
+    }
+
+    pub fn resize(&mut self, i: usize, size: f64) -> bool {
+        let Some(m) = self.marks.get(i) else {
+            return false;
+        };
+        let next = m.resized(size);
+        if next == *m {
+            return false;
+        }
+        if self.sizing == Some(i) {
+            self.marks[i] = next;
+        } else {
+            self.replace(i, next);
+            self.sizing = Some(i);
+        }
+        true
+    }
+
+    pub fn refit(&mut self, i: usize, w: f64, h: f64) {
+        if let Some(Shape::Text { w: mw, h: mh, .. }) = self.marks.get_mut(i).map(|m| &mut m.shape)
+        {
+            *mw = w;
+            *mh = h;
+        }
     }
 
     pub fn push(&mut self, m: Mark) {
@@ -373,6 +543,7 @@ impl History {
         };
         let cur = std::mem::replace(&mut self.marks, prev);
         self.future.push(cur);
+        self.sizing = None;
         true
     }
 
@@ -382,6 +553,7 @@ impl History {
         };
         let cur = std::mem::replace(&mut self.marks, next);
         self.past.push(cur);
+        self.sizing = None;
         true
     }
 
@@ -548,6 +720,132 @@ mod tests {
         assert!(h.undo() && h.undo() && h.undo());
         assert!(!h.undo());
         assert!(h.marks.is_empty());
+    }
+
+    #[test]
+    fn sizes_clamp_and_step() {
+        assert_eq!(clamp_size(0.0), SIZE_MIN);
+        assert_eq!(clamp_size(500.0), SIZE_MAX);
+        assert_eq!(clamp_size(f64::NAN), SIZE_MIN);
+        assert_eq!(clamp_size(13.0), 13.0);
+        assert_eq!(step_size(12.0, 1), 13.0);
+        assert_eq!(step_size(13.0, -1), 12.0);
+        assert_eq!(step_size(3.5, 1), 4.0);
+        assert_eq!(step_size(3.5, -1), 3.0);
+        assert_eq!(step_size(3.5, 0), 3.5);
+        assert_eq!(step_size(1.0, -1), 1.0);
+        assert_eq!(step_size(64.0, 1), 64.0);
+        assert_eq!(step_size(63.0, 5), 64.0);
+        assert_eq!(preset(&[2.0, 4.0, 8.0], 4.0), Some(1));
+        assert_eq!(preset(&[2.0, 4.0, 8.0], 13.0), None);
+    }
+
+    #[test]
+    fn presets_keep_their_old_extents() {
+        for (i, s) in STOPS.into_iter().enumerate() {
+            assert_eq!(Tool::Pen.extent(s), s);
+            assert_eq!(Tool::Highlighter.extent(s), s * 4.0 + 4.0);
+            assert_eq!(Tool::Text.extent(s), FONTS[i]);
+            assert_eq!(Tool::Step.extent(s), RADII[i]);
+            assert_eq!(Tool::Blur.extent(s), PIXELS[i]);
+        }
+        assert_eq!(Tool::Text.extent(1.0), 12.0);
+        assert_eq!(Tool::Text.extent(64.0), 156.0);
+        assert_eq!(Tool::Pen.extent(900.0), 64.0);
+        assert_eq!(Tool::Redact.extent(8.0), 0.0);
+    }
+
+    #[test]
+    fn sizes_round_trip_through_every_tool() {
+        for (i, t) in Tool::ALL.into_iter().enumerate() {
+            assert_eq!(t.index(), i);
+            if !t.sized() {
+                continue;
+            }
+            for s in [1.0, 2.0, 3.5, 4.0, 13.0, 37.0, 64.0] {
+                assert_eq!(t.size_of(t.extent(s)), s, "{t:?} {s}");
+            }
+        }
+    }
+
+    #[test]
+    fn marks_report_and_take_a_size() {
+        let l = span(Tool::Line, (0.0, 0.0), (50.0, 0.0), 4.0);
+        assert_eq!(l.size(), Some(4.0));
+        assert_eq!(l.resized(13.0).width, 13.0);
+        assert_eq!(l.resized(13.0).size(), Some(13.0));
+        let h = span(Tool::Highlighter, (0.0, 0.0), (50.0, 0.0), 20.0);
+        assert_eq!(h.size(), Some(4.0));
+        assert_eq!(h.resized(13.0).width, 56.0);
+        let s = step(0.0, 0.0, 1).resized(8.0);
+        assert!(matches!(s.shape, Shape::Step { r, .. } if r == 17.0));
+        assert_eq!(s.size(), Some(8.0));
+        let x = span(Tool::Redact, (0.0, 0.0), (50.0, 50.0), 0.0);
+        assert_eq!(x.size(), None);
+        assert_eq!(x.resized(13.0), x);
+        let t = Mark {
+            tool: Tool::Text,
+            color: RED,
+            width: 0.0,
+            shape: Shape::Text {
+                at: Point::new(0.0, 0.0),
+                text: "hi".to_owned(),
+                size: 21.0,
+                w: 21.0,
+                h: 10.5,
+            },
+        };
+        assert_eq!(t.size(), Some(4.0));
+        let big = t.resized(8.0);
+        assert!(matches!(
+            big.shape,
+            Shape::Text { size, w, h, .. } if size == 30.0 && w == 30.0 && h == 15.0
+        ));
+    }
+
+    #[test]
+    fn resizing_a_mark_is_one_undo_step() {
+        let mut h = History::default();
+        h.push(span(Tool::Line, (0.0, 0.0), (50.0, 0.0), 4.0));
+        h.push(step(5.0, 5.0, 1));
+        assert!(h.resize(0, 5.0));
+        assert!(h.resize(0, 6.0));
+        assert!(h.resize(0, 13.0));
+        assert!(!h.resize(0, 13.0));
+        assert!(!h.resize(9, 13.0));
+        assert_eq!(h.marks[0].width, 13.0);
+        assert_eq!(h.marks[1], step(5.0, 5.0, 1));
+        assert!(h.undo());
+        assert_eq!(h.marks[0].width, 4.0);
+        assert!(h.redo());
+        assert_eq!(h.marks[0].width, 13.0);
+        h.settle();
+        assert!(h.resize(0, 20.0));
+        assert!(h.undo());
+        assert_eq!(h.marks[0].width, 13.0);
+        assert!(h.undo());
+        assert_eq!(h.marks[0].width, 4.0);
+        assert!(h.resize(1, 8.0));
+        assert!(!h.can_redo());
+        assert!(h.resize(0, 9.0));
+        assert!(h.undo());
+        assert_eq!(h.marks[0].width, 4.0);
+        assert!(matches!(h.marks[1].shape, Shape::Step { r, .. } if r == 17.0));
+    }
+
+    #[test]
+    fn samples_show_what_the_tool_would_draw() {
+        let at = Point::new(50.0, 50.0);
+        assert_eq!(sample(Tool::Select, RED, 4.0, at, 1), None);
+        assert_eq!(sample(Tool::Redact, RED, 4.0, at, 1), None);
+        let line = sample(Tool::Line, RED, 13.0, at, 1);
+        assert!(line.is_some_and(|m| m.tool == Tool::Pen && m.width == 13.0));
+        let hi = sample(Tool::Highlighter, RED, 2.0, at, 1);
+        assert!(hi.is_some_and(|m| m.width == 12.0));
+        let st = sample(Tool::Step, RED, 4.0, at, 7);
+        assert!(
+            st.is_some_and(|m| matches!(m.shape, Shape::Step { r, n, .. } if r == 13.0 && n == 7))
+        );
     }
 
     #[test]

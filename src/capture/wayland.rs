@@ -108,7 +108,6 @@ fn find_output(state: &State, output: &str) -> Result<wl_output::WlOutput> {
         .ok_or_else(|| anyhow!("output {output} not found"))
 }
 
-/// Which screen copy protocols the compositor offers.
 pub struct Support {
     pub ext: bool,
     pub wlr: bool,
@@ -199,8 +198,6 @@ fn wait<F: Fn(&State) -> bool>(
     Ok(())
 }
 
-/// Dispatches events until `until` holds (true) or `deadline` passes (false). A deadline
-/// already in the past still reads whatever the socket holds, without blocking.
 fn wait_until<F: Fn(&State) -> bool>(
     queue: &mut EventQueue<State>,
     state: &mut State,
@@ -360,7 +357,6 @@ fn grab_wlr(
 
 // ---- streaming (screen recording)
 
-/// A shm buffer mapped read-only, reused for every frame of a [`Stream`].
 struct Mapped {
     buffer: wl_buffer::WlBuffer,
     ptr: *mut std::ffi::c_void,
@@ -375,7 +371,6 @@ impl Mapped {
         let fd: OwnedFd =
             rustix::fs::memfd_create("screepy-stream", rustix::fs::MemfdFlags::CLOEXEC)?;
         rustix::fs::ftruncate(&fd, len as u64)?;
-        // SAFETY: a fresh shared mapping of a memfd we own, unmapped in Drop.
         let ptr = unsafe {
             rustix::mm::mmap(
                 std::ptr::null_mut(),
@@ -407,8 +402,6 @@ impl Mapped {
     }
 
     fn bytes(&self) -> &[u8] {
-        // SAFETY: the mapping lives as long as self; it is only read between a frame's
-        // ready event and the next capture request, when the compositor does not write it.
         unsafe { std::slice::from_raw_parts(self.ptr.cast::<u8>(), self.len) }
     }
 }
@@ -416,12 +409,10 @@ impl Mapped {
 impl Drop for Mapped {
     fn drop(&mut self) {
         self.buffer.destroy();
-        // SAFETY: ptr/len come from the mmap in new and are unmapped once.
         let _ = unsafe { rustix::mm::munmap(self.ptr, self.len) };
     }
 }
 
-/// A long-lived ext-image-copy-capture session on one output, for recording.
 pub struct Stream {
     queue: EventQueue<State>,
     state: State,
@@ -466,7 +457,6 @@ impl Stream {
         })
     }
 
-    /// Size of the last frame, upright.
     pub fn size(&self) -> (u32, u32) {
         self.size
     }
@@ -503,9 +493,6 @@ impl Stream {
         Ok(())
     }
 
-    /// Waits until `deadline` for a new frame and returns `crop` of it (the whole frame
-    /// when `None`), upright. `Ok(None)` means nothing new arrived in time; the compositor
-    /// only delivers a frame once the screen changes.
     pub fn next(
         &mut self,
         deadline: Instant,
@@ -533,7 +520,6 @@ impl Stream {
                 if failures > 3 {
                     bail!("ext-image-copy-capture keeps failing");
                 }
-                // Usually new buffer constraints: rebuild the buffer from them.
                 self.buf = None;
                 continue;
             }

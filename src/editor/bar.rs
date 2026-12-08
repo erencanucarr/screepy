@@ -3,11 +3,11 @@ use std::rc::Rc;
 
 use gtk4::prelude::*;
 
-use super::mark::{Tool, light};
+use super::mark::{SIZE_MAX, SIZE_MIN, Tool, light, preset};
 use crate::geom::Rect;
 use crate::i18n::Strings;
 use crate::theme::{Color, Metrics, Theme};
-use crate::ui::widgets::{SizeDots, Swatch, Tone, ToolButton, ToolGroup, Toolbar};
+use crate::ui::widgets::{SizeDots, SizeStepper, Swatch, Tone, ToolButton, ToolGroup, Toolbar};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Layout {
@@ -22,7 +22,7 @@ pub fn layout_for(room: f64, m: &Metrics, inks: usize) -> Layout {
     let sep = m.group_gap * 2.0 + 1.0;
     let tools_w = tools * m.btn + (tools - 1.0) * m.gap;
     let inks_w = (inks + 1.0) * (m.swatch + 10.0) + inks * m.gap;
-    let sizes_w = 3.0 * (m.btn - 4.0) + 2.0 * m.gap;
+    let sizes_w = 3.0 * (m.btn - 4.0) + 3.0 * m.gap + SizeStepper::width(m.btn, m.gap);
     let rest_w = 8.0 * m.btn + 5.0 * m.gap + 2.0 * sep;
     let full = tools_w + inks_w + sizes_w + rest_w + 3.0 * sep + m.bar_pad * 2.0;
     let tight = tools_w + m.swatch + 10.0 + rest_w + 2.0 * sep + m.bar_pad * 2.0;
@@ -63,6 +63,7 @@ pub enum Cmd {
     Ink(usize),
     Pick,
     Size(usize),
+    Grow(i32),
     Pop(usize),
     Undo,
     Redo,
@@ -81,7 +82,7 @@ pub struct View {
     pub colour: Color,
     pub custom: Color,
     pub picking: bool,
-    pub size: usize,
+    pub size: f64,
     pub can_undo: bool,
     pub can_redo: bool,
     pub ocr: bool,
@@ -108,6 +109,7 @@ struct Inks {
 struct Sizes {
     group: ToolGroup,
     dots: SizeDots,
+    stepper: SizeStepper,
 }
 
 pub struct EditBar {
@@ -118,6 +120,7 @@ pub struct EditBar {
     inks: [Inks; 2],
     sizes: [Sizes; 2],
     tails: [Tail; 2],
+    strokes: Vec<f64>,
     inks_dark: Color,
     inks_light: Color,
     layout: Cell<Layout>,
@@ -162,10 +165,29 @@ fn inks(bar: &Toolbar, theme: &Theme, t: &Strings, on: &On) -> Inks {
 fn sizes(bar: &Toolbar, theme: &Theme, t: &Strings, on: &On) -> Sizes {
     let group = bar.group();
     let dots = SizeDots::new(theme, &theme.strokes, t.tip("size"));
-    let on = on.clone();
-    dots.on_pick(move |i| on(Cmd::Size(i)));
+    let o = on.clone();
+    dots.on_pick(move |i| o(Cmd::Size(i)));
     group.add(&dots.root);
-    Sizes { group, dots }
+    let stepper = SizeStepper::new(theme, t.tip("thinner"), t.tip("thicker"), t.tip("size"));
+    let o = on.clone();
+    stepper.on_step(move |d| o(Cmd::Grow(d)));
+    group.add(&stepper.root);
+    let scroll = gtk4::EventControllerScroll::new(
+        gtk4::EventControllerScrollFlags::VERTICAL | gtk4::EventControllerScrollFlags::DISCRETE,
+    );
+    let o = on.clone();
+    scroll.connect_scroll(move |_, _, dy| {
+        if dy != 0.0 {
+            o(Cmd::Grow(if dy < 0.0 { 1 } else { -1 }));
+        }
+        gtk4::glib::Propagation::Stop
+    });
+    group.cells.add_controller(scroll);
+    Sizes {
+        group,
+        dots,
+        stepper,
+    }
 }
 
 fn tail(bar: &Toolbar, lane: usize, theme: &Theme, t: &Strings, on: &On) -> Tail {
@@ -257,6 +279,7 @@ impl EditBar {
             inks: [inks1, inks2],
             sizes: [sizes1, sizes2],
             tails: [tail1, tail2],
+            strokes: theme.strokes.clone(),
             inks_dark: theme.inks.get(6).copied().unwrap_or(theme.c("bright")),
             inks_light: theme.inks.get(5).copied().unwrap_or(theme.c("bright")),
             layout: Cell::new(Layout::Full),
@@ -304,8 +327,10 @@ impl EditBar {
                 .set(v.custom, v.ink == set.swatches.len() || v.picking);
             set.custom.set_icon("picker", tint);
         }
+        let quick = preset(&self.strokes, v.size);
         for s in &self.sizes {
-            s.dots.set(v.size, v.colour);
+            s.dots.set(quick, v.colour);
+            s.stepper.set(v.size, SIZE_MIN, SIZE_MAX);
         }
         for t in &self.tails {
             t.ink.set(v.colour, v.popped);

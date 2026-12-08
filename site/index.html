@@ -541,12 +541,17 @@ screepy screen --all</pre></div></div>
         <tr><td><kbd>Del</kbd></td><td>delete the selected mark</td></tr>
         <tr><td><kbd>1</kbd>–<kbd>8</kbd></td><td>colour</td></tr>
         <tr><td><kbd>I</kbd></td><td>eyedropper: pick a colour from the screen</td></tr>
-        <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>thinner, thicker</td></tr>
+        <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>thinner, thicker, one pixel at a time</td></tr>
+        <tr><td><kbd>Ctrl</kbd><kbd>Scroll</kbd></td><td>the same with the mouse wheel</td></tr>
         <tr><td><kbd>Shift</kbd></td><td>hold while drawing for straight angles, squares and circles</td></tr>
         <tr><td><kbd>Ctrl</kbd><kbd>Z</kbd></td><td>undo</td></tr>
         <tr><td><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>Z</kbd></td><td>redo</td></tr>
       </table></div>
     </div>
+
+    <h3 id="annotate-size">Size</h3>
+    <p>The three dots in the toolbar are quick picks. Next to them the current size is shown in pixels, with <b>−</b> and <b>+</b> to change it one pixel at a time, anywhere from 1 to 64. <kbd>[</kbd> and <kbd>]</kbd> do the same from the keyboard, and so does the mouse wheel: scroll over the size control, or hold <kbd>Ctrl</kbd> and scroll anywhere. While you change it, a sample of the new size shows under the pointer.</p>
+    <p>Every tool remembers its own size until screepy is restarted. The same number also sets the text size, the size of numbered steps and how coarse pixelate is. With a mark selected (<kbd>V</kbd>), changing the size changes that mark, and one <kbd>Ctrl</kbd><kbd>Z</kbd> takes the whole change back.</p>
 
     <h3 id="annotate-redact">Hiding secrets</h3>
     <p>Use <b>redact</b> (<kbd>X</kbd>) for passwords, tokens, keys and anything else that must not be read. It paints a solid, fully opaque box, black unless you select it and pick another colour, and the saved or copied image holds only that colour there: redactions sit above every other mark and the pixels underneath are not kept anywhere in the file. <b>Pixelate</b> (<kbd>B</kbd>) only averages the pixels into coarse blocks, which tools such as Depix can partly reverse for text, so keep it for faces, backgrounds and other things that just need to be less distracting.</p>
@@ -617,6 +622,7 @@ languages = ["eng", "jpn"]   <span class="c"># jpn, chi_sim, chi_tra, kor</span>
       </div>
     </div>
     <p>The models are stored in <code>~/.local/share/screepy/models</code> and run in a short-lived worker process, so nothing stays in memory between captures. <a href="#cfg-ocr-engine"><code>ocr.engine</code></a> forces one engine or the other.</p>
+    <p>PP-OCRv5 knows few accented Latin letters, so it would turn Turkish <code>ş</code>, <code>ı</code> or <code>İ</code> into plain ones. When the list mixes these languages with others, for example <code>["tur", "eng", "jpn"]</code>, every line in which PP-OCRv5 finds no Japanese, Chinese or Korean character is read again by tesseract with the other languages, here <code>tur+eng</code>. Lines with such characters stay as PP-OCRv5 read them, English words included. A selection with only Japanese text never starts tesseract. The other languages need their tesseract data; without it the PP-OCRv5 result is kept and <code>screepy log</code> says why.</p>
 
     <h3 id="ocr-tune">When the text comes out wrong</h3>
     <p>The defaults suit paragraphs of ordinary text. A few settings help with the rest.</p>
@@ -706,7 +712,8 @@ maxWidth = 720</pre></div></div>
       <tr><td>KDE Plasma</td><td><code>ffmpeg</code></td><td>screepy asks KWin for every frame, which costs more CPU than elsewhere</td></tr>
     </table></div>
     <div class="card callout"><span class="dot warn"></span><div><b>Fedora.</b> Recording encodes with libx264, which Fedora's <code>ffmpeg-free</code> leaves out. If video and GIF recording fail there, install <code>ffmpeg</code> from <a href="https://rpmfusion.org/Howto/Multimedia">RPM Fusion</a>.</div></div>
-    <p class="note">On COSMIC and KDE Plasma, audio also needs an <code>ffmpeg</code> that can read from PulseAudio or PipeWire's pulse server. Without it the video is recorded without sound and the reason is written to the <a href="#report">log</a>.</p>
+    <p class="note">On COSMIC and KDE Plasma, audio also needs an <code>ffmpeg</code> that can read from PulseAudio or PipeWire's pulse server. Any <code>ffmpeg</code> from 5 on works.</p>
+    <p class="note">Sound never stops a recording. When the audio can't be opened (no default output, an <code>ffmpeg</code> without pulse input, a sound server that doesn't answer), the video is recorded without it, and a <b>Recorded without audio</b> notification gives the reason once the file is saved. When the recorder itself fails, the <b>Could not save the recording</b> notification quotes the last lines <code>ffmpeg</code> or <code>wf-recorder</code> printed; the full text is in the <a href="#report">log</a>.</p>
   </section>
 
   <section id="pins" data-related="annotate commands shortcuts">
@@ -1031,7 +1038,7 @@ screepy completions fish &gt; ~/.config/fish/completions/screepy.fish</pre></div
         <tr><td><kbd>B</kbd> <kbd>X</kbd></td><td>pixelate, redact</td></tr>
         <tr><td><kbd>V</kbd> <kbd>Del</kbd></td><td>move, delete a mark</td></tr>
         <tr><td><kbd>1</kbd>–<kbd>8</kbd> <kbd>I</kbd></td><td>colour, eyedropper</td></tr>
-        <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>thinner, thicker</td></tr>
+        <tr><td><kbd>[</kbd> <kbd>]</kbd> <kbd>Ctrl</kbd><kbd>Scroll</kbd></td><td>thinner, thicker</td></tr>
         <tr><td><kbd>Ctrl</kbd><kbd>Z</kbd> <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>Z</kbd></td><td>undo, redo</td></tr>
         <tr><td><kbd>O</kbd> <kbd>Ctrl</kbd><kbd>P</kbd></td><td>read text, pin</td></tr>
         <tr><td><kbd>Ctrl</kbd><kbd>C</kbd></td><td>copy without saving</td></tr>
@@ -1157,14 +1164,14 @@ accent = "#5FB3C8"</pre></div>
       </div>
       <div class="setting" id="cfg-ocr-languages">
         <div class="k"><code>ocr.languages</code><span class="def">default <code>["eng"]</code></span><span class="vals">list of codes</span></div>
-        <div class="d"><p>The languages to read, as tesseract codes: <code>eng</code>, <code>tur</code>, <code>deu</code> and so on. Each one needs its model installed; <code>tesseract --list-langs</code> shows what you have. List several to read mixed text, for example <code>["eng", "tur"]</code>.</p><p>Japanese, Chinese and Korean (<code>jpn</code>, <code>chi_sim</code>, <code>chi_tra</code>, <code>kor</code>, also with <code>_vert</code>) are read by the PP-OCRv5 engine once you run <code>screepy models --install</code>; see <code>ocr.engine</code>.</p></div>
+        <div class="d"><p>The languages to read, as tesseract codes: <code>eng</code>, <code>tur</code>, <code>deu</code> and so on. Each one needs its model installed; <code>tesseract --list-langs</code> shows what you have. List several to read mixed text, for example <code>["eng", "tur"]</code>.</p><p>Japanese, Chinese and Korean (<code>jpn</code>, <code>chi_sim</code>, <code>chi_tra</code>, <code>kor</code>, also with <code>_vert</code>) are read by the PP-OCRv5 engine once you run <code>screepy models --install</code>; see <code>ocr.engine</code>. Listed next to other languages, as in <code>["tur", "eng", "jpn"]</code>, they leave text without their characters to tesseract, which reads it with the remaining codes in the order you wrote them. Tesseract favours the first code, so put your main language first.</p></div>
       </div>
       <div class="setting" id="cfg-ocr-engine">
         <div class="k"><code>ocr.engine</code><span class="def">default <code>"auto"</code></span><span class="vals">auto · tesseract · paddle</span></div>
         <div class="d"><p>Which recognition engine runs.</p><ul>
-          <li><code>auto</code> uses PP-OCRv5 when <code>ocr.languages</code> includes a Japanese, Chinese or Korean code and the models are installed, and tesseract otherwise.</li>
-          <li><code>tesseract</code> always uses tesseract.</li>
-          <li><code>paddle</code> always uses PP-OCRv5 and fails with a hint if the models are missing.</li>
+          <li><code>auto</code> uses PP-OCRv5 when <code>ocr.languages</code> includes a Japanese, Chinese or Korean code and the models are installed, and tesseract otherwise. If the list also has other languages, tesseract reads the lines in which PP-OCRv5 found no Japanese, Chinese or Korean character, using only those other languages. If tesseract or their data is missing, the PP-OCRv5 result is kept.</li>
+          <li><code>tesseract</code> always uses tesseract, with every listed language.</li>
+          <li><code>paddle</code> always uses PP-OCRv5 for the whole selection and fails with a hint if the models are missing.</li>
         </ul><p>PP-OCRv5 runs in a short-lived worker process, so nothing stays in memory between captures.</p></div>
       </div>
       <div class="setting" id="cfg-ocr-models">
@@ -1335,6 +1342,12 @@ accent = "#8E44AD"</pre></div>
     <div class="card">
       <details open class="qa" id="q-recording-fedora"><summary><span class="badge warn"><svg><use href="#i-bang"/></svg>Fedora</span>Recording fails<svg><use href="#i-chev"/></svg></summary><div class="detail">
         <p>Recording encodes with libx264, which <code>ffmpeg-free</code> leaves out. Install <code>ffmpeg</code> from <a href="https://rpmfusion.org/Howto/Multimedia">RPM Fusion</a>.</p>
+      </div></details>
+      <details open class="qa" id="q-recording-audio"><summary>"Recorded without audio"<svg><use href="#i-chev"/></svg></summary><div class="detail">
+        <p>Audio was on, but it couldn't be opened, so screepy kept the video and left the sound out. The notification and <code>screepy log</code> say why: <code>ffmpeg</code> was built without pulse input (COSMIC and KDE Plasma need it), or the recorder stopped at once when asked for audio. When <code>wpctl</code> finds no default output at all, screepy records silently and only notes it in <code>screepy log</code>. Press <kbd>A</kbd> in the overlay to record without sound on purpose.</p>
+      </div></details>
+      <details open class="qa" id="q-recording-ffmpeg"><summary>"Could not save the recording" with a message from ffmpeg<svg><use href="#i-chev"/></svg></summary><div class="detail">
+        <p>The notification quotes what <code>ffmpeg</code> or <code>wf-recorder</code> printed before it stopped, and <code>screepy log</code> has every line. An <code>ffmpeg</code> that rejects <code>-thread_queue_size</code> with "cannot be applied to input url" needs a newer screepy: update to the latest release. For anything else, attach <code>screepy log --report</code> to an issue.</p>
       </div></details>
       <details open class="qa" id="q-recording-cosmic"><summary><span class="badge ok"><svg><use href="#i-check"/></svg>fixed in v0.1.7</span>Recording fails on COSMIC with "doesn't support wlr-screencopy"<svg><use href="#i-chev"/></svg></summary><div class="detail">
         <p><code>wf-recorder</code> needs the <code>wlr-screencopy</code> protocol, which COSMIC doesn't offer, so up to v0.1.6 recording stopped with <code>screepy: no recording</code>. Since v0.1.7 screepy records on these compositors by capturing the frames itself and encoding them with <code>ffmpeg</code>, so <code>wf-recorder</code> isn't needed there. Update to the latest release.</p>

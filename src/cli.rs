@@ -337,7 +337,9 @@ fn config_section() -> String {
   languages         tesseract language codes, models must be installed (default [\"{lang}\"])
   engine            auto | tesseract | paddle (default auto); auto runs the PP-OCRv5 models in
                     a worker process when languages lists jpn, chi_sim, chi_tra or kor and
-                    `screepy models` finds them, tesseract otherwise
+                    `screepy models` finds them, tesseract otherwise; when the list also has
+                    other languages, tesseract reads the lines without CJK characters with
+                    those languages
   models            absolute or ~/ path to a folder with the PP-OCRv5 files (default:
                     $XDG_DATA_HOME/screepy/models, then share/screepy/models)
   psm               tesseract page segmentation mode, {psr} (default {psm}); 6 is one block,

@@ -66,6 +66,7 @@ pub struct Strings {
     pub pick_hint: &'static str,
     pub edit_failed: &'static str,
     pub rec_failed: &'static str,
+    pub rec_no_audio: &'static str,
     pub menu: Menu,
     pub save: &'static str,
     pub cancel: &'static str,
@@ -192,6 +193,8 @@ pub static EN: Strings = Strings {
         ("screen", "Screen"),
         ("colour", "Colour"),
         ("size", "Size"),
+        ("thinner", "Smaller"),
+        ("thicker", "Larger"),
         ("light", "Light"),
         ("dark", "Dark"),
         ("photo", "Screenshot"),
@@ -264,6 +267,7 @@ pub static EN: Strings = Strings {
     pick_hint: "click  pick colour     esc  back",
     edit_failed: "Could not save the edit",
     rec_failed: "Could not save the recording",
+    rec_no_audio: "Recorded without audio",
     menu: Menu {
         copy: "Copy",
         save_as: "Save as…",
@@ -340,6 +344,8 @@ pub static TR: Strings = Strings {
         ("screen", "Ekran"),
         ("colour", "Renk"),
         ("size", "Kalınlık"),
+        ("thinner", "İncelt"),
+        ("thicker", "Kalınlaştır"),
         ("light", "Açık"),
         ("dark", "Koyu"),
         ("photo", "Ekran görüntüsü"),
@@ -410,6 +416,7 @@ pub static TR: Strings = Strings {
     pick_hint: "tıkla  renk al     esc  geri",
     edit_failed: "Düzenleme kaydedilemedi",
     rec_failed: "Kayıt kaydedilemedi",
+    rec_no_audio: "Ses olmadan kaydedildi",
     menu: Menu {
         copy: "Kopyala",
         save_as: "Farklı kaydet…",
@@ -503,6 +510,7 @@ mod tests {
             pick_hint,
             edit_failed,
             rec_failed,
+            rec_no_audio,
             save,
             cancel,
             save_failed,
@@ -564,7 +572,7 @@ mod tests {
         for (k, v) in en.iter().chain(tr.iter()) {
             assert!(!v.trim().is_empty(), "empty string for {k}");
         }
-        assert_eq!(EN.tips.len(), 37);
+        assert_eq!(EN.tips.len(), 39);
         assert_eq!((EN.lang, TR.lang), ("en", "tr"));
     }
 

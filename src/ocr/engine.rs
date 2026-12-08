@@ -8,7 +8,8 @@ use image::imageops::{self, FilterType};
 use image::{GrayImage, RgbaImage};
 use rustix::process::Signal;
 
-use super::model::Doc;
+use super::mixed;
+use super::model::{self, Doc, RawWord};
 use super::models::{self, Script};
 use crate::config::{Engine, Invert, Ocr};
 use crate::{files, qr, record};
@@ -304,20 +305,12 @@ fn paddle(path: &Path, script: Script, dir: &Path, job: &Job) -> Result<Option<S
     capture(&mut cmd, "ocr-worker", job)
 }
 
-pub fn run(img: &RgbaImage, ocr: &Ocr, job: &Job) -> Result<Option<Outcome>> {
-    if img.width() == 0 || img.height() == 0 {
-        bail!("empty area");
-    }
-    let image = qr::scratch_image(img, IMAGE_PREFIX)?;
-    let backend = choose(ocr, |s| models::find(ocr.models.as_deref(), s))?;
-    if let Backend::Paddle(script, dir) = backend {
-        let tsv = paddle(&image, script, &dir, job)?;
-        return Ok(tsv.map(|tsv| Outcome {
-            doc: Doc::from_tsv(&tsv, 1.0),
-            image,
-        }));
-    }
-    hint_models(ocr);
+fn tesseract_words(
+    img: &RgbaImage,
+    ocr: &Ocr,
+    langs: &str,
+    job: &Job,
+) -> Result<Option<Vec<RawWord>>> {
     let (work, s) = prepare(img, ocr.invert, ocr.upscale);
     let path = files::runtime_dir().join(format!(
         "screepy-ocrwork-{}-{}.png",
@@ -326,14 +319,80 @@ pub fn run(img: &RgbaImage, ocr: &Ocr, job: &Job) -> Result<Option<Outcome>> {
     ));
     work.save(&path)
         .context("could not write the scratch image")?;
-    let tessdata = ocr.tessdata.as_deref();
-    let langs = resolve_langs(&ocr.languages.join("+"), tessdata);
-    let tsv = tesseract(&path, ocr, &langs, job);
+    let tsv = tesseract(&path, ocr, langs, job);
     let _ = std::fs::remove_file(&path);
-    Ok(tsv?.map(|tsv| Outcome {
-        doc: Doc::from_tsv(&tsv, f64::from(s)),
+    Ok(tsv?.map(|tsv| model::parse_tsv(&tsv, f64::from(s))))
+}
+
+// ---- mixed scripts
+
+pub fn second_langs(wanted: &[String], installed: Option<&[String]>) -> Result<String> {
+    if let Some(installed) = installed
+        && !wanted.iter().any(|l| installed.contains(l))
+    {
+        bail!("tesseract has no data for {}", wanted.join("+"));
+    }
+    Ok(wanted.join("+"))
+}
+
+fn second_pass(
+    img: &RgbaImage,
+    ocr: &Ocr,
+    wanted: &[String],
+    job: &Job,
+) -> Result<Option<Vec<RawWord>>> {
+    let tessdata = ocr.tessdata.as_deref();
+    let langs = second_langs(wanted, installed_langs(tessdata).as_deref())?;
+    tesseract_words(img, ocr, &resolve_langs(&langs, tessdata), job)
+}
+
+fn warn_second_pass(why: &str) {
+    static LAST: Mutex<String> = Mutex::new(String::new());
+    let mut last = LAST.lock().unwrap_or_else(PoisonError::into_inner);
+    if *last != why {
+        crate::log_warn!(
+            "could not read the text without CJK characters with tesseract, keeping what PP-OCRv5 read: {why}"
+        );
+        *last = why.into();
+    }
+}
+
+fn outcome(words: Vec<RawWord>, image: PathBuf) -> Outcome {
+    Outcome {
+        doc: model::group_lines(words),
         image,
-    }))
+    }
+}
+
+pub fn run(img: &RgbaImage, ocr: &Ocr, job: &Job) -> Result<Option<Outcome>> {
+    if img.width() == 0 || img.height() == 0 {
+        bail!("empty area");
+    }
+    let image = qr::scratch_image(img, IMAGE_PREFIX)?;
+    let Backend::Paddle(script, dir) = choose(ocr, |s| models::find(ocr.models.as_deref(), s))?
+    else {
+        hint_models(ocr);
+        let langs = resolve_langs(&ocr.languages.join("+"), ocr.tessdata.as_deref());
+        let words = tesseract_words(img, ocr, &langs, job)?;
+        return Ok(words.map(|w| outcome(w, image)));
+    };
+    let Some(tsv) = paddle(&image, script, &dir, job)? else {
+        return Ok(None);
+    };
+    let first = model::parse_tsv(&tsv, 1.0);
+    let wanted = mixed::other_languages(ocr);
+    if wanted.is_empty() || !mixed::wants_second_pass(&first) {
+        return Ok(Some(outcome(first, image)));
+    }
+    let words = match second_pass(img, ocr, &wanted, job) {
+        Ok(Some(second)) => mixed::merge(first, second),
+        Ok(None) => return Ok(None),
+        Err(e) => {
+            warn_second_pass(&format!("{e:#}"));
+            first
+        }
+    };
+    Ok(Some(outcome(words, image)))
 }
 
 #[cfg(test)]
@@ -476,6 +535,27 @@ mod tests {
             choose(&ocr(&["jpn"], Engine::Tesseract), have).unwrap(),
             Backend::Tesseract
         );
+    }
+
+    #[test]
+    fn second_pass_needs_one_installed_language() {
+        let wanted = langs(&["tur", "eng"]);
+        assert_eq!(second_langs(&wanted, None).unwrap(), "tur+eng");
+        let installed = langs(&["eng", "jpn", "osd"]);
+        assert_eq!(second_langs(&wanted, Some(&installed)).unwrap(), "tur+eng");
+        assert_eq!(pick_langs("tur+eng", &installed).0, "eng");
+        let err = second_langs(&wanted, Some(&langs(&["jpn", "osd"]))).unwrap_err();
+        assert!(err.to_string().contains("tur+eng"));
+    }
+
+    #[test]
+    fn mixed_lists_reread_only_under_auto() {
+        let rest = |l: &[&str], e: Engine| mixed::other_languages(&ocr(l, e));
+        assert_eq!(rest(&["eng", "tur", "jpn"], Engine::Auto), ["eng", "tur"]);
+        assert!(rest(&["eng", "tur", "jpn"], Engine::Paddle).is_empty());
+        assert!(rest(&["eng", "tur", "jpn"], Engine::Tesseract).is_empty());
+        assert!(rest(&["jpn", "kor"], Engine::Auto).is_empty());
+        assert!(rest(&["tur", "eng"], Engine::Auto).is_empty());
     }
 
     #[test]

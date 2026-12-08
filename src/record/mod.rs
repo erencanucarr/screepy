@@ -1,12 +1,13 @@
 pub mod child;
 
 use std::cell::{Cell, RefCell};
-use std::io::Write;
+use std::collections::VecDeque;
+use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Child, ChildStdin, Command, Stdio};
 use std::rc::Rc;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -98,14 +99,13 @@ pub fn gif_filter(fps: u32, width: u32) -> String {
     )
 }
 
-/// ffmpeg arguments for the built-in recorder, which pipes raw RGBA frames into ffmpeg.
-/// GIFs go through lossless QuickTime RLE, which every ffmpeg build can encode.
 pub fn native_args(
     kind: Kind,
     size: (u32, u32),
     fps: u32,
     crf: u32,
     audio: Option<&str>,
+    queue: bool,
     file: &Path,
 ) -> Vec<String> {
     let mut a: Vec<String> = [
@@ -126,7 +126,10 @@ pub fn native_args(
     a.extend(["-i", "pipe:0"].map(str::to_owned));
     let audio = audio.filter(|_| kind != Kind::Gif);
     if let Some(sink) = audio {
-        a.extend(["-thread_queue_size", "1024", "-f", "pulse", "-i"].map(str::to_owned));
+        if queue {
+            a.extend(["-thread_queue_size", "1024"].map(str::to_owned));
+        }
+        a.extend(["-f", "pulse", "-i"].map(str::to_owned));
         a.push(format!("{sink}.monitor"));
     }
     if kind == Kind::Gif {
@@ -143,7 +146,6 @@ pub fn native_args(
     a
 }
 
-/// The recorded area in pixels of a `w`x`h` frame, with even sides for yuv420p.
 pub fn stream_crop(req: &RecordRequest, w: u32, h: u32) -> Option<PixelRect> {
     let (ow, oh) = (req.output.width, req.output.height);
     let area = if req.full {
@@ -157,8 +159,6 @@ pub fn stream_crop(req: &RecordRequest, w: u32, h: u32) -> Option<PixelRect> {
     (c.w > 0 && c.h > 0).then_some(c)
 }
 
-/// wf-recorder needs wlr-screencopy; compositors that only offer ext-image-copy-capture
-/// (COSMIC, for one) are recorded by screepy itself.
 fn use_native() -> bool {
     match capture::support() {
         Ok(s) => !s.wlr && (s.ext || crate::kwin::present()),
@@ -166,11 +166,98 @@ fn use_native() -> bool {
     }
 }
 
-fn ffmpeg_has_pulse() -> bool {
-    run("ffmpeg", &["-hide_banner", "-devices"]).is_some_and(|out| {
-        out.lines()
-            .any(|l| l.split_whitespace().nth(1) == Some("pulse"))
+pub fn has_input(devices: &str, name: &str) -> bool {
+    devices.lines().any(|l| {
+        let mut words = l.split_whitespace();
+        let flags = words.next().unwrap_or("");
+        flags.starts_with('D')
+            && flags.len() <= 3
+            && words
+                .next()
+                .is_some_and(|n| n.split(',').any(|n| n == name))
     })
+}
+
+pub fn ffmpeg_major(version: &str) -> Option<u32> {
+    let word = version
+        .lines()
+        .next()?
+        .strip_prefix("ffmpeg version ")?
+        .split_whitespace()
+        .next()?;
+    let word = word.strip_prefix('n').unwrap_or(word);
+    let digits: String = word.chars().take_while(char::is_ascii_digit).collect();
+    digits.parse().ok().filter(|n| *n > 0)
+}
+
+pub fn wants_queue(version: &str) -> bool {
+    ffmpeg_major(version).is_some_and(|n| n < 7)
+}
+
+fn ffmpeg_has_pulse() -> bool {
+    run("ffmpeg", &["-hide_banner", "-devices"]).is_some_and(|out| has_input(&out, "pulse"))
+}
+
+fn ffmpeg_wants_queue() -> bool {
+    run("ffmpeg", &["-version"]).is_some_and(|out| wants_queue(&out))
+}
+
+pub const TAIL_LINES: usize = 8;
+const TAIL_CHARS: usize = 300;
+
+pub fn tail_push(tail: &mut VecDeque<String>, line: &str) {
+    let line = line.trim();
+    if line.is_empty() {
+        return;
+    }
+    if tail.len() == TAIL_LINES {
+        tail.pop_front();
+    }
+    tail.push_back(line.chars().take(TAIL_CHARS).collect());
+}
+
+pub fn tail_of(text: &str) -> String {
+    let mut tail = VecDeque::new();
+    for line in text.split(['\n', '\r']) {
+        tail_push(&mut tail, line);
+    }
+    Vec::from(tail).join("\n")
+}
+
+fn watch(pipe: impl Read + Send + 'static) -> Option<JoinHandle<String>> {
+    std::thread::Builder::new()
+        .name("screepy-record-log".into())
+        .spawn(move || {
+            let mut tail = VecDeque::new();
+            let mut pipe = BufReader::new(pipe);
+            let mut raw = Vec::new();
+            loop {
+                raw.clear();
+                match pipe.read_until(b'\n', &mut raw) {
+                    Ok(0) | Err(_) => break,
+                    Ok(_) => {}
+                }
+                let text = String::from_utf8_lossy(&raw);
+                for line in text.split('\r') {
+                    tail_push(&mut tail, line);
+                }
+                let _ = std::io::stderr().write_all(&raw);
+            }
+            Vec::from(tail).join("\n")
+        })
+        .ok()
+}
+
+fn collect(watcher: Option<JoinHandle<String>>) -> String {
+    watcher.and_then(|w| w.join().ok()).unwrap_or_default()
+}
+
+pub fn nothing_recorded(tool: &str, tail: &str) -> String {
+    if tail.is_empty() {
+        format!("{tool} recorded nothing")
+    } else {
+        format!("{tool} recorded nothing: {tail}")
+    }
 }
 
 pub fn sink_name(wpctl: &str) -> Option<String> {
@@ -239,10 +326,35 @@ struct Plan {
     config: Config,
     t: &'static Strings,
     pid: Arc<AtomicU32>,
+    stop: Arc<AtomicBool>,
+    tail: Arc<Mutex<String>>,
+}
+
+impl Plan {
+    fn tool(&self) -> &'static str {
+        if self.native { "ffmpeg" } else { "wf-recorder" }
+    }
+
+    fn note(&self, tail: String) {
+        *self.tail.lock().unwrap_or_else(PoisonError::into_inner) = tail;
+    }
+
+    fn noted(&self) -> String {
+        self.tail
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    fn interrupt(&self) {
+        self.stop.store(true, Ordering::SeqCst);
+        interrupt(Some(self.pid.load(Ordering::SeqCst)).filter(|p| *p != 0));
+    }
 }
 
 enum Event {
-    Started(u32),
+    Started,
+    Muted(String),
     Exited,
     Failed(Option<&'static str>, String),
 }
@@ -255,18 +367,68 @@ fn send(epoch: u64, ev: Event) {
     });
 }
 
+pub const AUDIO_GRACE: Duration = Duration::from_secs(3);
+
+pub fn audio_at_fault(audio: bool, stopped: bool, ran: Duration) -> bool {
+    audio && !stopped && ran < AUDIO_GRACE
+}
+
+fn mute(epoch: u64, why: &str) {
+    crate::log_warn!("recording without audio: {why}");
+    send(epoch, Event::Muted(notify::detail(why)));
+}
+
+fn started(epoch: u64, plan: &Plan, pid: u32, announced: &mut bool) {
+    plan.pid.store(pid, Ordering::SeqCst);
+    if plan.stop.load(Ordering::SeqCst) {
+        interrupt(Some(pid));
+    }
+    if !*announced {
+        *announced = true;
+        send(epoch, Event::Started);
+    }
+}
+
+fn ended(plan: &Plan, child: &mut Child, watcher: Option<JoinHandle<String>>) -> Result<String> {
+    let waited = child.wait();
+    plan.pid.store(0, Ordering::SeqCst);
+    let tail = collect(watcher);
+    waited?;
+    Ok(tail)
+}
+
+fn retry_muted(epoch: u64, plan: &Plan, audio: bool, began: Instant, tail: &str) -> bool {
+    let stopped = plan.stop.load(Ordering::SeqCst);
+    if !audio_at_fault(audio, stopped, began.elapsed()) {
+        return false;
+    }
+    mute(
+        epoch,
+        &format!(
+            "{} stopped at once when asked for audio: {tail}",
+            plan.tool()
+        ),
+    );
+    true
+}
+
 fn record(epoch: u64, plan: &Plan) -> Result<()> {
-    let (fps, sink) = if plan.kind == Kind::Gif {
+    let (fps, mut sink) = if plan.kind == Kind::Gif {
         for ext in [".mp4", ".mov"] {
             clear("screepy-rec-", ext);
         }
         (plan.config.gif.fps, None)
     } else {
         let sink = if plan.req.audio { audio_sink() } else { None };
+        if plan.req.audio && sink.is_none() {
+            crate::log_info!(
+                "recording without audio: no default audio output found (wpctl inspect @DEFAULT_AUDIO_SINK@)"
+            );
+        }
         (plan.config.video.fps, sink)
     };
     if plan.native {
-        return record_native(epoch, plan, fps.max(1), sink.as_deref());
+        return record_native(epoch, plan, fps.max(1), sink);
     }
     if matches!(capture::support(), Ok(s) if !s.wlr) {
         bail!(
@@ -274,26 +436,36 @@ fn record(epoch: u64, plan: &Plan) -> Result<()> {
 so the screen cannot be recorded"
         );
     }
-    let args = wf_args(
-        &target(&plan.req),
-        fps,
-        plan.config.video.quality,
-        sink.as_deref(),
-        &plan.file,
-    );
-    let mut child = child::tie(&mut Command::new("wf-recorder"), Signal::INT)
-        .args(&args)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .spawn()
-        .map_err(|e| crate::tools::spawn_error("wf-recorder", e))?;
-    plan.pid.store(child.id(), Ordering::SeqCst);
-    send(epoch, Event::Started(child.id()));
-    child.wait()?;
-    Ok(())
+    let mut announced = false;
+    loop {
+        let args = wf_args(
+            &target(&plan.req),
+            fps,
+            plan.config.video.quality,
+            sink.as_deref(),
+            &plan.file,
+        );
+        let began = Instant::now();
+        let mut child = child::tie(&mut Command::new("wf-recorder"), Signal::INT)
+            .args(&args)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(|e| crate::tools::spawn_error("wf-recorder", e))?;
+        let watcher = child.stderr.take().and_then(watch);
+        started(epoch, plan, child.id(), &mut announced);
+        let tail = ended(plan, &mut child, watcher)?;
+        if retry_muted(epoch, plan, sink.is_some(), began, &tail) {
+            sink = None;
+            continue;
+        }
+        plan.note(tail);
+        return Ok(());
+    }
 }
 
-fn record_native(epoch: u64, plan: &Plan, fps: u32, sink: Option<&str>) -> Result<()> {
+fn record_native(epoch: u64, plan: &Plan, fps: u32, sink: Option<String>) -> Result<()> {
     let mut stream = capture::Stream::open(&plan.req.output.name, true)?;
     let first = stream
         .next(Instant::now() + Duration::from_secs(2), None)?
@@ -303,75 +475,109 @@ fn record_native(epoch: u64, plan: &Plan, fps: u32, sink: Option<&str>) -> Resul
         .ok_or_else(|| anyhow::anyhow!("the recorded area is empty"))?;
     let mut latest = image::imageops::crop_imm(&first, crop.x, crop.y, crop.w, crop.h).to_image();
     drop(first);
-    let sink = sink.filter(|_| {
+    let mut sink = sink.filter(|_| {
         let ok = ffmpeg_has_pulse();
         if !ok {
-            crate::log_warn!("ffmpeg has no pulse input, recording without audio");
+            mute(epoch, "this ffmpeg build has no pulse input");
         }
         ok
     });
-    let args = native_args(
-        plan.kind,
-        (crop.w, crop.h),
-        fps,
-        plan.config.video.quality,
-        sink,
-        &plan.file,
-    );
-    let mut child = child::tie(&mut Command::new("ffmpeg"), Signal::INT)
-        .args(&args)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::null())
-        .spawn()
-        .map_err(|e| crate::tools::spawn_error("ffmpeg", e))?;
-    let mut stdin = child.stdin.take().expect("ffmpeg stdin is piped");
-    plan.pid.store(child.id(), Ordering::SeqCst);
-    send(epoch, Event::Started(child.id()));
+    let queue = sink.is_some() && ffmpeg_wants_queue();
+    let mut announced = false;
+    loop {
+        let args = native_args(
+            plan.kind,
+            (crop.w, crop.h),
+            fps,
+            plan.config.video.quality,
+            sink.as_deref(),
+            queue,
+            &plan.file,
+        );
+        let began = Instant::now();
+        let mut child = child::tie(&mut Command::new("ffmpeg"), Signal::INT)
+            .args(&args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(|e| crate::tools::spawn_error("ffmpeg", e))?;
+        let stdin = child.stdin.take().expect("ffmpeg stdin is piped");
+        let watcher = child.stderr.take().and_then(watch);
+        started(epoch, plan, child.id(), &mut announced);
+        feed(stdin, &mut child, &mut stream, &mut latest, crop, fps);
+        let tail = ended(plan, &mut child, watcher)?;
+        if retry_muted(epoch, plan, sink.is_some(), began, &tail) {
+            sink = None;
+            continue;
+        }
+        plan.note(tail);
+        return Ok(());
+    }
+}
 
-    // Frames arrive only when the screen changes, so the last one is repeated at a constant
-    // rate. Stopping sends SIGINT to ffmpeg, which finalises the file and closes the pipe.
+fn feed(
+    mut stdin: ChildStdin,
+    child: &mut Child,
+    stream: &mut capture::Stream,
+    latest: &mut image::RgbaImage,
+    crop: PixelRect,
+    fps: u32,
+) {
     let start = Instant::now();
     let rate = f64::from(fps);
     let mut written: u64 = 0;
-    'run: loop {
+    loop {
         let due = (start.elapsed().as_secs_f64() * rate) as u64 + 1;
         while written < due {
             if stdin.write_all(latest.as_raw()).is_err() {
-                break 'run;
+                return;
             }
             written += 1;
         }
         if matches!(child.try_wait(), Ok(Some(_))) {
-            break;
+            return;
         }
         let next = start + Duration::from_secs_f64(written as f64 / rate);
         match stream.next(next, Some(crop)) {
-            Ok(Some(img)) => latest = img,
+            Ok(Some(img)) => *latest = img,
             Ok(None) => {}
             Err(e) => {
                 crate::log_error!("recording stopped: {e:#}");
-                break;
+                return;
             }
         }
     }
-    drop(stdin);
-    drop(stream);
-    child.wait()?;
-    Ok(())
 }
 
 fn ffmpeg(args: &[&str]) -> Result<()> {
-    let ok = child::tie(&mut Command::new("ffmpeg"), Signal::TERM)
+    let out = child::tie(&mut Command::new("ffmpeg"), Signal::TERM)
         .args(["-y", "-loglevel", "error"])
         .args(args)
         .stdin(Stdio::null())
-        .status()
-        .map_err(|e| crate::tools::spawn_error("ffmpeg", e))?
-        .success();
-    if !ok {
-        bail!("ffmpeg failed");
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .output()
+        .map_err(|e| crate::tools::spawn_error("ffmpeg", e))?;
+    if !out.status.success() {
+        let tail = tail_of(&String::from_utf8_lossy(&out.stderr));
+        bail!("ffmpeg failed ({}): {tail}", out.status);
     }
     Ok(())
+}
+
+pub fn thumb_args<'a>(src: &'a str, dst: &'a str) -> [&'a str; 9] {
+    [
+        "-i",
+        src,
+        "-frames:v",
+        "1",
+        "-update",
+        "1",
+        "-vf",
+        "scale=592:-2",
+        dst,
+    ]
 }
 
 pub const PROBE_ARGS: [&str; 9] = [
@@ -414,7 +620,7 @@ fn finish(plan: &Plan) -> Result<(PathBuf, Option<PathBuf>)> {
     let file = if plan.kind == Kind::Gif {
         if !has_frames(&plan.file, 1024) {
             let _ = std::fs::remove_file(&plan.file);
-            bail!("no recording");
+            bail!("{}", nothing_recorded(plan.tool(), &plan.noted()));
         }
         let out = files::unique(&files::videos(&plan.config, plan.t)?, &plan.stamp, "gif");
         let filter = gif_filter(plan.config.gif.fps, plan.config.gif.max_width);
@@ -431,7 +637,7 @@ fn finish(plan: &Plan) -> Result<(PathBuf, Option<PathBuf>)> {
     } else {
         if !has_frames(&plan.file, 1024) {
             let _ = std::fs::remove_file(&plan.file);
-            bail!("no recording");
+            bail!("{}", nothing_recorded(plan.tool(), &plan.noted()));
         }
         plan.file.clone()
     };
@@ -441,9 +647,13 @@ fn finish(plan: &Plan) -> Result<(PathBuf, Option<PathBuf>)> {
     let thumb = files::runtime_dir().join(format!("screepy-rec-thumb-{}.png", plan.stamp));
     let src = file.to_string_lossy().into_owned();
     let dst = thumb.to_string_lossy().into_owned();
-    let thumb = ffmpeg(&["-i", &src, "-frames:v", "1", "-vf", "scale=592:-2", &dst])
-        .ok()
-        .map(|_| thumb);
+    let thumb = match ffmpeg(&thumb_args(&src, &dst)) {
+        Ok(()) => Some(thumb),
+        Err(e) => {
+            crate::log_warn!("no thumbnail for the recording: {e:#}");
+            None
+        }
+    };
     Ok((file, thumb))
 }
 
@@ -471,7 +681,7 @@ struct Session {
     countdown: Cell<u32>,
     elapsed: Cell<u32>,
     stop_asked: Cell<bool>,
-    pid: Cell<Option<u32>>,
+    muted: RefCell<Option<String>>,
     timer: RefCell<Option<glib::SourceId>>,
     plan: RefCell<Option<Plan>>,
     worker: RefCell<Option<JoinHandle<()>>>,
@@ -508,6 +718,12 @@ impl Session {
     fn stop_timer(&self) {
         if let Some(id) = self.timer.take() {
             id.remove();
+        }
+    }
+
+    fn interrupt(&self) {
+        if let Some(plan) = self.plan.borrow().as_ref() {
+            plan.interrupt();
         }
     }
 
@@ -640,7 +856,7 @@ impl Recorder {
             countdown: Cell::new(delay),
             elapsed: Cell::new(0),
             stop_asked: Cell::new(false),
-            pid: Cell::new(None),
+            muted: RefCell::new(None),
             timer: RefCell::new(None),
             plan: RefCell::new(None),
             worker: RefCell::new(None),
@@ -710,6 +926,8 @@ impl Recorder {
             config,
             t: app.t,
             pid: Arc::new(AtomicU32::new(0)),
+            stop: Arc::new(AtomicBool::new(false)),
+            tail: Arc::default(),
         };
         se.plan.replace(Some(job.clone()));
         let epoch = se.epoch;
@@ -740,18 +958,12 @@ impl Recorder {
             return;
         };
         se.close();
-        let pid = se.plan.borrow().as_ref().map(|p| p.pid.clone());
         let Some(worker) = se.worker.take() else {
             return;
         };
+        se.interrupt();
         let deadline = Instant::now() + Duration::from_secs(5);
-        let mut signalled = false;
         while !worker.is_finished() && Instant::now() < deadline {
-            let id = pid.as_ref().map_or(0, |p| p.load(Ordering::SeqCst));
-            if id != 0 && !signalled {
-                interrupt(Some(id));
-                signalled = true;
-            }
             std::thread::sleep(Duration::from_millis(20));
         }
     }
@@ -763,7 +975,7 @@ impl Recorder {
         match se.phase.get() {
             Phase::Countdown => self.end(),
             Phase::Starting => se.stop_asked.set(true),
-            Phase::Recording => interrupt(se.pid.get()),
+            Phase::Recording => se.interrupt(),
             Phase::Saving => {}
         }
     }
@@ -774,12 +986,11 @@ impl Recorder {
         };
         let t = app.t;
         match ev {
-            Event::Started(pid) => {
-                se.pid.set(Some(pid));
+            Event::Started => {
                 se.phase.set(Phase::Recording);
                 se.sync(t);
                 if se.stop_asked.get() {
-                    interrupt(Some(pid));
+                    se.interrupt();
                     return;
                 }
                 let se_w = Rc::downgrade(&se);
@@ -796,9 +1007,11 @@ impl Recorder {
                 });
                 se.timer.replace(Some(id));
             }
+            Event::Muted(why) => {
+                se.muted.replace(Some(why));
+            }
             Event::Exited => {
                 se.stop_timer();
-                se.pid.set(None);
                 se.phase.set(Phase::Saving);
                 se.sync(t);
                 let Some(job) = se.plan.borrow().clone() else {
@@ -826,10 +1039,18 @@ impl Recorder {
                                 rect: se.req.area,
                             });
                             app.card.show(&app, r);
+                            if let Some(why) = se.muted.take() {
+                                let why = notify::with_hint(&why, t.log_hint);
+                                notify::send(t.app_rec, t.rec_no_audio, &why);
+                            }
                         }
                         Ok(Err(e)) => {
-                            crate::log_error!("{e:#}");
-                            let why = crate::tools::missing(&e).map(t.missing).unwrap_or_default();
+                            let text = format!("{e:#}");
+                            crate::log_error!("{text}");
+                            let why =
+                                crate::tools::missing(&e).map(t.missing).unwrap_or_else(|| {
+                                    notify::with_hint(&notify::detail(&text), t.log_hint)
+                                });
                             notify::send(t.app_rec, t.rec_failed, &why);
                         }
                         Err(_) => notify::failure(
@@ -930,13 +1151,41 @@ mod tests {
             30,
             20,
             Some("alsa_output.usb"),
+            false,
             Path::new("/v/a.mp4"),
         );
         assert_eq!(
             v.join(" "),
             "-nostdin -y -loglevel error -f rawvideo -pix_fmt rgba -video_size 602x402 \
-             -framerate 30 -i pipe:0 -thread_queue_size 1024 -f pulse -i alsa_output.usb.monitor \
+             -framerate 30 -i pipe:0 -f pulse -i alsa_output.usb.monitor \
              -c:v libx264 -preset veryfast -crf 20 -color_range tv -pix_fmt yuv420p -c:a aac /v/a.mp4"
+        );
+        let old = native_args(
+            Kind::Video,
+            (602, 402),
+            30,
+            20,
+            Some("alsa_output.usb"),
+            true,
+            Path::new("/v/a.mp4"),
+        );
+        assert!(
+            old.join(" ")
+                .contains("-i pipe:0 -thread_queue_size 1024 -f pulse -i alsa_output.usb.monitor")
+        );
+        let silent = native_args(
+            Kind::Video,
+            (10, 10),
+            30,
+            20,
+            None,
+            true,
+            Path::new("a.mp4"),
+        );
+        assert!(
+            !silent
+                .iter()
+                .any(|s| s == "pulse" || s == "aac" || s == "-thread_queue_size")
         );
         let g = native_args(
             Kind::Gif,
@@ -944,9 +1193,13 @@ mod tests {
             15,
             20,
             Some("ignored"),
+            true,
             Path::new("/r/a.mov"),
         );
-        assert!(!g.iter().any(|s| s == "pulse" || s == "libx264"));
+        assert!(
+            !g.iter()
+                .any(|s| s == "pulse" || s == "libx264" || s == "-thread_queue_size")
+        );
         assert!(
             g.join(" ")
                 .ends_with("-c:v qtrle -pix_fmt rgb24 -f mov /r/a.mov")
@@ -1000,6 +1253,85 @@ mod tests {
         );
         assert_eq!(sink_target(dump, "missing"), None);
         assert_eq!(sink_target("not json", "x"), None);
+    }
+
+    #[test]
+    fn finds_input_devices() {
+        let devices = "Devices:\n D. = Demuxing supported\n .E = Muxing supported\n ---\n \
+DE alsa            ALSA audio output\n D  lavfi           Libavfilter virtual input device\n \
+DE pulse           Pulse audio output\n  E sdl,sdl2        SDL2 output device\n \
+DE video4linux2,v4l2 Video4Linux2 output device\n";
+        assert!(has_input(devices, "pulse"));
+        assert!(has_input(devices, "lavfi"));
+        assert!(has_input(devices, "v4l2"));
+        assert!(!has_input(devices, "sdl"));
+        assert!(!has_input(devices, "pipewire"));
+        assert!(!has_input(devices, "Demuxing"));
+        assert!(!has_input(
+            " DE alsa   ALSA audio output\n  E pulse  Pulse audio output\n",
+            "pulse"
+        ));
+        assert!(!has_input("", "pulse"));
+    }
+
+    #[test]
+    fn input_queue_is_only_for_old_ffmpeg() {
+        let v = |s: &str| {
+            format!(
+                "ffmpeg version {s} Copyright (c) 2000-2026 the FFmpeg developers\nbuilt with gcc\n"
+            )
+        };
+        assert_eq!(ffmpeg_major(&v("9.1")), Some(9));
+        assert_eq!(ffmpeg_major(&v("n7.1.1")), Some(7));
+        assert_eq!(ffmpeg_major(&v("6.1.1-3ubuntu5")), Some(6));
+        assert_eq!(ffmpeg_major(&v("5.1.3")), Some(5));
+        assert_eq!(ffmpeg_major(&v("N-118193-g5f38c82536")), None);
+        assert_eq!(ffmpeg_major(&v("git-2026-01-01-abcdef0")), None);
+        assert_eq!(ffmpeg_major(""), None);
+        assert!(wants_queue(&v("5.1.3")));
+        assert!(wants_queue(&v("6.1.6")));
+        assert!(!wants_queue(&v("7.0")));
+        assert!(!wants_queue(&v("9.1")));
+        assert!(!wants_queue(&v("N-118193-g5f38c82536")));
+        assert!(!wants_queue("not ffmpeg"));
+    }
+
+    #[test]
+    fn keeps_the_last_lines_of_a_tool() {
+        let many: String = (1..=20).map(|n| format!("line {n}\n\n")).collect();
+        let tail = tail_of(&many);
+        assert_eq!(tail.lines().count(), TAIL_LINES);
+        assert!(tail.starts_with("line 13\n"));
+        assert!(tail.ends_with("line 20"));
+        assert_eq!(tail_of("  a\rb  \n\n"), "a\nb");
+        assert_eq!(tail_of(&"x".repeat(1000)).len(), 300);
+        assert_eq!(tail_of(""), "");
+    }
+
+    #[test]
+    fn empty_recording_quotes_the_tool() {
+        assert_eq!(nothing_recorded("ffmpeg", ""), "ffmpeg recorded nothing");
+        assert_eq!(
+            nothing_recorded("ffmpeg", "Error opening input files: Invalid argument"),
+            "ffmpeg recorded nothing: Error opening input files: Invalid argument"
+        );
+    }
+
+    #[test]
+    fn audio_is_dropped_only_for_an_instant_unasked_exit() {
+        let soon = Duration::from_millis(200);
+        assert!(audio_at_fault(true, false, soon));
+        assert!(!audio_at_fault(false, false, soon));
+        assert!(!audio_at_fault(true, true, soon));
+        assert!(!audio_at_fault(true, false, AUDIO_GRACE));
+    }
+
+    #[test]
+    fn thumbnail_is_a_single_image() {
+        assert_eq!(
+            thumb_args("a.mp4", "t.png").join(" "),
+            "-i a.mp4 -frames:v 1 -update 1 -vf scale=592:-2 t.png"
+        );
     }
 
     #[test]

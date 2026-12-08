@@ -182,7 +182,12 @@ card. Pipeline: `ocr::engine` picks a backend from `[ocr] engine` and `languages
 when `ocr::models::find` locates the files): the daemon spawns `screepy ocr-worker`, which
 loads the ONNX models with rten, detects text boxes, reads each line with CTC decoding and
 prints tesseract-style TSV (one word per CJK glyph, space-split words otherwise), then
-exits, so no model stays in the daemon. Both run under a killable `Job`. `ocr::model` does
+exits, so no model stays in the daemon. Both run under a killable `Job`. With
+`engine = "auto"` and a list that mixes CJK and other codes, `ocr::mixed` (pure) decides the
+rest: if any PP-OCRv5 line has no CJK character (`is_cjk`: Han, kana, Hangul, Bopomofo),
+tesseract reads the same crop with only the non-CJK codes and `mixed::merge` keeps the
+PP-OCRv5 lines that contain CJK plus the tesseract words outside them; a failed second pass
+only logs a warning. `ocr::model` does
 the pure TSV parsing, line grouping in reading order, column split on gaps > 2.5× median
 word height, hit testing and selection text (no spaces around CJK glyphs). `qr::scan` is
 complete.

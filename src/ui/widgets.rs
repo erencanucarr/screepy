@@ -378,7 +378,7 @@ impl SizeDots {
                     draw::border(s, &r, d / 2.0, 1.0, edge);
                 });
                 button.set_child(Some(&area));
-                attach_tip(&button, &format!("{tip} · {size} px"), "[ ]");
+                attach_tip(&button, &format!("{tip} · {size} px"), "");
                 root.append(&button);
                 (button, area)
             })
@@ -386,11 +386,11 @@ impl SizeDots {
         Self { root, cells, color }
     }
 
-    pub fn set(&self, current: usize, color: Color) {
+    pub fn set(&self, current: Option<usize>, color: Color) {
         let changed = *self.color.borrow() != color;
         self.color.replace(color);
         for (i, (b, a)) in self.cells.iter().enumerate() {
-            if i == current {
+            if Some(i) == current {
                 b.add_css_class("active");
             } else {
                 b.remove_css_class("active");
@@ -407,5 +407,106 @@ impl SizeDots {
             let f = f.clone();
             b.connect_clicked(move |_| f(i));
         }
+    }
+}
+
+// ---- stroke size stepper
+
+pub const STEPPER_VALUE: f64 = 44.0;
+
+pub fn size_text(size: f64) -> String {
+    if (size - size.round()).abs() < 0.05 {
+        format!("{size:.0} px")
+    } else {
+        format!("{size:.1} px")
+    }
+}
+
+#[derive(Clone)]
+pub struct SizeStepper {
+    pub root: gtk4::Box,
+    less: gtk4::Button,
+    more: gtk4::Button,
+    value: gtk4::Label,
+}
+
+fn nudge(theme: &Theme, plus: bool, tip: &str, keys: &str) -> gtk4::Button {
+    let btn = theme.m.btn;
+    let button = gtk4::Button::new();
+    button.add_css_class("tool");
+    button.add_css_class("nudge");
+    button.set_focusable(false);
+    button.set_focus_on_click(false);
+    button.set_cursor_from_name(Some("pointer"));
+    let area = PaintArea::new();
+    area.set_size_request((btn - 10.0) as i32, btn as i32);
+    area.set_can_target(false);
+    area.set_draw(move |w, s, width, height| {
+        let c = w.color();
+        let (cx, cy) = ((width / 2.0).floor(), (height / 2.0).floor());
+        s.append_color(&c, &draw::rect(cx - 4.0, cy - 0.75, 9.0, 1.5));
+        if plus {
+            s.append_color(&c, &draw::rect(cx - 0.25, cy - 4.5, 1.5, 9.0));
+        }
+    });
+    button.set_child(Some(&area));
+    attach_tip(&button, tip, keys);
+    button
+}
+
+impl SizeStepper {
+    pub fn width(theme_btn: f64, gap: f64) -> f64 {
+        2.0 * (theme_btn - 10.0) + STEPPER_VALUE + 2.0 * gap
+    }
+
+    pub fn new(theme: &Theme, less: &str, more: &str, value: &str) -> Self {
+        let root = gtk4::Box::new(gtk4::Orientation::Horizontal, theme.m.gap as i32);
+        let down = nudge(theme, false, less, "[");
+        let up = nudge(theme, true, more, "]");
+        let label = gtk4::Label::new(None);
+        label.add_css_class("size-value");
+        label.set_size_request(STEPPER_VALUE as i32, -1);
+        label.set_xalign(0.5);
+        let attrs = gtk4::pango::AttrList::new();
+        attrs.insert(gtk4::pango::AttrFontFeatures::new("tnum 1"));
+        label.set_attributes(Some(&attrs));
+        attach_tip(&label, value, "Ctrl+Scroll");
+        root.append(&down);
+        root.append(&label);
+        root.append(&up);
+        Self {
+            root,
+            less: down,
+            more: up,
+            value: label,
+        }
+    }
+
+    pub fn set(&self, size: f64, min: f64, max: f64) {
+        let text = size_text(size);
+        if self.value.text() != text {
+            self.value.set_text(&text);
+        }
+        self.less.set_sensitive(size > min);
+        self.more.set_sensitive(size < max);
+    }
+
+    pub fn on_step<F: Fn(i32) + 'static>(&self, f: F) {
+        let f = Rc::new(f);
+        let g = f.clone();
+        self.less.connect_clicked(move |_| g(-1));
+        self.more.connect_clicked(move |_| f(1));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sizes_read_as_whole_pixels_when_they_are() {
+        assert_eq!(size_text(13.0), "13 px");
+        assert_eq!(size_text(3.5), "3.5 px");
+        assert_eq!(size_text(64.0), "64 px");
     }
 }

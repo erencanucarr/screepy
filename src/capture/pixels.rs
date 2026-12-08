@@ -65,8 +65,6 @@ pub fn upright_size(l: &Layout, t: Transform) -> (u32, u32) {
     }
 }
 
-/// Converts `crop` (in upright coordinates; the whole frame when `None`) of a raw frame to
-/// RGBA. Untransformed frames convert only the cropped rows.
 pub fn crop_upright(
     data: &[u8],
     l: &Layout,

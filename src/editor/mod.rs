@@ -16,7 +16,7 @@ use crate::ui::widgets::pill_label;
 use crate::{files, notify, ocr};
 
 use bar::{Cmd, EditBar, View};
-use mark::{Edges, FONTS, History, PIXELS, RADII, REDACT};
+use mark::{Edges, FONTS, History, REDACT};
 pub use mark::{Mark, Shape, Tool};
 use render::{BlurCache, Painter};
 
@@ -43,11 +43,18 @@ struct Typing {
     size: f64,
 }
 
+type Sizes = [f64; Tool::ALL.len()];
+
+thread_local! {
+    static SIZES: Cell<Option<Sizes>> = const { Cell::new(None) };
+}
+
 struct State {
     tool: Tool,
     ink: usize,
     custom: Color,
-    size: usize,
+    sizes: Sizes,
+    preview: bool,
     picking: bool,
     history: History,
     live: Option<Mark>,
@@ -58,6 +65,19 @@ struct State {
     popped: bool,
     lane: usize,
     typing: Option<Typing>,
+}
+
+impl State {
+    fn sized(&self) -> Option<(usize, Tool, f64)> {
+        let i = self.picked?;
+        let m = self.history.marks.get(i)?;
+        Some((i, m.tool, m.size()?))
+    }
+
+    fn size(&self) -> f64 {
+        self.sized()
+            .map_or(self.sizes[self.tool.index()], |(_, _, s)| s)
+    }
 }
 
 pub struct Editor {
@@ -72,6 +92,8 @@ pub struct Editor {
     blur: BlurCache,
     attached: Cell<bool>,
     ocr_ready: bool,
+    scroll: gtk4::EventControllerScroll,
+    tick: Cell<u32>,
 }
 
 fn editor_css(t: &Theme, typing: Option<&Typing>) -> String {
@@ -84,6 +106,8 @@ fn editor_css(t: &Theme, typing: Option<&Typing>) -> String {
   background: none; box-shadow: none; outline: none;
 }}
 .screepy button.tool.dot {{ min-width: {dot}px; }}
+.screepy button.tool.nudge {{ min-width: {nudge}px; }}
+.screepy .size-value {{ font-size: {small}px; font-weight: 600; color: @text; }}
 .screepy .typing {{ border: 1px solid {edge}; border-radius: 3px; padding: 3px; background: none; }}
 .screepy .typing text {{
   background: none; color: {color}; caret-color: {color}; padding: 0; margin: 0; min-height: 0;
@@ -93,6 +117,8 @@ fn editor_css(t: &Theme, typing: Option<&Typing>) -> String {
 "#,
         r = m.radius_sm,
         dot = m.btn - 4.0,
+        nudge = m.btn - 10.0,
+        small = m.size_sm,
         edge = t.c("bright").with_alpha(0.5).css(),
         color = color.css(),
         family = t.family,
@@ -156,6 +182,32 @@ impl Editor {
                 }
             });
 
+            let scroll = gtk4::EventControllerScroll::new(
+                gtk4::EventControllerScrollFlags::VERTICAL
+                    | gtk4::EventControllerScrollFlags::DISCRETE,
+            );
+            let w = me.clone();
+            scroll.connect_scroll(move |c, _, dy| {
+                let ctrl = c
+                    .current_event_state()
+                    .contains(gdk::ModifierType::CONTROL_MASK);
+                if dy == 0.0 || !ctrl {
+                    return glib::Propagation::Proceed;
+                }
+                if let Some(e) = w.upgrade() {
+                    e.command(Cmd::Grow(if dy < 0.0 { 1 } else { -1 }));
+                }
+                glib::Propagation::Stop
+            });
+
+            let base = theme
+                .strokes
+                .get(1)
+                .or(theme.strokes.first())
+                .copied()
+                .map_or(4.0, mark::clamp_size);
+            let sizes = SIZES.get().unwrap_or([base; Tool::ALL.len()]);
+
             Editor {
                 me: me.clone(),
                 overlay: overlay.downgrade(),
@@ -163,7 +215,8 @@ impl Editor {
                     tool: Tool::Pen,
                     ink: 0,
                     custom: theme.c("bright"),
-                    size: 1,
+                    sizes,
+                    preview: false,
                     picking: false,
                     history: History::default(),
                     live: None,
@@ -183,6 +236,8 @@ impl Editor {
                 blur: BlurCache::default(),
                 attached: Cell::new(false),
                 ocr_ready,
+                scroll,
+                tick: Cell::new(0),
             }
         })
     }
@@ -198,6 +253,7 @@ impl Editor {
         stage.add_overlay(&self.bar.root);
         stage.add_overlay(&self.bar.pop);
         stage.add_overlay(&self.hint);
+        stage.add_controller(self.scroll.clone());
         if let Some(display) = gdk::Display::default() {
             gtk4::style_context_add_provider_for_display(
                 &display,
@@ -240,7 +296,7 @@ impl Editor {
             colour,
             custom: st.custom,
             picking: st.picking,
-            size: st.size,
+            size: st.size(),
             can_undo: st.history.can_undo(),
             can_redo: st.history.can_redo(),
             ocr: self.ocr_ready,
@@ -357,7 +413,8 @@ impl Editor {
             Cmd::Tool(t) => self.use_tool(t),
             Cmd::Ink(i) => self.tint(i),
             Cmd::Pick => self.toggle_pick(),
-            Cmd::Size(i) => self.resize(i as i32),
+            Cmd::Size(i) => self.pick_size(i),
+            Cmd::Grow(d) => self.step_size(d),
             Cmd::Pop(lane) => {
                 let mut st = self.st.borrow_mut();
                 st.lane = lane;
@@ -410,13 +467,95 @@ impl Editor {
         st.popped = false;
     }
 
-    fn resize(&self, i: i32) {
-        self.st.borrow_mut().size = i.clamp(0, 2) as usize;
+    fn pick_size(&self, i: usize) {
+        let size = self
+            .overlay
+            .upgrade()
+            .and_then(|o| o.app().theme.borrow().strokes.get(i).copied());
+        if let Some(size) = size {
+            self.set_size(size);
+        }
     }
 
     fn step_size(&self, d: i32) {
-        let cur = self.st.borrow().size as i32;
-        self.resize(cur + d);
+        let cur = self.st.borrow().size();
+        self.set_size(mark::step_size(cur, d));
+    }
+
+    fn set_size(&self, size: f64) {
+        let size = mark::clamp_size(size);
+        let mut st = self.st.borrow_mut();
+        let picked = st.sized();
+        let tool = match picked {
+            Some((i, tool, _)) => {
+                st.history.resize(i, size);
+                tool
+            }
+            None => st.tool,
+        };
+        st.sizes[tool.index()] = size;
+        SIZES.set(Some(st.sizes));
+        let typing = match st.typing.as_mut() {
+            Some(ty) if picked.is_none() => {
+                ty.size = Tool::Text.extent(size);
+                true
+            }
+            _ => false,
+        };
+        drop(st);
+        if let Some((i, _, _)) = picked {
+            self.refit(i);
+        }
+        if typing {
+            self.load_css();
+            self.fit_entry();
+        }
+        self.flash();
+    }
+
+    fn refit(&self, i: usize) {
+        let Some(o) = self.overlay.upgrade() else {
+            return;
+        };
+        let word = match self.st.borrow().history.marks.get(i).map(|m| &m.shape) {
+            Some(Shape::Text { text, size, .. }) => Some((text.clone(), *size)),
+            _ => None,
+        };
+        let Some((text, size)) = word else {
+            return;
+        };
+        let app = o.app();
+        let (w, h) = {
+            let theme = app.theme.borrow();
+            ui_size(&render::text_layout(
+                o.canvas().upcast_ref(),
+                &theme,
+                &text,
+                size,
+            ))
+        };
+        self.st.borrow_mut().history.refit(i, w, h);
+    }
+
+    fn flash(&self) {
+        let n = self.tick.get().wrapping_add(1);
+        self.tick.set(n);
+        self.st.borrow_mut().preview = true;
+        let me = self.me.clone();
+        glib::timeout_add_local_once(std::time::Duration::from_millis(900), move || {
+            let Some(e) = me.upgrade() else {
+                return;
+            };
+            if e.tick.get() != n {
+                return;
+            }
+            e.st.borrow_mut().preview = false;
+            if let Some(o) = e.overlay.upgrade()
+                && !o.is_closed()
+            {
+                o.queue_draw();
+            }
+        });
     }
 
     fn undo(&self) {
@@ -443,7 +582,7 @@ impl Editor {
 
     fn start_word(&self, o: &Overlay, at: Point) {
         let colour = self.colour();
-        let size = FONTS[self.st.borrow().size.min(2)];
+        let size = Tool::Text.extent(self.st.borrow().sizes[Tool::Text.index()]);
         let app = o.app();
         let h = {
             let theme = app.theme.borrow();
@@ -648,9 +787,10 @@ impl Editor {
         self.commit_word();
         let inks = self.inks();
         let colour = self.colour();
-        let theme_strokes = o.app().theme.borrow().strokes.clone();
         let mut st = self.st.borrow_mut();
         st.popped = false;
+        st.preview = false;
+        st.history.settle();
         if st.picking {
             if let Some(c) = Color::parse(&o.pixel_hex()) {
                 st.custom = c;
@@ -669,8 +809,7 @@ impl Editor {
             st.op = Some(Op::New { from: area, p });
             return;
         }
-        let size = st.size.min(2);
-        let w = theme_strokes.get(size).copied().unwrap_or(4.0);
+        let w = st.tool.extent(st.sizes[st.tool.index()]);
         let mk = |tool: Tool, width: f64, shape: Shape| Mark {
             tool,
             color: colour,
@@ -695,20 +834,11 @@ impl Editor {
             }
             Tool::Step => {
                 let n = mark::next_step(&st.history.marks);
-                st.history.push(mk(
-                    Tool::Step,
-                    0.0,
-                    Shape::Step {
-                        at: p,
-                        r: RADII[size],
-                        n,
-                    },
-                ));
+                st.history
+                    .push(mk(Tool::Step, 0.0, Shape::Step { at: p, r: w, n }));
                 return;
             }
-            Tool::Pen => mk(Tool::Pen, w, Shape::Path(vec![p])),
-            Tool::Highlighter => mk(Tool::Highlighter, w * 4.0 + 4.0, Shape::Path(vec![p])),
-            Tool::Blur => mk(Tool::Blur, PIXELS[size], Shape::Span(p, p)),
+            t @ (Tool::Pen | Tool::Highlighter) => mk(t, w, Shape::Path(vec![p])),
             Tool::Redact => Mark {
                 tool: Tool::Redact,
                 color: REDACT,
@@ -916,6 +1046,17 @@ impl OverlayLayer for Editor {
             .chain(st.live.clone())
             .collect();
         painter.marks(s, &Self::page(o), marks.iter());
+        if st.preview && st.typing.is_none() && st.sized().is_none() && st.live.is_none() {
+            let area = o.selection();
+            let at = Some(o.mouse())
+                .filter(|p| mark::inside(&area, *p))
+                .unwrap_or(Point::new(area.x + area.w / 2.0, area.y + area.h / 2.0));
+            let n = mark::next_step(&st.history.marks);
+            let size = st.sizes[st.tool.index()];
+            if let Some(m) = mark::sample(st.tool, self.colour(), size, at, n) {
+                painter.marks(s, &Self::page(o), std::iter::once(&m));
+            }
+        }
         if st.tool == Tool::Select
             && let Some(m) = st.picked.and_then(|i| st.history.marks.get(i))
         {
@@ -980,6 +1121,7 @@ impl OverlayLayer for Editor {
         stage.remove_overlay(&self.bar.root);
         stage.remove_overlay(&self.bar.pop);
         stage.remove_overlay(&self.hint);
+        stage.remove_controller(&self.scroll);
         if let Some(display) = gdk::Display::default() {
             gtk4::style_context_remove_provider_for_display(&display, &self.css);
         }
