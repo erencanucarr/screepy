@@ -84,6 +84,10 @@ The packages install one; with a source build, copy `packaging/screepy.desktop` 
 `~/.local/share/applications/`, set its `Exec=` lines to the full path of your `screepy`
 binary, then run `kbuildsycoca6` or log in again.
 
+The same file registers screepy's shortcuts on Plasma 6.1 or newer. Spectacle already uses
+Print, Shift+Print and Meta+Print: on Plasma 6.7 or newer clear them on Spectacle, on 6.1 to
+6.6 set them on screepy and choose "Reassign". `screepy setup` prints the steps.
+
 ### Man page and shell completions
 
 ```sh

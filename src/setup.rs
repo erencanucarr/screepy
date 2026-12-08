@@ -105,8 +105,17 @@ pub const COSMIC: &str =
    Super+Shift+Q      screepy qr";
 
 pub const KDE: &str =
-    "1. screepy's desktop file adds these under \"screepy\"; run kbuildsycoca6 if they are missing.
-2. Spectacle keeps Print, Shift+Print and Meta+Print; set them on screepy and choose \"Reassign\".
+    "1. Installed from a package, screepy's desktop file adds these under \"screepy\"
+   (Plasma 6.1 or newer). If they are missing, run kbuildsycoca6 or log in again.
+2. Spectacle already uses Print, Shift+Print and Meta+Print.
+   Plasma 6.7 or newer: the keys show on screepy but still open Spectacle;
+   clear them under \"Spectacle\".
+   Plasma 6.1 to 6.6: these three have no key on screepy; set them there and
+   choose \"Reassign\".
+3. Plasma 6.0, a tarball or a source build: copy packaging/screepy.desktop to
+   ~/.local/share/applications, set its Exec= lines to the full path of your
+   screepy binary and run kbuildsycoca6; or add the commands below with
+   \"Add New\" > \"Command or Script\".
 
    Print              screepy open
    Shift+Print        screepy screen
@@ -259,7 +268,25 @@ fn intro(target: Target) -> String {
     out
 }
 
-const BIND_NOTE: &str = "screepy binds no keys itself; your compositor does.";
+const BIND_NOTE: &str = "screepy binds no keys itself; add these bindings to your compositor.";
+const KDE_NOTE: &str =
+    "screepy binds no keys itself; Plasma reads them from screepy's desktop file.";
+
+fn bind_note(target: Target) -> &'static str {
+    match target {
+        Target::Kde => KDE_NOTE,
+        _ => BIND_NOTE,
+    }
+}
+
+fn one(head: &str, target: Target) -> String {
+    format!(
+        "{head}: {}\n{}\n\n{}",
+        snippet(target).name,
+        bind_note(target),
+        intro(target)
+    )
+}
 
 pub fn render(
     choice: Choice,
@@ -277,27 +304,12 @@ pub fn render(
     };
     match choice {
         Choice::All => all("Key bindings for every supported compositor."),
-        Choice::Only(target) => {
-            format!(
-                "Compositor: {}\n{BIND_NOTE}\n\n{}",
-                snippet(target).name,
-                intro(target)
-            )
-        }
+        Choice::Only(target) => one("Compositor", target),
         Choice::Detect => match detect(env) {
             Some(Target::Hyprland | Target::HyprlandLua) => {
-                let target = hyprland_flavour(env, exists);
-                format!(
-                    "Detected compositor: {}\n{BIND_NOTE}\n\n{}",
-                    snippet(target).name,
-                    intro(target)
-                )
+                one("Detected compositor", hyprland_flavour(env, exists))
             }
-            Some(target) => format!(
-                "Detected compositor: {}\n{BIND_NOTE}\n\n{}",
-                snippet(target).name,
-                intro(target)
-            ),
+            Some(target) => one("Detected compositor", target),
             None => all(
                 "Could not detect your compositor (supported: Hyprland, Sway, niri, river, COSMIC, KDE Plasma).",
             ),
@@ -396,7 +408,7 @@ mod tests {
     fn renders_detected_forced_and_all() {
         let none = |_: &Path| false;
         let sway = render(Choice::Detect, &env_of(&[("SWAYSOCK", "/s")]), &none);
-        assert!(sway.starts_with("Detected compositor: Sway\n"));
+        assert!(sway.starts_with(&format!("Detected compositor: Sway\n{BIND_NOTE}\n\n")));
         assert!(sway.contains("Paste this into ~/.config/sway/config:"));
         assert!(sway.ends_with(&format!("{SWAY}\n")));
         let lua = render(
@@ -418,7 +430,24 @@ mod tests {
             &env_of(&[("XDG_CURRENT_DESKTOP", "KDE")]),
             &none,
         );
-        assert!(kde.starts_with("Detected compositor: KDE Plasma\n"));
+        assert!(kde.starts_with(&format!("Detected compositor: KDE Plasma\n{KDE_NOTE}\n\n")));
+        assert!(!kde.contains(BIND_NOTE));
+        for word in [
+            "6.1",
+            "6.7",
+            "kbuildsycoca6",
+            "Reassign",
+            "Command or Script",
+        ] {
+            assert!(KDE.contains(word), "{word}");
+        }
+        assert!(KDE.lines().all(|l| l.chars().count() <= 84));
+        assert!(unknown.contains(BIND_NOTE) && !unknown.contains(KDE_NOTE));
+        for target in ALL {
+            let only = render(Choice::Only(target), &env_of(&[]), &none);
+            assert_eq!(only.contains(KDE_NOTE), target == Target::Kde);
+            assert_eq!(only.contains(BIND_NOTE), target != Target::Kde);
+        }
         assert!(kde.contains("See or change these shortcuts in System Settings > Keyboard"));
         assert!(kde.ends_with(&format!("{KDE}\n")));
         let niri = render(Choice::Only(Target::Niri), &env_of(&[]), &none);

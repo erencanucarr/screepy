@@ -8,6 +8,7 @@ NoDisplay=true
 StartupNotify=false
 Categories=Utility;Graphics;
 X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2
+X-KDE-GlobalShortcutType=Service
 Actions=Open;Window;Screen;Record;Gif;Scroll;Text;Qr;
 
 [Desktop Action Open]

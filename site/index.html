@@ -61,7 +61,7 @@
 <nav class="side" id="side" aria-label="Navigation">
   <a class="brand-block tip" data-tip="screepy" href="#overview">
     <span class="mark"><img src="../assets/logo/screepy.svg" alt=""></span>
-    <span class="brand-text fades"><b>screepy</b><small>v0.1.9 · for Wayland</small></span>
+    <span class="brand-text fades"><b>screepy</b><small>v0.1.10 · for Wayland</small></span>
   </a>
   <span class="side-pill" aria-hidden="true"></span>
   <div class="group">
@@ -403,7 +403,7 @@ riverctl map normal Super+Shift Q spawn "screepy qr"</pre></div>
       </div>
 
       <div data-panel="k-kde" data-file="System Settings" hidden>
-        <div class="body"><p>screepy's desktop file adds these under <b>screepy</b> in <b>System Settings → Keyboard → Shortcuts</b>; run <code>kbuildsycoca6</code> if they are missing. Spectacle keeps Print, Shift Print and Meta Print; set them on screepy and choose <b>Reassign</b>.</p></div>
+        <div class="body"><p>screepy's desktop file adds these under <b>screepy</b> in <b>System Settings → Keyboard → Shortcuts</b> on Plasma 6.1 or newer; if they are missing, run <code>kbuildsycoca6</code> or log in again. Spectacle already uses Print, Shift Print and Meta Print. On Plasma 6.7 or newer the keys show on screepy but still open Spectacle: clear them under <b>Spectacle</b>. On Plasma 6.1 to 6.6 these three have no key on screepy: set them there and choose <b>Reassign</b>.</p><p>On Plasma 6.0, or with a tarball or a source build, copy <code>packaging/screepy.desktop</code> to <code>~/.local/share/applications/</code>, set its <code>Exec=</code> lines to the full path of your <code>screepy</code> binary and run <code>kbuildsycoca6</code>; or add the commands below with <b>Add New → Command or Script</b>.</p></div>
         <table>
           <tr><td><kbd>Print</kbd></td><td><code>screepy open</code></td></tr>
           <tr><td><kbd>Shift</kbd> <kbd>Print</kbd></td><td><code>screepy screen</code></td></tr>
@@ -941,7 +941,7 @@ accent = "#2B8AA3"      };</pre></div>
     <p>Recordings are frames taken from KWin and encoded with <code>ffmpeg</code>; <code>wf-recorder</code> is not needed. screepy asks KWin for every frame, so recording costs more CPU than on other compositors.</p>
 
     <h3 id="kde-keys">Keys</h3>
-    <p>screepy's desktop file adds its shortcuts to System Settings; Print, Shift Print and Meta Print stay with Spectacle until you reassign them. The steps and the list of commands are under <a href="#keys">Bind your keys</a>, in the KDE Plasma tab; <code>screepy setup</code> prints the same.</p>
+    <p>On Plasma 6.1 or newer, screepy's desktop file adds its shortcuts to System Settings. Spectacle already uses Print, Shift Print and Meta Print: on Plasma 6.7 or newer clear them on Spectacle, on 6.1 to 6.6 set them on screepy and choose <b>Reassign</b>. The steps and the list of commands are under <a href="#keys">Bind your keys</a>, in the KDE Plasma tab; <code>screepy setup</code> prints the same.</p>
   </section>
 
   <section id="commands" data-related="keys shortcuts window-script">
@@ -1330,6 +1330,9 @@ accent = "#8E44AD"</pre></div>
       <details open class="qa" id="q-kde-screenshot"><summary>"Could not take the screenshot" on KDE Plasma<svg><use href="#i-chev"/></svg></summary><div class="detail">
         <p>KWin older than 6.8 only lets programs take screenshots when their desktop file asks for it. The <code>.deb</code>, <code>.rpm</code> and Arch packages install one; log out and back in once after installing. With a tarball or a source build, copy <code>packaging/screepy.desktop</code> to <code>~/.local/share/applications/</code>, set its <code>Exec=</code> lines to the full path of your <code>screepy</code> binary, then run <code>kbuildsycoca6</code> or log in again. Without it screepy falls back to the Screenshot portal, which asks for permission once and can't capture single windows or record. The <a href="#kde-old">KDE Plasma</a> page has the steps.</p>
       </div></details>
+      <details open class="qa" id="q-kde-print"><summary>Print still opens Spectacle on KDE Plasma<svg><use href="#i-chev"/></svg></summary><div class="detail">
+        <p>Spectacle had Print, Shift Print and Meta Print first, and Plasma keeps running it. On Plasma 6.7 or newer, open <b>System Settings → Keyboard → Shortcuts → Spectacle</b> and clear those three keys; screepy's own entries already show them. On Plasma 6.1 to 6.6, set the keys under <b>screepy</b> and choose <b>Reassign</b>. If there is no <b>screepy</b> entry, run <code>kbuildsycoca6</code> or log in again; see <a href="#keys">Bind your keys</a>, in the KDE Plasma tab.</p>
+      </div></details>
     </div>
 
     <h3 id="help-nix">Nix</h3>
@@ -1387,7 +1390,17 @@ screepy log --path       <span class="c"># where the file is</span></pre></div><
       <li>
         <span class="dot ok"></span>
         <div class="card">
-          <div class="title"><h4>v0.1.9</h4><span class="badge ok"><svg><use href="#i-check"/></svg>latest</span><span class="meta">7 Dec 2026</span></div>
+          <div class="title"><h4>v0.1.10</h4><span class="badge ok"><svg><use href="#i-check"/></svg>latest</span><span class="meta">8 Dec 2026</span></div>
+          <div class="body"><ul>
+            <li>KDE Plasma 6.1+ picks up screepy's shortcuts from its desktop file (<a href="https://github.com/erencanucarr/screepy/pull/10">#10</a>), and <code>screepy setup</code> explains how to take Print from Spectacle.</li>
+            <li>Tooltips no longer show an extra border from the GTK theme, so <code>tipEdge</code> controls the whole outline (<a href="https://github.com/erencanucarr/screepy/issues/9">#9</a>).</li>
+          </ul></div>
+        </div>
+      </li>
+      <li>
+        <span class="dot"></span>
+        <div class="card">
+          <div class="title"><h4>v0.1.9</h4><span class="meta">7 Dec 2026</span></div>
           <div class="body"><ul>
             <li>KDE Plasma 6: screenshots, the overlay, window mode, <code>screepy window</code> and recording work on KWin, and <code>screepy setup</code> prints KDE instructions.</li>
             <li><code>screepy log</code> shows what went wrong, and <code>screepy log --report</code> prints a block to paste into an issue.</li>

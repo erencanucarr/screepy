@@ -421,6 +421,7 @@ window.screepy {{ background: transparent; }}
   background-color: @raised; border: 1px solid @edge; border-radius: {radius_lg}px;
   box-shadow: 0 {shadow_y}px {shadow_blur}px -2px @shadow;
 }}
+tooltip, tooltip.background {{ background: none; border: none; border-radius: 0; box-shadow: none; outline: none; padding: 0; margin: 0; }}
 .screepy-tip {{ background-color: @tipBg; color: @tipText; border-radius: {radius}px; border: 1px solid @tipEdge; padding: 4px 8px; }}
 .screepy-tip label {{ font-size: {tip_size}px; font-weight: 500; color: @tipText; }}
 .screepy-tip .keycap {{

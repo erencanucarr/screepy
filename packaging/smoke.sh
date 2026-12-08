@@ -10,6 +10,8 @@ ls /usr/share/zsh/*/_screepy
 grep -q "^ExecStart=/usr/bin/screepy daemon$" /usr/lib/systemd/user/screepy.service
 grep -q "^Exec=/usr/bin/screepy daemon$" /usr/share/applications/screepy.desktop
 grep -q "^X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2$" /usr/share/applications/screepy.desktop
+grep -q "^X-KDE-GlobalShortcutType=Service$" /usr/share/applications/screepy.desktop
+test "$(grep -c "^X-KDE-Shortcuts=" /usr/share/applications/screepy.desktop)" -eq 8
 
 export XDG_RUNTIME_DIR
 XDG_RUNTIME_DIR=$(mktemp -d)
