@@ -105,9 +105,8 @@ pub const COSMIC: &str =
    Super+Shift+Q      screepy qr";
 
 pub const KDE: &str =
-    "1. Open System Settings > Keyboard > Shortcuts and choose \"Add New\" > \"Command or Script\".
-2. Enter the command, give it a name, then select the new entry and set its shortcut.
-3. Print and its combinations belong to Spectacle; choose \"Reassign\" when asked.
+    "1. screepy's desktop file adds these under \"screepy\"; run kbuildsycoca6 if they are missing.
+2. Spectacle keeps Print, Shift+Print and Meta+Print; set them on screepy and choose \"Reassign\".
 
    Print              screepy open
    Shift+Print        screepy screen
@@ -174,7 +173,7 @@ commands in your window manager.",
         },
         Target::Kde => Snippet {
             name: "KDE Plasma",
-            place: "System Settings",
+            place: "System Settings > Keyboard > Shortcuts",
             note: None,
             text: KDE,
         },
@@ -245,7 +244,8 @@ fn section(out: &mut String, target: Target) {
 fn intro(target: Target) -> String {
     let s = snippet(target);
     let into = match target {
-        Target::Cosmic | Target::Kde => format!("Add these custom shortcuts in {}:", s.place),
+        Target::Cosmic => format!("Add these custom shortcuts in {}:", s.place),
+        Target::Kde => format!("See or change these shortcuts in {}:", s.place),
         _ => format!("Paste this into {}:", s.place),
     };
     let mut out = format!("{into}\n");
@@ -259,7 +259,7 @@ fn intro(target: Target) -> String {
     out
 }
 
-const BIND_NOTE: &str = "screepy binds no keys itself; add these bindings to your compositor.";
+const BIND_NOTE: &str = "screepy binds no keys itself; your compositor does.";
 
 pub fn render(
     choice: Choice,
@@ -419,7 +419,7 @@ mod tests {
             &none,
         );
         assert!(kde.starts_with("Detected compositor: KDE Plasma\n"));
-        assert!(kde.contains("Add these custom shortcuts in System Settings:"));
+        assert!(kde.contains("See or change these shortcuts in System Settings > Keyboard"));
         assert!(kde.ends_with(&format!("{KDE}\n")));
         let niri = render(Choice::Only(Target::Niri), &env_of(&[]), &none);
         assert!(niri.contains(NIRI));

@@ -311,7 +311,7 @@ install -Dm755 target/release/screepy ~/.local/bin/screepy</pre></div>
   </section>
   <section id="keys" data-related="first-capture commands shortcuts">
     <h2>Bind your keys</h2>
-    <p class="sub">screepy binds no keys itself. Add these to your compositor once; the daemon starts by itself on the first capture. Each mode can have its own key: <kbd>Print</kbd> selects an area, <kbd>Shift</kbd> <kbd>Print</kbd> takes the screen, and <kbd>Super</kbd> <kbd>Print</kbd> opens in window mode (Hyprland, Sway and KDE Plasma).</p>
+    <p class="sub">screepy binds no keys itself. Add these to your compositor once (on KDE Plasma the package adds them); the daemon starts by itself on the first capture. Each mode can have its own key: <kbd>Print</kbd> selects an area, <kbd>Shift</kbd> <kbd>Print</kbd> takes the screen, and <kbd>Super</kbd> <kbd>Print</kbd> opens in window mode (Hyprland, Sway and KDE Plasma).</p>
 
     <div class="card term" id="term">
       <div class="title"><span class="lights"><i></i><i></i><i></i></span><h4>Terminal</h4><span class="meta">screepy setup detects your compositor and prints exactly the lines below</span></div>
@@ -403,7 +403,7 @@ riverctl map normal Super+Shift Q spawn "screepy qr"</pre></div>
       </div>
 
       <div data-panel="k-kde" data-file="System Settings" hidden>
-        <div class="body"><p>Open <b>System Settings → Keyboard → Shortcuts</b> and choose <b>Add New → Command or Script</b>. Enter the command, give it a name, then select the new entry and set its shortcut. Print and its combinations belong to Spectacle; choose <b>Reassign</b> when asked.</p></div>
+        <div class="body"><p>screepy's desktop file adds these under <b>screepy</b> in <b>System Settings → Keyboard → Shortcuts</b>; run <code>kbuildsycoca6</code> if they are missing. Spectacle keeps Print, Shift Print and Meta Print; set them on screepy and choose <b>Reassign</b>.</p></div>
         <table>
           <tr><td><kbd>Print</kbd></td><td><code>screepy open</code></td></tr>
           <tr><td><kbd>Shift</kbd> <kbd>Print</kbd></td><td><code>screepy screen</code></td></tr>
@@ -930,7 +930,7 @@ accent = "#2B8AA3"      };</pre></div>
     <p>With a tarball or a source build, install the file yourself:</p>
     <ol class="walk">
       <li><span class="n">1</span><div><h4>Copy the desktop file</h4><p>Copy <code>packaging/screepy.desktop</code> from the source tree to <code>~/.local/share/applications/</code>.</p></div></li>
-      <li><span class="n">2</span><div><h4>Point it at your binary</h4><p>Set its <code>Exec=</code> line to the full path of your <code>screepy</code> binary.</p></div></li>
+      <li><span class="n">2</span><div><h4>Point it at your binary</h4><p>Set its <code>Exec=</code> lines to the full path of your <code>screepy</code> binary.</p></div></li>
       <li><span class="n">3</span><div><h4>Let Plasma see it</h4><p>Run <code>kbuildsycoca6</code>, or log out and in again.</p></div></li>
     </ol>
 
@@ -941,7 +941,7 @@ accent = "#2B8AA3"      };</pre></div>
     <p>Recordings are frames taken from KWin and encoded with <code>ffmpeg</code>; <code>wf-recorder</code> is not needed. screepy asks KWin for every frame, so recording costs more CPU than on other compositors.</p>
 
     <h3 id="kde-keys">Keys</h3>
-    <p>Print and its combinations belong to Spectacle, so shortcuts are added in System Settings and reassigned. The steps and the list of commands are under <a href="#keys">Bind your keys</a>, in the KDE Plasma tab; <code>screepy setup</code> prints the same.</p>
+    <p>screepy's desktop file adds its shortcuts to System Settings; Print, Shift Print and Meta Print stay with Spectacle until you reassign them. The steps and the list of commands are under <a href="#keys">Bind your keys</a>, in the KDE Plasma tab; <code>screepy setup</code> prints the same.</p>
   </section>
 
   <section id="commands" data-related="keys shortcuts window-script">
@@ -1284,7 +1284,7 @@ accent = "#8E44AD"</pre></div>
     <h3 id="help-setup">Setup</h3>
     <div class="card">
       <details open class="qa" id="q-print-key"><summary>Nothing happens when I press Print<svg><use href="#i-chev"/></svg></summary><div class="detail">
-        <p>screepy binds no keys itself. Run <code>screepy setup</code> and paste its output into your compositor config, or see <a href="#keys">Bind your keys</a>. If you already did, check that your desktop doesn't keep Print for its own screenshot tool.</p>
+        <p>screepy binds no keys itself. Run <code>screepy setup</code> and follow its output, or see <a href="#keys">Bind your keys</a>. If you already did, check that your desktop doesn't keep Print for its own screenshot tool.</p>
       </div></details>
       <details open class="qa" id="q-log"><summary>How do I see what went wrong?<svg><use href="#i-chev"/></svg></summary><div class="detail">
         <p>Run <code>screepy log</code>. screepy writes its errors and warnings to <code>~/.local/state/screepy/screepy.log</code>, also when a key binding started the daemon; <code>screepy log --follow</code> keeps printing while you try again. For an issue, run <code>screepy log --report</code> and paste the block it prints: it has the version, your compositor, the capture protocols it offers, the helper tools and the last log lines, with your home directory and user name removed. More under <a href="#report">Reporting a problem</a>.</p>
@@ -1328,7 +1328,7 @@ accent = "#8E44AD"</pre></div>
     <h3 id="help-kde">KDE Plasma</h3>
     <div class="card">
       <details open class="qa" id="q-kde-screenshot"><summary>"Could not take the screenshot" on KDE Plasma<svg><use href="#i-chev"/></svg></summary><div class="detail">
-        <p>KWin older than 6.8 only lets programs take screenshots when their desktop file asks for it. The <code>.deb</code>, <code>.rpm</code> and Arch packages install one; log out and back in once after installing. With a tarball or a source build, copy <code>packaging/screepy.desktop</code> to <code>~/.local/share/applications/</code>, set its <code>Exec=</code> line to the full path of your <code>screepy</code> binary, then run <code>kbuildsycoca6</code> or log in again. Without it screepy falls back to the Screenshot portal, which asks for permission once and can't capture single windows or record. The <a href="#kde-old">KDE Plasma</a> page has the steps.</p>
+        <p>KWin older than 6.8 only lets programs take screenshots when their desktop file asks for it. The <code>.deb</code>, <code>.rpm</code> and Arch packages install one; log out and back in once after installing. With a tarball or a source build, copy <code>packaging/screepy.desktop</code> to <code>~/.local/share/applications/</code>, set its <code>Exec=</code> lines to the full path of your <code>screepy</code> binary, then run <code>kbuildsycoca6</code> or log in again. Without it screepy falls back to the Screenshot portal, which asks for permission once and can't capture single windows or record. The <a href="#kde-old">KDE Plasma</a> page has the steps.</p>
       </div></details>
     </div>
 

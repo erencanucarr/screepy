@@ -8,3 +8,44 @@ NoDisplay=true
 StartupNotify=false
 Categories=Utility;Graphics;
 X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2
+Actions=Open;Window;Screen;Record;Gif;Scroll;Text;Qr;
+
+[Desktop Action Open]
+Name=Open
+Exec=/usr/bin/screepy open
+X-KDE-Shortcuts=Print
+
+[Desktop Action Window]
+Name=Window
+Exec=/usr/bin/screepy open --mode window
+X-KDE-Shortcuts=Meta+Print
+
+[Desktop Action Screen]
+Name=Screen
+Exec=/usr/bin/screepy screen
+X-KDE-Shortcuts=Shift+Print
+
+[Desktop Action Record]
+Name=Record
+Exec=/usr/bin/screepy record
+X-KDE-Shortcuts=Ctrl+Print
+
+[Desktop Action Gif]
+Name=GIF
+Exec=/usr/bin/screepy gif
+X-KDE-Shortcuts=Ctrl+Shift+Print
+
+[Desktop Action Scroll]
+Name=Scroll
+Exec=/usr/bin/screepy scroll
+X-KDE-Shortcuts=Alt+Print
+
+[Desktop Action Text]
+Name=Text
+Exec=/usr/bin/screepy text
+X-KDE-Shortcuts=Meta+Shift+T
+
+[Desktop Action Qr]
+Name=QR
+Exec=/usr/bin/screepy qr
+X-KDE-Shortcuts=Meta+Shift+Q
