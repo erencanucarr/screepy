@@ -61,7 +61,7 @@
 <nav class="side" id="side" aria-label="Navigation">
   <a class="brand-block tip" data-tip="screepy" href="#overview">
     <span class="mark"><img src="../assets/logo/screepy.svg" alt=""></span>
-    <span class="brand-text fades"><b>screepy</b><small>v0.1.10 · for Wayland</small></span>
+    <span class="brand-text fades"><b>screepy</b><small>v0.1.11 · for Wayland</small></span>
   </a>
   <span class="side-pill" aria-hidden="true"></span>
   <div class="group">
@@ -1406,7 +1406,18 @@ screepy log --path       <span class="c"># where the file is</span></pre></div><
       <li>
         <span class="dot ok"></span>
         <div class="card">
-          <div class="title"><h4>v0.1.10</h4><span class="badge ok"><svg><use href="#i-check"/></svg>latest</span><span class="meta">8 Dec 2026</span></div>
+          <div class="title"><h4>v0.1.11</h4><span class="badge ok"><svg><use href="#i-check"/></svg>latest</span><span class="meta">8 Dec 2026</span></div>
+          <div class="body"><ul>
+            <li>A <b>Redact</b> tool (<kbd>X</kbd>) in the editor hides secrets with a solid box; Blur only pixelates, which can be partly reversed.</li>
+            <li><code>[video] enable</code> and <code>[gif] enable</code> turn recording kinds off, like <code>[ocr]</code> and <code>[qr]</code> (<a href="https://github.com/erencanucarr/screepy/issues/7">#7</a>).</li>
+            <li>screepy warns when an older daemon is still running after an update, and every failure notification says why.</li>
+          </ul></div>
+        </div>
+      </li>
+      <li>
+        <span class="dot"></span>
+        <div class="card">
+          <div class="title"><h4>v0.1.10</h4><span class="meta">8 Dec 2026</span></div>
           <div class="body"><ul>
             <li>KDE Plasma 6.1+ picks up screepy's shortcuts from its desktop file (<a href="https://github.com/erencanucarr/screepy/pull/10">#10</a>), and <code>screepy setup</code> explains how to take Print from Spectacle.</li>
             <li>Tooltips no longer show an extra border from the GTK theme, so <code>tipEdge</code> controls the whole outline (<a href="https://github.com/erencanucarr/screepy/issues/9">#9</a>).</li>
