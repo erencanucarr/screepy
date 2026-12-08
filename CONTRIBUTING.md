@@ -81,7 +81,7 @@ For Japanese, Chinese and Korean, run `screepy models --install`.
 
 KWin older than 6.8 only lets programs take screenshots when their desktop file asks for it.
 The packages install one; with a source build, copy `packaging/screepy.desktop` to
-`~/.local/share/applications/`, set its `Exec=` line to the full path of your `screepy`
+`~/.local/share/applications/`, set its `Exec=` lines to the full path of your `screepy`
 binary, then run `kbuildsycoca6` or log in again.
 
 ### Man page and shell completions
