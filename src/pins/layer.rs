@@ -178,7 +178,11 @@ pub struct PinLayer {
 
 impl PinLayer {
     pub fn new(app: &Rc<App>, monitor: &gdk::Monitor, output: &str) -> Rc<PinLayer> {
-        let window = kit::layer_window(&app.gtk, monitor, "screepy-pin");
+        let window = kit::layer_window(
+            &app.gtk,
+            monitor,
+            app.compositor.layer_namespace("screepy-pin"),
+        );
         let root = gtk4::Overlay::new();
         let canvas = PaintArea::new();
         canvas.set_hexpand(true);

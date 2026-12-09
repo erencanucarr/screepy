@@ -48,6 +48,10 @@ pub trait Compositor: Send + Sync {
     }
 
     fn unpark_pointer(&self, _parked: Parked) {}
+
+    fn layer_namespace(&self, name: &'static str) -> &'static str {
+        name
+    }
 }
 
 pub fn detect() -> Box<dyn Compositor> {

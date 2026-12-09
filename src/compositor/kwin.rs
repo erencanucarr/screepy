@@ -39,6 +39,10 @@ impl Compositor for Kwin {
             }
         }
     }
+
+    fn layer_namespace(&self, _name: &'static str) -> &'static str {
+        "utility"
+    }
 }
 
 #[cfg(test)]
@@ -74,6 +78,18 @@ mod tests {
         assert!(!session(&env_of(&[("XDG_CURRENT_DESKTOP", "GNOME")])));
         assert!(!session(&env_of(&[("XDG_CURRENT_DESKTOP", "Hyprland")])));
         assert!(!session(&env_of(&[])));
+    }
+
+    #[test]
+    fn layer_surfaces_are_utility_windows_only_on_kwin() {
+        assert_eq!(Kwin.layer_namespace("screepy"), "utility");
+        assert_eq!(Kwin.layer_namespace("screepy-pin"), "utility");
+        let sway = crate::compositor::sway::Sway::new(std::path::PathBuf::new());
+        let others: [&dyn Compositor; 2] = [&crate::compositor::Generic, &sway];
+        for other in others {
+            assert_eq!(other.layer_namespace("screepy"), "screepy");
+            assert_eq!(other.layer_namespace("screepy-pin"), "screepy-pin");
+        }
     }
 
     #[test]
