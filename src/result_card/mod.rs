@@ -187,7 +187,8 @@ impl Card {
         thumb: Option<thumb::Thumb>,
     ) -> Rc<Card> {
         let t = app.t;
-        let window = kit::layer_window(&app.gtk, monitor, "screepy");
+        let window =
+            kit::layer_window(&app.gtk, monitor, app.compositor.layer_namespace("screepy"));
         let root = gtk4::Overlay::new();
         let flash_area = PaintArea::new();
         flash_area.set_hexpand(true);

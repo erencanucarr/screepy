@@ -107,7 +107,7 @@ fn surface_window(app: &Rc<App>, monitor: &gdk::Monitor, keyboard: bool) -> gtk4
     window.set_decorated(false);
     window.init_layer_shell();
     window.set_layer(Layer::Overlay);
-    window.set_namespace(Some("screepy"));
+    window.set_namespace(Some(app.compositor.layer_namespace("screepy")));
     for e in [Edge::Left, Edge::Right, Edge::Top, Edge::Bottom] {
         window.set_anchor(e, true);
     }

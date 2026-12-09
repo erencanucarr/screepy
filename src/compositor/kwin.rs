@@ -39,6 +39,12 @@ impl Compositor for Kwin {
             }
         }
     }
+
+    // KWin makes an unknown namespace a normal window, which its Scale effect zooms in;
+    // no built-in effect animates a utility window.
+    fn layer_namespace(&self, _name: &'static str) -> &'static str {
+        "utility"
+    }
 }
 
 #[cfg(test)]
@@ -74,6 +80,15 @@ mod tests {
         assert!(!session(&env_of(&[("XDG_CURRENT_DESKTOP", "GNOME")])));
         assert!(!session(&env_of(&[("XDG_CURRENT_DESKTOP", "Hyprland")])));
         assert!(!session(&env_of(&[])));
+    }
+
+    #[test]
+    fn layer_surfaces_are_utility_windows_only_on_kwin() {
+        assert_eq!(Kwin.layer_namespace("screepy"), "utility");
+        assert_eq!(Kwin.layer_namespace("screepy-pin"), "utility");
+        let other = crate::compositor::Generic;
+        assert_eq!(other.layer_namespace("screepy"), "screepy");
+        assert_eq!(other.layer_namespace("screepy-pin"), "screepy-pin");
     }
 
     #[test]

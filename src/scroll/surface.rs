@@ -20,7 +20,7 @@ pub fn layer_window(app: &Rc<App>, monitor: &gdk::Monitor, keyboard: KeyboardMod
     window.set_decorated(false);
     window.init_layer_shell();
     window.set_layer(Layer::Overlay);
-    window.set_namespace(Some("screepy"));
+    window.set_namespace(Some(app.compositor.layer_namespace("screepy")));
     window.set_exclusive_zone(-1);
     window.set_keyboard_mode(keyboard);
     window.set_monitor(Some(monitor));
