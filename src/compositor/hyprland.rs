@@ -216,6 +216,15 @@ mod tests {
     use super::*;
 
     #[test]
+    fn layer_surfaces_keep_their_names() {
+        let hyprland = Hyprland {
+            socket: PathBuf::new(),
+        };
+        assert_eq!(hyprland.layer_namespace("screepy"), "screepy");
+        assert_eq!(hyprland.layer_namespace("screepy-pin"), "screepy-pin");
+    }
+
+    #[test]
     fn windows_sorted_and_relative() {
         let json = r#"[
             {"mapped":true,"hidden":false,"at":[1930,40],"size":[800,600],"workspace":{"id":6},"floating":false,"fullscreen":0,"focusHistoryID":1},
