@@ -61,7 +61,7 @@
 <nav class="side" id="side" aria-label="Navigation">
   <a class="brand-block tip" data-tip="screepy" href="#overview">
     <span class="mark"><img src="../assets/logo/screepy.svg" alt=""></span>
-    <span class="brand-text fades"><b>screepy</b><small>v0.1.12 · for Wayland</small></span>
+    <span class="brand-text fades"><b>screepy</b><small>v0.1.13 · for Wayland</small></span>
   </a>
   <span class="side-pill" aria-hidden="true"></span>
   <div class="group">
@@ -1464,7 +1464,17 @@ screepy log --path       <span class="c"># where the file is</span></pre></div><
       <li>
         <span class="dot ok"></span>
         <div class="card">
-          <div class="title"><h4>v0.1.12</h4><span class="badge ok"><svg><use href="#i-check"/></svg>latest</span><span class="meta">8 Dec 2026</span></div>
+          <div class="title"><h4>v0.1.13</h4><span class="badge ok"><svg><use href="#i-check"/></svg>latest</span><span class="meta">9 Dec 2026</span></div>
+          <div class="body"><ul>
+            <li><a href="#config-edit"><code>screepy config</code></a> opens the configuration in your editor, starting from a template of every setting, and checks it before saving: syntax errors, wrong types, unknown keys and out-of-range values, with line numbers. <code>screepy config check</code> runs the same check.</li>
+            <li><code>folders.pictures</code> and <code>folders.videos</code> accept absolute and <code>~/</code> paths. A value that can't be used is reported in the log instead of being ignored silently.</li>
+          </ul></div>
+        </div>
+      </li>
+      <li>
+        <span class="dot"></span>
+        <div class="card">
+          <div class="title"><h4>v0.1.12</h4><span class="meta">8 Dec 2026</span></div>
           <div class="body"><ul>
             <li>Recording works with ffmpeg 4.4 to 9.x; ffmpeg 9.1 no longer stops it at once. If audio can't be opened, the video is kept without sound, and failures quote ffmpeg.</li>
             <li>With Japanese, Chinese or Korean next to Latin languages in <code>[ocr] languages</code>, text without CJK characters is read by tesseract, so Turkish letters like ş, ğ and ı survive.</li>
