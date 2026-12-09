@@ -10,6 +10,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::shot::Kind;
 
+pub mod check;
+pub mod edit;
+pub mod settings;
+pub mod template;
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Appearance {
@@ -17,6 +22,11 @@ pub enum Appearance {
     Auto,
     Light,
     Dark,
+}
+
+impl Appearance {
+    pub const ALL: [Self; 3] = [Self::Auto, Self::Light, Self::Dark];
+    pub const NAMES: [&'static str; 3] = ["auto", "light", "dark"];
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -73,6 +83,11 @@ pub enum Invert {
     Never,
 }
 
+impl Invert {
+    pub const ALL: [Self; 3] = [Self::Auto, Self::Always, Self::Never];
+    pub const NAMES: [&'static str; 3] = ["auto", "always", "never"];
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Engine {
@@ -80,6 +95,11 @@ pub enum Engine {
     Auto,
     Tesseract,
     Paddle,
+}
+
+impl Engine {
+    pub const ALL: [Self; 3] = [Self::Auto, Self::Tesseract, Self::Paddle];
+    pub const NAMES: [&'static str; 3] = ["auto", "tesseract", "paddle"];
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -233,27 +253,34 @@ impl Folder {
     }
 }
 
+pub(crate) fn folder_note(key: &str, value: &str, why: &str) -> String {
+    format!("ignoring folders.{key} = {value:?}: {why}; using the default folder")
+}
+
 fn folder(key: &str, value: Option<String>, notes: &mut Vec<String>) -> Option<String> {
     let value = value?;
     match Folder::parse(&value) {
         Ok(_) => Some(value.trim().to_owned()),
         Err(why) => {
-            notes.push(format!(
-                "ignoring folders.{key} = {value:?}: {why}; using the default folder"
-            ));
+            notes.push(folder_note(key, &value, why));
             None
         }
     }
 }
 
-fn language_ok(code: &str) -> bool {
+pub(crate) fn dir_ok(dir: &str) -> bool {
+    let dir = dir.trim();
+    (dir.starts_with('/') || dir.starts_with("~/")) && !dir.chars().any(char::is_control)
+}
+
+pub(crate) fn language_ok(code: &str) -> bool {
     !code.is_empty()
         && code
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
 }
 
-fn option_ok(key: &str, value: &str) -> bool {
+pub(crate) fn option_ok(key: &str, value: &str) -> bool {
     !key.is_empty()
         && key.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
         && !value.chars().any(char::is_control)
@@ -342,7 +369,7 @@ impl Config {
         Kind::ALL.into_iter().filter(|k| self.offers(*k)).collect()
     }
 
-    pub fn try_load() -> Result<Self> {
+    fn read(unknown: bool) -> Result<Self> {
         let path = Self::path();
         let text = match std::fs::read_to_string(&path) {
             Ok(text) => text,
@@ -354,14 +381,37 @@ impl Config {
         for note in notes {
             crate::log_warn!("{note}");
         }
+        if unknown {
+            for found in check::check(&text) {
+                if found.topic == check::Topic::Unknown {
+                    crate::log_warn!("config line {}: {}", found.line, found.message);
+                }
+            }
+        }
         Ok(config)
     }
 
-    pub fn load() -> Self {
-        Self::try_load().unwrap_or_else(|e| {
+    pub fn try_load() -> Result<Self> {
+        Self::read(false)
+    }
+
+    pub fn try_load_noting_unknown() -> Result<Self> {
+        Self::read(true)
+    }
+
+    fn or_default(loaded: Result<Self>) -> Self {
+        loaded.unwrap_or_else(|e| {
             crate::log_warn!("ignoring config: {e:#}");
             Self::default()
         })
+    }
+
+    pub fn load() -> Self {
+        Self::or_default(Self::try_load())
+    }
+
+    pub fn load_noting_unknown() -> Self {
+        Self::or_default(Self::try_load_noting_unknown())
     }
 
     pub fn default_toml() -> String {
@@ -424,6 +474,37 @@ pub fn watch<F: Fn() + 'static>(on_change: F) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn enum_lists_cover_every_variant_with_its_serde_name() {
+        fn name<T: Serialize>(value: T) -> String {
+            toml::Value::try_from(value)
+                .ok()
+                .and_then(|v| v.as_str().map(str::to_owned))
+                .unwrap_or_default()
+        }
+        let appearances = |v: Appearance| match v {
+            Appearance::Auto | Appearance::Light | Appearance::Dark => 3,
+        };
+        let engines = |v: Engine| match v {
+            Engine::Auto | Engine::Tesseract | Engine::Paddle => 3,
+        };
+        let inverts = |v: Invert| match v {
+            Invert::Auto | Invert::Always | Invert::Never => 3,
+        };
+        assert_eq!(Appearance::ALL.len(), appearances(Appearance::default()));
+        assert_eq!(Engine::ALL.len(), engines(Engine::default()));
+        assert_eq!(Invert::ALL.len(), inverts(Invert::default()));
+        assert_eq!(Appearance::ALL.map(name), Appearance::NAMES);
+        assert_eq!(Engine::ALL.map(name), Engine::NAMES);
+        assert_eq!(Invert::ALL.map(name), Invert::NAMES);
+        for names in [Appearance::NAMES, Engine::NAMES, Invert::NAMES] {
+            let mut unique = names.to_vec();
+            unique.sort_unstable();
+            unique.dedup();
+            assert_eq!(unique.len(), names.len());
+        }
+    }
 
     #[test]
     fn empty_is_default() {

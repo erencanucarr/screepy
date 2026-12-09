@@ -113,3 +113,8 @@ cargo run -- daemon
 [ARCHITECTURE.md](ARCHITECTURE.md) explains the modules and how a capture moves through
 them. `screepy daemon` is a GTK 4 application that owns every on-screen surface. Every other
 command is a thin client that talks to it over a Unix socket in `$XDG_RUNTIME_DIR`.
+
+When you add a setting, add it to the table in `src/config/settings.rs` and to the
+Configuration page in `site/index.html`. `screepy config` builds its template and its checks
+from that table, and `cargo test` fails when a key is missing from it or its anchor is missing
+from the site.

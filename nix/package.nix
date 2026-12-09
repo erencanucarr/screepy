@@ -90,6 +90,7 @@ rustPlatform.buildRustPackage {
       ../src
       ../assets
       ../examples
+      ../site/index.html
       ../LICENSE
       ../packaging/screepy.service
       ../packaging/screepy.desktop

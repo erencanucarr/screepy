@@ -146,9 +146,31 @@ runs, this command, `open`, `gif` and `stop` end it and save the file."
         about = "Reload the configuration file",
         long_about = "Reload $XDG_CONFIG_HOME/screepy/config.toml. The daemon also reloads it \
 by itself when the file changes; on errors the previous settings stay active and the error is \
-printed."
+printed. `screepy config` edits the file, checks it and saves it, and the daemon then reloads \
+it for you."
     )]
     Reload,
+    #[command(
+        about = "Edit the configuration file in your editor and check it",
+        long_about = "Open $XDG_CONFIG_HOME/screepy/config.toml in your editor: $VISUAL, then \
+$EDITOR (both may carry arguments, for example `code --wait`), then nano, vim or vi. A file \
+that does not exist yet starts as a template that lists every setting with its default, \
+commented out.
+
+You edit a copy, config.toml.edit. When the editor closes, the copy is checked. Syntax errors, \
+wrong types and unknown values are errors: you can edit again or discard. Unknown keys, numbers \
+outside their range and values screepy would skip are warnings: you can also save anyway. A \
+saved file replaces config.toml in one step and the running daemon reloads it. Without a \
+terminal nothing is asked: warnings are saved, and with errors the copy is kept for the next \
+`screepy config`. Needs no daemon.
+
+A file written by Home Manager is read-only: change programs.screepy.settings instead. \
+`screepy config check` works on it too."
+    )]
+    Config {
+        #[command(subcommand)]
+        action: Option<ConfigCmd>,
+    },
     #[command(about = "Check that the daemon is running (exit status 1 when it is not)")]
     Ping,
     #[command(about = "Stop the daemon")]
@@ -311,6 +333,23 @@ runs them in a short-lived worker process instead of tesseract."
     External(Vec<String>),
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Subcommand)]
+pub enum ConfigCmd {
+    #[command(about = "Open the configuration file in your editor (the default)")]
+    Edit,
+    #[command(
+        about = "Check the configuration file without opening an editor",
+        long_about = "Check $XDG_CONFIG_HOME/screepy/config.toml and print what is wrong with \
+it, with line numbers: syntax errors, wrong types, unknown keys, numbers outside their range \
+and values screepy would skip. Exits with status 1 when the file has errors the daemon would \
+reject; warnings alone exit with 0. Works on a read-only file, such as one written by Home \
+Manager."
+    )]
+    Check,
+    #[command(about = "Print the path of the configuration file")]
+    Path,
+}
+
 fn config_section() -> String {
     let d = Config::default();
     let range = |(lo, hi): (u32, u32)| format!("{lo}–{hi}");
@@ -318,6 +357,10 @@ fn config_section() -> String {
         "  $XDG_CONFIG_HOME/screepy/config.toml (default ~/.config/screepy/config.toml).
   Every key is optional: missing keys keep their defaults and out-of-range numbers
   are clamped. The daemon reloads the file when it changes.
+
+  `screepy config` opens the file in $VISUAL or $EDITOR (then nano, vim, vi), creates it
+  from a template of every setting when it is missing, and checks it before saving.
+  `screepy config check` only checks it; `screepy config path` prints where it is.
 
   appearance        auto | light | dark (default {appearance}); auto follows the desktop
                     colour scheme
@@ -401,16 +444,19 @@ fn config_section() -> String {
 }
 
 const ENVIRONMENT: &str = "  SCREEPY_APPEARANCE   light or dark, overrides the appearance setting
+  VISUAL, EDITOR       editor of `screepy config`, may carry arguments
   LC_ALL, LC_MESSAGES, LANG
                        interface language (English, Turkish)
   XDG_RUNTIME_DIR      directory of the daemon socket";
 
 const EXIT_STATUS: &str = "  0   success
   1   the command failed, the daemon is not running (stop, cancel, capture, mode,
-      unpin-all, reload, ping, quit) or another daemon already runs on this display
+      unpin-all, reload, ping, quit), another daemon already runs on this display,
+      or the configuration has errors (config, config check)
   2   invalid arguments";
 
 const FILES: &str = "  $XDG_CONFIG_HOME/screepy/config.toml
+  $XDG_CONFIG_HOME/screepy/config.toml.edit (unsaved edit of `screepy config`)
   $XDG_STATE_HOME/screepy/screepy.log, screepy.log.1
   $XDG_RUNTIME_DIR/screepy-$WAYLAND_DISPLAY.sock
   $XDG_PICTURES_DIR/Screenshots, $XDG_VIDEOS_DIR/Screen Recordings";
@@ -480,6 +526,7 @@ fn words(cmd: &Cmd) -> Vec<String> {
         Cmd::Quit => w("quit"),
         Cmd::External(args) => args.clone(),
         Cmd::Completions { .. }
+        | Cmd::Config { .. }
         | Cmd::Manpage { .. }
         | Cmd::ServeClipboard { .. }
         | Cmd::Setup { .. }
@@ -505,6 +552,7 @@ pub enum Action {
     Setup(Choice),
     Service(crate::service::Step),
     Log(crate::log::Request),
+    Config(crate::config::edit::Request),
     Window(Request),
     Manpage(Option<PathBuf>),
     ServeClipboard {
@@ -562,6 +610,11 @@ pub fn action(cli: &Cli) -> Result<Action, String> {
         }),
         Cmd::Manpage { dir } => Ok(Action::Manpage(dir.clone())),
         Cmd::Service { step } => Ok(Action::Service(*step)),
+        Cmd::Config { action } => Ok(Action::Config(match action {
+            None | Some(ConfigCmd::Edit) => crate::config::edit::Request::Edit,
+            Some(ConfigCmd::Check) => crate::config::edit::Request::Check,
+            Some(ConfigCmd::Path) => crate::config::edit::Request::Path,
+        })),
         Cmd::Log {
             lines,
             follow,
@@ -700,6 +753,42 @@ mod tests {
     }
 
     #[test]
+    fn parses_config() {
+        use crate::config::edit::Request as Edit;
+        assert!(matches!(parse("config"), Ok(Action::Config(Edit::Edit))));
+        assert!(matches!(
+            parse("config edit"),
+            Ok(Action::Config(Edit::Edit))
+        ));
+        assert!(matches!(
+            parse("config check"),
+            Ok(Action::Config(Edit::Check))
+        ));
+        assert!(matches!(
+            parse("config path"),
+            Ok(Action::Config(Edit::Path))
+        ));
+        assert!(parse("config reload").is_err());
+        assert!(parse("config check extra").is_err());
+        let help = command().render_help().to_string();
+        assert!(help.contains("  config "));
+        let reload = command()
+            .find_subcommand_mut("reload")
+            .unwrap()
+            .render_long_help()
+            .to_string();
+        assert!(reload.contains("screepy config"));
+        let config = command()
+            .find_subcommand_mut("config")
+            .unwrap()
+            .render_long_help()
+            .to_string();
+        for word in ["edit", "check", "path", "$VISUAL", "Home Manager"] {
+            assert!(config.contains(word), "{word}");
+        }
+    }
+
+    #[test]
     fn parses_setup() {
         assert!(matches!(parse("setup"), Ok(Action::Setup(Choice::Detect))));
         assert!(matches!(
@@ -819,6 +908,10 @@ mod tests {
         assert!(page.contains(".SH CONFIGURATION\n.nf\n$XDG_CONFIG_HOME"));
         assert!(page.contains("maxWidth"));
         assert!(page.contains("screepy\\-reload(1)"));
+        assert!(page.contains("screepy\\-config(1)"));
+        assert!(page.contains("`screepy config check` only checks it"));
+        assert!(page.contains("config.toml.edit"));
+        assert!(help.contains("screepy config path"));
         assert!(page.contains(".SH FILES"));
         assert_eq!(page.matches(".SH CONFIGURATION").count(), 1);
         let mut out = Vec::new();

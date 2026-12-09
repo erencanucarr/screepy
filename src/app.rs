@@ -55,7 +55,7 @@ pub fn current() -> Option<Rc<App>> {
 
 impl App {
     fn new(gtk: gtk4::Application) -> Rc<App> {
-        let config = Config::load();
+        let config = Config::load_noting_unknown();
         let theme = Theme::resolve(&config, true);
         Rc::new(App {
             gtk,
@@ -89,7 +89,7 @@ impl App {
     }
 
     pub fn reload_config(&self) -> anyhow::Result<()> {
-        let config = Config::try_load()?;
+        let config = Config::try_load_noting_unknown()?;
         self.config.replace(config);
         self.refresh_theme();
         for key in &self.theme.borrow().ignored {

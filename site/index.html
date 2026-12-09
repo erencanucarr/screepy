@@ -100,6 +100,7 @@
     <a class="item tip" data-tip="Commands" href="#commands"><svg><use href="#i-command"/></svg><span class="label fades">Commands</span></a>
     <a class="item tip" data-tip="Keyboard shortcuts" href="#shortcuts"><svg><use href="#i-keyboard"/></svg><span class="label fades">Keyboard shortcuts</span></a>
     <a class="item tip" data-tip="Configuration" href="#config"><svg><use href="#i-sliders"/></svg><span class="label fades">Configuration</span></a>
+    <a class="item tip" data-tip="Editing the configuration" href="#config-edit"><svg><use href="#i-pen"/></svg><span class="label fades">Editing the configuration</span></a>
     <a class="item tip" data-tip="Theme" href="#theme"><svg><use href="#i-palette"/></svg><span class="label fades">Theme</span></a>
     </div></div>
   </div>
@@ -158,7 +159,7 @@
       <img class="shot" src="../docs/screenshots/demo.gif" width="960" height="540" alt="Selecting an area, annotating it and saving it with screepy">
     </div>
 
-    <div class="over-head"><h3>Browse the guide</h3><span>22 articles in 5 categories</span></div>
+    <div class="over-head"><h3>Browse the guide</h3><span>23 articles in 5 categories</span></div>
     <div class="cats">
       <div class="cat">
         <div class="cat-head"><span class="ic"><svg><use href="#i-pointer"/></svg></span><div class="cat-t"><b>Get started<span>3 articles</span></b><span>From nothing to your first screenshot.</span></div></div>
@@ -190,11 +191,12 @@
         </div>
       </div>
       <div class="cat">
-        <div class="cat-head"><span class="ic"><svg><use href="#i-sliders"/></svg></span><div class="cat-t"><b>Reference<span>4 articles</span></b><span>Look something up.</span></div></div>
+        <div class="cat-head"><span class="ic"><svg><use href="#i-sliders"/></svg></span><div class="cat-t"><b>Reference<span>5 articles</span></b><span>Look something up.</span></div></div>
         <div class="cat-list">
           <a href="#commands">Commands</a>
           <a href="#shortcuts">Keyboard shortcuts</a>
           <a href="#config">Configuration</a>
+          <a href="#config-edit">Editing the configuration</a>
           <a href="#theme">Theme</a>
         </div>
       </div>
@@ -996,6 +998,7 @@ accent = "#2B8AA3"      };</pre></div>
       <tr><td><code>screepy setup</code></td><td>print key bindings for your compositor (<code>--compositor &lt;name&gt;</code>, <code>--all</code>)</td></tr>
       <tr><td><code>screepy service enable</code></td><td>optionally start the daemon with your session (also <code>disable</code>, <code>status</code>)</td></tr>
       <tr><td><code>screepy models [--install]</code></td><td>show or download the OCR models for Japanese, Chinese and Korean</td></tr>
+      <tr><td><code>screepy config</code></td><td><a href="#config-edit">edit the configuration</a> in your editor and check it (also <code>check</code>, <code>path</code>)</td></tr>
       <tr><td><code>screepy reload</code></td><td>reload the configuration file; the daemon also reloads it by itself when it changes</td></tr>
       <tr><td><code>screepy daemon</code></td><td>run the daemon yourself; the capture commands start it on demand</td></tr>
       <tr><td><code>screepy ping</code> <code>quit</code></td><td>check or stop the daemon</td></tr>
@@ -1069,9 +1072,10 @@ screepy completions fish &gt; ~/.config/fish/completions/screepy.fish</pre></div
     <p class="note">The keys that open the overlay are yours to choose: <a href="#keys">Bind your keys</a>.</p>
   </section>
 
-  <section id="config" data-related="theme nix ocr">
+  <section id="config" data-related="config-edit theme nix">
     <h2>Configuration</h2>
     <p class="sub">screepy works without a config file. Create <code>~/.config/screepy/config.toml</code> to change something. Every key is optional, a missing key keeps its default, and screepy picks up changes as soon as you save.</p>
+    <p class="note">The quickest way to change a setting is <code>screepy config</code>: it opens the file in your editor, starts it from a template of every setting and checks it before saving. See <a href="#config-edit">Editing the configuration</a>.</p>
 
     <div class="cols cfg-start">
       <div class="card">
@@ -1094,6 +1098,7 @@ accent = "#5FB3C8"</pre></div>
           <li>Numbers outside the allowed range are moved to the nearest end of it.</li>
           <li>A value screepy can't use, such as an unknown language code, is dropped and the default stays.</li>
           <li>If the file has a TOML syntax error, screepy keeps the settings it had (the defaults when it starts) and writes the error to its log. Unknown theme keys are skipped the same way.</li>
+          <li><code>screepy config check</code> lists unknown keys, out-of-range numbers and syntax errors with their line numbers.</li>
           <li><code>man screepy</code> has the same reference in your terminal.</li>
         </ul></div>
       </div>
@@ -1238,6 +1243,43 @@ tessedit_char_whitelist = "0123456789" <span class="c"># read digits only</span>
     </div>
   </section>
 
+  <section id="config-edit" data-related="config theme help">
+    <h2>Editing the configuration</h2>
+    <p class="sub"><code>screepy config</code> opens the config file in your editor, creates it when it is missing, and checks it before it is saved.</p>
+
+    <h3 id="config-edit-use">Edit it</h3>
+    <div class="card">
+      <div class="title"><h4>Terminal</h4></div>
+      <div class="code"><pre>screepy config         <span class="c"># open the file in your editor</span>
+screepy config check   <span class="c"># only check it, with line numbers</span>
+screepy config path    <span class="c"># print where the file is</span></pre></div>
+    </div>
+    <p>The first time, the file doesn't exist yet, so the editor starts with a template: every <a href="#config">setting</a> with its default, its allowed values and a one-line note, all commented out. Remove the <code>#</code> in front of a line to change it. If you quit without changing anything, no file is created.</p>
+    <p>You edit a copy named <code>config.toml.edit</code>. Your real file is replaced in one step, and only once the copy has no errors; a copy with warnings is saved when you choose to save it anyway. The running daemon then reloads the file by itself, so half-typed lines never reach it. If your <code>config.toml</code> is a link to a file somewhere else, for example in a dotfiles folder, that file is replaced and screepy tells the running daemon to reload.</p>
+
+    <h3 id="config-edit-editor">Which editor opens</h3>
+    <p>screepy uses <code>$VISUAL</code>, then <code>$EDITOR</code>, then the first of <code>nano</code>, <code>vim</code> and <code>vi</code> it finds. The variables can carry arguments. An editor that opens its own window has to wait until you close the file, for example <code>EDITOR="code --wait"</code>; otherwise screepy sees the editor return at once and reports no changes.</p>
+
+    <h3 id="config-edit-check">The check</h3>
+    <p>When you close the editor, screepy reads the copy and tells you what is wrong, with the line number.</p>
+    <div class="card">
+      <div class="title"><h4>Example</h4></div>
+      <div class="code"><pre>~/.config/screepy/config.toml:
+  line 12: unknown key video.fsp (did you mean video.fps?)
+  line 18: gif.fps = 99 is out of range 1..=50; 50 will be used
+Edit again, save anyway or discard? [E/s/d]</pre></div>
+    </div>
+    <div class="card"><table>
+      <tr><td>Errors</td><td>A TOML syntax error, a value of the wrong type such as <code>fps = "fast"</code>, or an unknown choice such as <code>appearance = "dim"</code>. The daemon would reject the whole file, so you can only edit again or discard.</td></tr>
+      <tr><td>Warnings</td><td>An unknown key, a number outside its range, or a value screepy skips, such as a folder with <code>..</code> in it or an unknown theme key. The daemon loads such a file, so you can also save it as it is.</td></tr>
+    </table></div>
+    <p>Press <kbd>Enter</kbd> or <kbd>E</kbd> to go back into the editor. If you leave with <kbd>Ctrl</kbd>+<kbd>C</kbd>, your copy stays in <code>config.toml.edit</code> and the next <code>screepy config</code> offers to continue it. The same happens when your editor fails after you changed something; a copy without changes is removed. In a script, without a terminal, nothing is asked: a file with only warnings is saved, and one with errors is kept as the copy and the command exits with status 1.</p>
+    <p><code>screepy config check</code> runs the same check on the file you already have. It exits with status 1 when the file has errors and 0 otherwise.</p>
+
+    <h3 id="config-edit-nix">With Home Manager</h3>
+    <p>When <a href="#cfg-nix-settings"><code>programs.screepy.settings</code></a> writes the file, it is a read-only link into the Nix store. <code>screepy config</code> tells you so and opens nothing; change the option in <code>home.nix</code> and switch. <code>screepy config check</code> still works on that file.</p>
+  </section>
+
   <section id="theme" data-related="config nix annotate">
     <h2 id="cfg-theme">Theme</h2>
     <p class="sub">Change any colour, size or font of screepy's interface, for both appearances or for light and dark separately.</p>
@@ -1311,6 +1353,9 @@ accent = "#8E44AD"</pre></div>
       <details open class="qa" id="q-log"><summary>How do I see what went wrong?<svg><use href="#i-chev"/></svg></summary><div class="detail">
         <p>Run <code>screepy log</code>. screepy writes its errors and warnings to <code>~/.local/state/screepy/screepy.log</code>, also when a key binding started the daemon; <code>screepy log --follow</code> keeps printing while you try again. For an issue, run <code>screepy log --report</code> and paste the block it prints: it has the version, your compositor, the capture protocols it offers, the helper tools and the last log lines, with your home directory and user name removed. More under <a href="#report">Reporting a problem</a>.</p>
         <p>After upgrading screepy, run <code>screepy quit</code> once so the next capture starts the new daemon; an old one keeps running until then.</p>
+      </div></details>
+      <details open class="qa" id="q-config-check"><summary>My setting has no effect<svg><use href="#i-chev"/></svg></summary><div class="detail">
+        <p>Run <code>screepy config check</code>. It reads <code>~/.config/screepy/config.toml</code> and lists what screepy can't use, with line numbers: a mistyped key such as <code>fsp</code> for <code>fps</code> (the daemon skips an unknown key and only notes it in its <a href="#report-log">log</a>), a key under the wrong table, a number outside its range, or a syntax error, which makes screepy keep its previous settings. To fix it in one go, use <code>screepy config</code>; see <a href="#config-edit">Editing the configuration</a>.</p>
       </div></details>
     </div>
 

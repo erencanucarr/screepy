@@ -207,37 +207,177 @@ impl Default for Metrics {
     }
 }
 
+struct Metric {
+    key: &'static str,
+    max: f64,
+    get: fn(&Metrics) -> f64,
+    set: fn(&mut Metrics, f64),
+}
+
+const fn metric(key: &'static str, get: fn(&Metrics) -> f64, set: fn(&mut Metrics, f64)) -> Metric {
+    Metric {
+        key,
+        max: 10_000.0,
+        get,
+        set,
+    }
+}
+
+const METRIC_TABLE: [Metric; 21] = [
+    metric("size", |m| m.size, |m, v| m.size = v),
+    metric("sizeSm", |m| m.size_sm, |m, v| m.size_sm = v),
+    metric("pad", |m| m.pad, |m, v| m.pad = v),
+    metric("radiusSm", |m| m.radius_sm, |m, v| m.radius_sm = v),
+    metric("radius", |m| m.radius, |m, v| m.radius = v),
+    metric("radiusLg", |m| m.radius_lg, |m, v| m.radius_lg = v),
+    metric("barRadius", |m| m.bar_radius, |m, v| m.bar_radius = v),
+    metric("barPad", |m| m.bar_pad, |m, v| m.bar_pad = v),
+    metric("btn", |m| m.btn, |m, v| m.btn = v),
+    metric("btnRadius", |m| m.btn_radius, |m, v| m.btn_radius = v),
+    metric("icon", |m| m.icon, |m, v| m.icon = v),
+    metric("gap", |m| m.gap, |m, v| m.gap = v),
+    metric("groupGap", |m| m.group_gap, |m, v| m.group_gap = v),
+    metric("swatch", |m| m.swatch, |m, v| m.swatch = v),
+    metric("handleSize", |m| m.handle_size, |m, v| m.handle_size = v),
+    metric("shadowBlur", |m| m.shadow_blur, |m, v| m.shadow_blur = v),
+    metric("shadowY", |m| m.shadow_y, |m, v| m.shadow_y = v),
+    Metric {
+        key: "disabled",
+        max: 1.0,
+        get: |m| m.disabled,
+        set: |m, v| m.disabled = v,
+    },
+    metric(
+        "tipDelay",
+        |m| f64::from(m.tip_delay),
+        |m, v| m.tip_delay = v.round() as u32,
+    ),
+    metric(
+        "animFast",
+        |m| f64::from(m.anim_fast),
+        |m, v| m.anim_fast = v.round() as u32,
+    ),
+    metric(
+        "anim",
+        |m| f64::from(m.anim),
+        |m, v| m.anim = v.round() as u32,
+    ),
+];
+
+pub fn metrics() -> impl Iterator<Item = &'static str> {
+    METRIC_TABLE.iter().map(|m| m.key)
+}
+
+pub const UNUSED: [&str; 3] = ["pad", "ring", "warm"];
+
+pub const FONTS: [&str; 2] = ["family", "mono"];
+
+pub const LISTS: [&str; 2] = ["inks", "strokes"];
+
+const FAMILY: &str = "Inter";
+const MONO: &str = "JetBrains Mono";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Slot {
+    Colour,
+    Metric,
+    Font,
+    Inks,
+    Strokes,
+}
+
+impl Slot {
+    pub fn of(key: &str) -> Option<Slot> {
+        match key {
+            "inks" => Some(Slot::Inks),
+            "strokes" => Some(Slot::Strokes),
+            k if FONTS.contains(&k) => Some(Slot::Font),
+            k if metrics().any(|m| m == k) => Some(Slot::Metric),
+            k if colours().any(|c| c == k) => Some(Slot::Colour),
+            _ => None,
+        }
+    }
+
+    pub fn expects(self, key: &str) -> &'static str {
+        match self {
+            Slot::Colour => "a colour like \"#RRGGBB\" or \"#AARRGGBB\"",
+            Slot::Metric if key == "disabled" => "a number from 0 to 1",
+            Slot::Metric => "a number from 0 to 10000",
+            Slot::Font => "a font name",
+            Slot::Inks => "a list of colours",
+            Slot::Strokes => "a list of sizes above 0, up to 64",
+        }
+    }
+}
+
+pub fn colours() -> impl Iterator<Item = &'static str> {
+    DARK.iter().map(|t| t.0)
+}
+
+pub fn palette(dark: bool) -> &'static [(&'static str, &'static str)] {
+    if dark { DARK } else { LIGHT }
+}
+
+pub fn common_keys() -> Vec<&'static str> {
+    FONTS
+        .into_iter()
+        .chain(LISTS)
+        .chain(metrics())
+        .chain(colours())
+        .collect()
+}
+
+pub fn common_defaults() -> Vec<(&'static str, toml::Value)> {
+    use toml::Value as V;
+    let m = Metrics::default();
+    let number = |v: f64| {
+        if v.fract() == 0.0 {
+            V::Integer(v as i64)
+        } else {
+            V::Float(v)
+        }
+    };
+    let mut out = vec![
+        ("family", V::String(FAMILY.into())),
+        ("mono", V::String(MONO.into())),
+        (
+            "inks",
+            V::Array(INKS.iter().map(|c| V::String((*c).into())).collect()),
+        ),
+        (
+            "strokes",
+            V::Array(STROKES.iter().map(|s| number(*s)).collect()),
+        ),
+    ];
+    for key in metrics() {
+        if !UNUSED.contains(&key)
+            && let Some(v) = m.get(key)
+        {
+            out.push((key, number(v)));
+        }
+    }
+    out
+}
+
 impl Metrics {
+    pub fn get(&self, key: &str) -> Option<f64> {
+        METRIC_TABLE
+            .iter()
+            .find(|m| m.key == key)
+            .map(|m| (m.get)(self))
+    }
+
     pub fn set(&mut self, key: &str, v: f64) -> bool {
         if !v.is_finite() || !(0.0..=10_000.0).contains(&v) {
             return false;
         }
-        let ms = v.round() as u32;
-        match key {
-            "size" => self.size = v,
-            "sizeSm" => self.size_sm = v,
-            "pad" => self.pad = v,
-            "radiusSm" => self.radius_sm = v,
-            "radius" => self.radius = v,
-            "radiusLg" => self.radius_lg = v,
-            "barRadius" => self.bar_radius = v,
-            "barPad" => self.bar_pad = v,
-            "btn" => self.btn = v,
-            "btnRadius" => self.btn_radius = v,
-            "icon" => self.icon = v,
-            "gap" => self.gap = v,
-            "groupGap" => self.group_gap = v,
-            "swatch" => self.swatch = v,
-            "handleSize" => self.handle_size = v,
-            "shadowBlur" => self.shadow_blur = v,
-            "shadowY" => self.shadow_y = v,
-            "disabled" if v <= 1.0 => self.disabled = v,
-            "tipDelay" => self.tip_delay = ms,
-            "animFast" => self.anim_fast = ms,
-            "anim" => self.anim = ms,
-            _ => return false,
+        match METRIC_TABLE.iter().find(|m| m.key == key) {
+            Some(m) if v <= m.max => {
+                (m.set)(self, v);
+                true
+            }
+            _ => false,
         }
-        true
     }
 }
 
@@ -290,8 +430,8 @@ impl Theme {
             tokens,
             inks: INKS.iter().filter_map(|c| Color::parse(c)).collect(),
             strokes: STROKES.to_vec(),
-            family: "Inter".into(),
-            mono: "JetBrains Mono".into(),
+            family: FAMILY.into(),
+            mono: MONO.into(),
             m: Metrics::default(),
             ignored: Vec::new(),
         };
@@ -312,6 +452,14 @@ impl Theme {
             }
         }
         theme
+    }
+
+    pub fn accepts(key: &str, value: &toml::Value) -> bool {
+        Self::resolve_with(&Config::default(), true, None).apply(key, value)
+    }
+
+    pub fn accepts_colour(key: &str, value: &str) -> bool {
+        Self::resolve_with(&Config::default(), true, None).set_colour(key, value)
     }
 
     fn set_colour(&mut self, key: &str, value: &str) -> bool {
@@ -665,6 +813,70 @@ nope = "#000000"
         let css = t.css();
         assert!(css.contains("@define-color accent"));
         assert!(css.contains("@define-color barEdge"));
+    }
+
+    #[test]
+    fn key_lists_match_what_is_applied() {
+        for key in metrics() {
+            let mut m = Metrics::default();
+            assert!(m.set(key, 0.5), "{key}");
+            let got = m.get(key).unwrap();
+            assert!(got == 0.5 || got == 1.0, "{key}");
+            assert_eq!(Slot::of(key), Some(Slot::Metric));
+            let plain = Metrics::default();
+            for other in metrics().filter(|o| *o != key) {
+                assert_eq!(m.get(other), plain.get(other), "{key} also changes {other}");
+            }
+            assert!(!m.set(key, 10_000.5) && !m.set(key, -1.0) && !m.set(key, f64::NAN));
+        }
+        let mut m = Metrics::default();
+        assert!(!m.set("nope", 1.0));
+        assert_eq!(m.get("nope"), None);
+        let keys = common_keys();
+        let mut unique = keys.clone();
+        unique.sort_unstable();
+        unique.dedup();
+        assert_eq!(unique.len(), keys.len());
+        assert_eq!(keys.len(), 2 + 2 + METRIC_TABLE.len() + DARK.len());
+        for key in &keys {
+            assert!(Slot::of(key).is_some(), "{key}");
+        }
+        assert_eq!(Slot::of("bogus"), None);
+        assert!(UNUSED.iter().all(|k| Slot::of(k).is_some()));
+    }
+
+    #[test]
+    fn defaults_are_accepted_and_change_nothing() {
+        let plain = Theme::resolve_with(&Config::default(), true, None);
+        let mut cfg = Config::default();
+        for (key, value) in common_defaults() {
+            assert!(Theme::accepts(key, &value), "{key}");
+            cfg.theme.common.insert(key.into(), value);
+        }
+        for dark in [true, false] {
+            for (key, value) in palette(dark) {
+                assert!(Theme::accepts_colour(key, value), "{key}");
+                assert!(Theme::accepts(key, &toml::Value::String((*value).into())));
+            }
+        }
+        let themed = Theme::resolve_with(&cfg, true, None);
+        assert!(themed.ignored.is_empty());
+        assert_eq!(themed.css(), plain.css());
+        assert_eq!(themed.strokes, plain.strokes);
+        assert_eq!(themed.inks.len(), plain.inks.len());
+        assert_eq!(
+            common_defaults().len(),
+            common_keys().len()
+                - DARK.len()
+                - UNUSED
+                    .iter()
+                    .filter(|k| metrics().any(|m| m == **k))
+                    .count()
+        );
+        assert!(!Theme::accepts("size", &toml::Value::String("big".into())));
+        assert!(!Theme::accepts("bogus", &toml::Value::Integer(1)));
+        assert!(!Theme::accepts_colour("accent", "teal"));
+        assert!(!Theme::accepts_colour("bogus", "#000000"));
     }
 
     #[test]

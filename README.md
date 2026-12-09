@@ -65,7 +65,8 @@ each, including the Home Manager options and the tools a tarball needs.
    clipboard. <kbd>Space</kbd> switches to window mode, <kbd>R</kbd> changes what you capture.
 3. **Want more?** Everything is in the [guide](https://erencanucarr.github.io/screepy/):
    [shortcuts](https://erencanucarr.github.io/screepy/#shortcuts),
-   [every setting](https://erencanucarr.github.io/screepy/#config) and
+   [every setting](https://erencanucarr.github.io/screepy/#config) (change them with
+   `screepy config`, which opens the config file in your editor and checks it) and
    [troubleshooting](https://erencanucarr.github.io/screepy/#help). Offline, see
    `screepy --help` and `man screepy`.
 

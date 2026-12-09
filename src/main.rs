@@ -135,6 +135,7 @@ fn main() -> ExitCode {
                 ExitCode::FAILURE
             }
         },
+        Ok(Action::Config(request)) => screepy::config::edit::run(request),
         Ok(Action::Manpage(dir)) => match cli::manpages(dir.as_deref()) {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => {
