@@ -290,4 +290,15 @@ mod tests {
         config.theme = Default::default();
         assert_eq!(config, Config::default());
     }
+
+    #[test]
+    fn site_shows_the_template() {
+        let site = include_str!("../../site/index.html");
+        let start = site.find("id=\"config-edit-default\"").expect("section");
+        let rest = &site[start..];
+        let open = rest.find("<pre>").expect("pre") + "<pre>".len();
+        let close = rest.find("</pre>").expect("end");
+        let shown = format!("{}\n", &rest[open..close]);
+        assert_eq!(shown, template("Screenshots", "Screen Recordings"));
+    }
 }

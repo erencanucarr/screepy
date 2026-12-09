@@ -1278,6 +1278,207 @@ Edit again, save anyway or discard? [E/s/d]</pre></div>
 
     <h3 id="config-edit-nix">With Home Manager</h3>
     <p>When <a href="#cfg-nix-settings"><code>programs.screepy.settings</code></a> writes the file, it is a read-only link into the Nix store. <code>screepy config</code> tells you so and opens nothing; change the option in <code>home.nix</code> and switch. <code>screepy config check</code> still works on that file.</p>
+
+    <h3 id="config-edit-default">The default file</h3>
+    <p>This is the template <code>screepy config</code> starts from, so every setting and its default value are in one place. Copy it to <code>~/.config/screepy/config.toml</code> if you prefer to start by hand. With a Turkish system language, the two folder names are <code>"Ekran Görüntüleri"</code> and <code>"Ekran Kayıtları"</code>.</p>
+    <div class="card">
+      <div class="title"><h4>config.toml</h4></div>
+      <div class="code tall"><pre># screepy configuration
+# Every setting is listed, commented out. The value shown is the default, unless the line above
+# it says "example": those settings are not set by default. Remove the leading "#" to change one.
+# Saving this file is enough; the running daemon reloads it.
+# Full guide: https://erencanucarr.github.io/screepy/#config
+# Check it any time with: screepy config check
+
+# Light or dark interface; "auto" follows the desktop. One of "auto", "light" or "dark".
+# appearance = "auto"
+
+[folders]
+# Where screenshots go: a name inside your pictures folder, an absolute path, or ~/path.
+# The default name follows the system language.
+# pictures = "Screenshots"
+
+# Where recordings go: a name inside your videos folder, an absolute path, or ~/path.
+# The default name follows the system language.
+# videos = "Screen Recordings"
+
+[video]
+# Offer video recording in the capture bar.
+# enable = true
+
+# Frames per second. 1 to 240.
+# fps = 60
+
+# x264 quality (CRF); lower looks better and makes bigger files. 0 to 51.
+# quality = 20
+
+[gif]
+# Offer GIF recording in the capture bar.
+# enable = true
+
+# Frames per second. 1 to 50.
+# fps = 15
+
+# Widest a GIF can be, in pixels; wider recordings are scaled down. 16 to 7680.
+# maxWidth = 960
+
+[ocr]
+# Offer text recognition in the capture bar.
+# enable = true
+
+# Languages to read, as tesseract codes; their models must be installed.
+# languages = ["eng"]
+
+# Which engine reads the text; "auto" picks by language. One of "auto", "tesseract" or "paddle".
+# engine = "auto"
+
+# Tesseract page segmentation mode; 6 is one block, 7 one line. 2 is not supported. 1 to 13.
+# psm = 3
+
+# Tesseract engine mode; 0 and 2 need legacy models. 0 to 3.
+# oem = 1
+
+# Resolution passed to tesseract. 70 to 2400.
+# dpi = 300
+
+# Invert the image before reading; "auto" inverts dark ones. One of "auto", "always" or "never".
+# invert = "auto"
+
+# Enlarge small selections before reading.
+# upscale = true
+
+# Folder with tesseract's language models, absolute or ~/path. Unset: tesseract's own.
+# Not set by default; example:
+# tessdata = "/usr/share/tessdata"
+
+# Folder with the PP-OCRv5 models, absolute or ~/path. Unset: the folder `screepy models` shows.
+# Not set by default; example:
+# models = "~/.local/share/screepy/models"
+
+[ocr.options]
+# Tesseract variables, passed as -c name=value.
+# More: https://erencanucarr.github.io/screepy/#cfg-ocr-options
+# Not set by default; example:
+# preserve_interword_spaces = "1"
+
+[qr]
+# Offer QR reading in the capture bar.
+# enable = true
+
+[scroll]
+# Milliseconds between frames of a scrolling capture. 30 to 2000.
+# interval = 150
+
+# Tallest a scrolling capture can get, in pixels. 500 to 200000.
+# maxHeight = 30000
+
+[theme]
+# Fonts, sizes and editor colours, for the light and the dark appearance alike.
+# A colour from the two tables below can be set here too, for both at once.
+# What each key does: https://erencanucarr.github.io/screepy/#cfg-theme
+# family = "Inter"
+# mono = "JetBrains Mono"
+# inks = ["#E5484D", "#F5A524", "#3DBE6B", "#3E8EF7", "#9B6BF2", "#FFFFFF", "#11151A"]
+# strokes = [2, 4, 8]
+# size = 12
+# sizeSm = 11
+# radiusSm = 4
+# radius = 6
+# radiusLg = 10
+# barRadius = 10
+# barPad = 4
+# btn = 30
+# btnRadius = 7
+# icon = 18
+# gap = 2
+# groupGap = 5
+# swatch = 16
+# handleSize = 8
+# shadowBlur = 22
+# shadowY = 6
+# disabled = 0.35
+# tipDelay = 450
+# animFast = 90
+# anim = 160
+
+[theme.light]
+# Colours of the light appearance, as "#RRGGBB" or "#AARRGGBB".
+# ground = "#EEF1F5"
+# raised = "#FBFCFD"
+# rule = "#D9DFE7"
+# edge = "#1A0D1117"
+# lift = "#B3FFFFFF"
+# hover = "#0F1B2430"
+# sel = "#1A2B8AA3"
+# text = "#1D2631"
+# bright = "#0D1117"
+# dim = "#5D6A7B"
+# accent = "#2B8AA3"
+# hot = "#C9424F"
+# bar = "#F7FBFCFD"
+# barEdge = "#1F0D1117"
+# sep = "#DCE2E9"
+# press = "#1C1B2430"
+# active = "#262B8AA3"
+# activeText = "#1A6F86"
+# tipBg = "#F51D2631"
+# tipText = "#F5F7FA"
+# tipKey = "#A9B4C2"
+# tipEdge = "#00000000"
+# frame = "#2B8AA3"
+# handle = "#FFFFFF"
+# handleEdge = "#2B8AA3"
+# scrim = "#8C0D1117"
+# scrimIdle = "#400D1117"
+# guide = "#59FFFFFF"
+# textSel = "#5C2B8AA3"
+# shadow = "#400D1117"
+# swatchEdge = "#2E0D1117"
+# swatchRing = "#1D2631"
+# pill = "#F21D2631"
+# pillText = "#F5F7FA"
+# thumbEdge = "#1F0D1117"
+# ok = "#2F9460"
+
+[theme.dark]
+# Colours of the dark appearance, as "#RRGGBB" or "#AARRGGBB".
+# ground = "#0D1117"
+# raised = "#18202A"
+# rule = "#263140"
+# edge = "#29BED2EB"
+# lift = "#0DC8DCF5"
+# hover = "#0DBED2EB"
+# sel = "#13BED2EB"
+# text = "#E3E8EF"
+# bright = "#F5F7FA"
+# dim = "#8794A6"
+# accent = "#5FB3C8"
+# hot = "#E06C75"
+# bar = "#F2151C25"
+# barEdge = "#24C8DCF5"
+# sep = "#2E3A4A"
+# press = "#1FBED2EB"
+# active = "#2E5FB3C8"
+# activeText = "#8FD3E3"
+# tipBg = "#F00A0E13"
+# tipText = "#F5F7FA"
+# tipKey = "#8794A6"
+# tipEdge = "#1FC8DCF5"
+# frame = "#5FB3C8"
+# handle = "#F5F7FA"
+# handleEdge = "#5FB3C8"
+# scrim = "#B8000000"
+# scrimIdle = "#59000000"
+# guide = "#40FFFFFF"
+# textSel = "#665FB3C8"
+# shadow = "#8C000000"
+# swatchEdge = "#33FFFFFF"
+# swatchRing = "#F5F7FA"
+# pill = "#E60A0E13"
+# pillText = "#F5F7FA"
+# thumbEdge = "#33FFFFFF"
+# ok = "#6CC490"</pre></div>
+    </div>
   </section>
 
   <section id="theme" data-related="config nix annotate">
