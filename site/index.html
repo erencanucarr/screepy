@@ -1259,6 +1259,16 @@ screepy config path    <span class="c"># print where the file is</span></pre></d
 
     <h3 id="config-edit-editor">Which editor opens</h3>
     <p>screepy uses <code>$VISUAL</code>, then <code>$EDITOR</code>, then the first of <code>nano</code>, <code>vim</code> and <code>vi</code> it finds. The variables can carry arguments. An editor that opens its own window has to wait until you close the file, for example <code>EDITOR="code --wait"</code>; otherwise screepy sees the editor return at once and reports no changes.</p>
+    <p>To pick your editor once, put it in front of the command. To keep it, set <code>EDITOR</code> in your shell's startup file and open a new terminal. git, <code>crontab -e</code> and other tools use the same variable.</p>
+    <div class="card">
+      <div class="title"><h4>Choose the editor</h4></div>
+      <div class="code"><pre>EDITOR=vim screepy config             <span class="c"># this time only</span>
+
+export EDITOR=vim                     <span class="c"># bash: ~/.bashrc, zsh: ~/.zshrc</span>
+set -Ux EDITOR vim                    <span class="c"># fish: run once</span>
+home.sessionVariables.EDITOR = "vim"; <span class="c"># Home Manager</span>
+export EDITOR="code --wait"           <span class="c"># an editor with its own window</span></pre></div>
+    </div>
 
     <h3 id="config-edit-check">The check</h3>
     <p>When you close the editor, screepy reads the copy and tells you what is wrong, with the line number.</p>
