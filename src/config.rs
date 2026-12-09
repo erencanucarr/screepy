@@ -1,6 +1,6 @@
 use std::cell::RefCell;
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -192,9 +192,58 @@ fn clamp(v: &mut u32, (lo, hi): (u32, u32)) {
     *v = (*v).clamp(lo, hi);
 }
 
-fn folder(name: Option<String>) -> Option<String> {
-    name.map(|s| s.trim().trim_matches('/').to_owned())
-        .filter(|s| !s.is_empty() && !s.split('/').any(|p| p == ".." || p == "."))
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Folder {
+    Absolute(PathBuf),
+    Home(PathBuf),
+    Inside(PathBuf),
+}
+
+impl Folder {
+    pub fn parse(value: &str) -> Result<Self, &'static str> {
+        let value = value.trim();
+        if value.is_empty() {
+            return Err("it is empty");
+        }
+        if value.chars().any(char::is_control) {
+            return Err("it contains control characters");
+        }
+        if value.starts_with('/') {
+            return Ok(Self::Absolute(PathBuf::from(value)));
+        }
+        if value == "~" {
+            return Ok(Self::Home(PathBuf::new()));
+        }
+        if let Some(rest) = value.strip_prefix("~/") {
+            return Ok(Self::Home(PathBuf::from(rest.trim_start_matches('/'))));
+        }
+        if value.split('/').any(|p| p == "..") {
+            return Err("a relative folder cannot contain `..`");
+        }
+        Ok(Self::Inside(PathBuf::from(value)))
+    }
+
+    pub fn under(&self, home: &Path, base: &Path) -> PathBuf {
+        let dir = match self {
+            Self::Absolute(dir) => dir.clone(),
+            Self::Home(rest) => home.join(rest),
+            Self::Inside(name) => base.join(name),
+        };
+        dir.components().collect()
+    }
+}
+
+fn folder(key: &str, value: Option<String>, notes: &mut Vec<String>) -> Option<String> {
+    let value = value?;
+    match Folder::parse(&value) {
+        Ok(_) => Some(value.trim().to_owned()),
+        Err(why) => {
+            notes.push(format!(
+                "ignoring folders.{key} = {value:?}: {why}; using the default folder"
+            ));
+            None
+        }
+    }
 }
 
 fn language_ok(code: &str) -> bool {
@@ -231,18 +280,27 @@ impl Config {
     }
 
     pub fn parse(text: &str) -> Result<Self, toml::de::Error> {
-        toml::from_str::<Self>(text).map(Self::sanitized)
+        Self::parse_noting(text).map(|(config, _)| config)
     }
 
-    pub fn sanitized(mut self) -> Self {
+    pub fn parse_noting(text: &str) -> Result<(Self, Vec<String>), toml::de::Error> {
+        toml::from_str::<Self>(text).map(Self::sanitized_noting)
+    }
+
+    pub fn sanitized(self) -> Self {
+        self.sanitized_noting().0
+    }
+
+    pub fn sanitized_noting(mut self) -> (Self, Vec<String>) {
+        let mut notes = Vec::new();
         clamp(&mut self.video.fps, VIDEO_FPS);
         clamp(&mut self.video.quality, VIDEO_QUALITY);
         clamp(&mut self.gif.fps, GIF_FPS);
         clamp(&mut self.gif.max_width, GIF_WIDTH);
         clamp(&mut self.scroll.interval, SCROLL_INTERVAL);
         clamp(&mut self.scroll.max_height, SCROLL_HEIGHT);
-        self.folders.pictures = folder(self.folders.pictures.take());
-        self.folders.videos = folder(self.folders.videos.take());
+        self.folders.pictures = folder("pictures", self.folders.pictures.take(), &mut notes);
+        self.folders.videos = folder("videos", self.folders.videos.take(), &mut notes);
         self.ocr.languages.retain(|l| language_ok(l));
         self.ocr.languages.dedup();
         if self.ocr.languages.is_empty() {
@@ -257,7 +315,7 @@ impl Config {
         self.ocr.tessdata = abs_dir(self.ocr.tessdata.take());
         self.ocr.models = abs_dir(self.ocr.models.take());
         self.ocr.options.retain(|k, v| option_ok(k, v));
-        self
+        (self, notes)
     }
 
     pub fn switch(kind: Kind) -> Option<&'static str> {
@@ -291,7 +349,12 @@ impl Config {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Self::default()),
             Err(e) => return Err(e).with_context(|| format!("cannot read {}", path.display())),
         };
-        Self::parse(&text).with_context(|| format!("invalid config {}", path.display()))
+        let (config, notes) = Self::parse_noting(&text)
+            .with_context(|| format!("invalid config {}", path.display()))?;
+        for note in notes {
+            crate::log_warn!("{note}");
+        }
+        Ok(config)
     }
 
     pub fn load() -> Self {
@@ -556,12 +619,60 @@ tessdata = \"~/tess\"",
     }
 
     #[test]
+    fn folders_are_absolute_home_or_inside() {
+        let home = Path::new("/home/u");
+        let base = Path::new("/home/u/Pictures");
+        let at = |v: &str| Folder::parse(v).map(|f| f.under(home, base));
+        let ok = |p: &str| Ok(PathBuf::from(p));
+        assert_eq!(at("/data/shots"), ok("/data/shots"));
+        assert_eq!(at("/data/shots//"), ok("/data/shots"));
+        assert_eq!(at("/data/../shots"), ok("/data/../shots"));
+        assert_eq!(at("/"), ok("/"));
+        assert_eq!(at("~/shots"), ok("/home/u/shots"));
+        assert_eq!(at("~/a/b/"), ok("/home/u/a/b"));
+        assert_eq!(at("~//shots"), ok("/home/u/shots"));
+        assert_eq!(at("~"), ok("/home/u"));
+        assert_eq!(at("~/"), ok("/home/u"));
+        assert_eq!(at("Shots"), ok("/home/u/Pictures/Shots"));
+        assert_eq!(at("  Shots/ "), ok("/home/u/Pictures/Shots"));
+        assert_eq!(at("Captures/Work"), ok("/home/u/Pictures/Captures/Work"));
+        assert_eq!(at("./Shots"), ok("/home/u/Pictures/Shots"));
+        assert_eq!(at("~shots"), ok("/home/u/Pictures/~shots"));
+        assert_eq!(at("a..b"), ok("/home/u/Pictures/a..b"));
+        assert!(at("../shots").is_err());
+        assert!(at("a/../../b").is_err());
+        assert!(at("..").is_err());
+        assert!(at("").is_err());
+        assert!(at("   ").is_err());
+        assert!(at("Sho\nts").is_err());
+        assert!(at("/data/\u{7}").is_err());
+    }
+
+    #[test]
+    fn rejected_folders_are_noted_once_with_their_key() {
+        let (c, notes) =
+            Config::parse_noting("[folders]\npictures = \"../shots\"\nvideos = \"/data/clips\"")
+                .unwrap();
+        assert_eq!(c.folders.pictures, None);
+        assert_eq!(c.folders.videos.as_deref(), Some("/data/clips"));
+        assert_eq!(notes.len(), 1);
+        assert!(notes[0].contains("folders.pictures"));
+        assert!(notes[0].contains("../shots"));
+        assert!(notes[0].contains("`..`"));
+        let (c, notes) = Config::parse_noting("[folders]\nvideos = \"\"").unwrap();
+        assert_eq!(c.folders.videos, None);
+        assert!(notes[0].contains("folders.videos"));
+        let (_, notes) = Config::parse_noting("[folders]\npictures = \"~/shots\"").unwrap();
+        assert!(notes.is_empty());
+    }
+
+    #[test]
     fn cleans_folders_and_languages() {
         let c = Config::parse(
-            "[folders]\npictures = \"/Shots/\"\nvideos = \"../escape\"\n[ocr]\nlanguages = [\"\", \"tur\", \"tur\", \"-l x;\"]",
+            "[folders]\npictures = \" Shots/ \"\nvideos = \"../escape\"\n[ocr]\nlanguages = [\"\", \"tur\", \"tur\", \"-l x;\"]",
         )
         .unwrap();
-        assert_eq!(c.folders.pictures.as_deref(), Some("Shots"));
+        assert_eq!(c.folders.pictures.as_deref(), Some("Shots/"));
         assert_eq!(c.folders.videos, None);
         assert_eq!(c.ocr.languages, ["tur"]);
         let c = Config::parse("[ocr]\nlanguages = []").unwrap();

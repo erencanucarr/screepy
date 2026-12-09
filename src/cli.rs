@@ -322,8 +322,10 @@ fn config_section() -> String {
   appearance        auto | light | dark (default {appearance}); auto follows the desktop
                     colour scheme
   [folders]
-  pictures          folder in the XDG pictures directory (default \"Screenshots\", localised)
-  videos            folder in the XDG videos directory (default \"Screen Recordings\", localised)
+  pictures          where screenshots are saved: an absolute or ~/ path, or a folder
+                    inside the XDG pictures directory (default \"Screenshots\", localised)
+  videos            where recordings are saved: an absolute or ~/ path, or a folder
+                    inside the XDG videos directory (default \"Screen Recordings\", localised)
   [video]
   enable            offer the video kind (default {video})
   fps               recording frame rate, {vfr} (default {vfps})

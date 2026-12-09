@@ -76,8 +76,8 @@ in
           ]) "Colour scheme of the interface; `auto` follows the desktop (default `auto`).";
 
           folders = {
-            pictures = opt types.str "Folder inside the XDG pictures directory for screenshots (default `Screenshots`, localised).";
-            videos = opt types.str "Folder inside the XDG videos directory for recordings and GIFs (default `Screen Recordings`, localised).";
+            pictures = opt types.str "Folder for screenshots: an absolute or `~/` path, or a name inside the XDG pictures directory (default `Screenshots`, localised).";
+            videos = opt types.str "Folder for recordings and GIFs: an absolute or `~/` path, or a name inside the XDG videos directory (default `Screen Recordings`, localised).";
           };
 
           video = {

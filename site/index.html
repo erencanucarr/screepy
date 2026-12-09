@@ -1115,12 +1115,12 @@ accent = "#5FB3C8"</pre></div>
     <div class="cfg-group" id="cfg-folders">
       <div class="cfg-head"><h3>Folders</h3><code>[folders]</code></div>
       <div class="setting" id="cfg-folders-pictures">
-        <div class="k"><code>folders.pictures</code><span class="def">default <code>"Screenshots"</code></span><span class="vals">folder name</span></div>
-        <div class="d"><p>Where screenshots are saved, as a folder inside your pictures directory (<code>$XDG_PICTURES_DIR</code>, usually <code>~/Pictures</code>). A nested path such as <code>"Captures/Work"</code> works and is created when needed. It is always inside the pictures directory: a leading <code>/</code> is ignored, and a path with <code>.</code> or <code>..</code> is rejected. When screepy runs in Turkish the default is <code>"Ekran Görüntüleri"</code>.</p></div>
+        <div class="k"><code>folders.pictures</code><span class="def">default <code>"Screenshots"</code></span><span class="vals">folder name · path</span></div>
+        <div class="d"><p>Where screenshots are saved. A plain name is a folder inside your pictures directory (<code>$XDG_PICTURES_DIR</code>, usually <code>~/Pictures</code>), and a nested name such as <code>"Captures/Work"</code> works too. A value starting with <code>/</code> is used as that absolute directory, and one starting with <code>~/</code> is inside your home directory, for example <code>"~/shots"</code>. The folder is created when needed. An empty value, or a relative one with <code>..</code> in it, is ignored with a warning in the <a href="#report-log">log</a> and the default is used. When screepy runs in Turkish the default is <code>"Ekran Görüntüleri"</code>.</p></div>
       </div>
       <div class="setting" id="cfg-folders-videos">
-        <div class="k"><code>folders.videos</code><span class="def">default <code>"Screen Recordings"</code></span><span class="vals">folder name</span></div>
-        <div class="d"><p>Where MP4 and GIF recordings are saved, inside your videos directory (<code>$XDG_VIDEOS_DIR</code>, usually <code>~/Videos</code>). Same rules as <code>folders.pictures</code>. In Turkish the default is <code>"Ekran Kayıtları"</code>.</p></div>
+        <div class="k"><code>folders.videos</code><span class="def">default <code>"Screen Recordings"</code></span><span class="vals">folder name · path</span></div>
+        <div class="d"><p>Where MP4 and GIF recordings are saved. A plain name is a folder inside your videos directory (<code>$XDG_VIDEOS_DIR</code>, usually <code>~/Videos</code>); absolute and <code>~/</code> paths are used as given. Same rules as <code>folders.pictures</code>. In Turkish the default is <code>"Ekran Kayıtları"</code>.</p></div>
       </div>
     </div>
 

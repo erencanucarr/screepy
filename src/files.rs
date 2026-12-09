@@ -7,15 +7,22 @@ use anyhow::{Context, Result, bail};
 use image::codecs::png::{CompressionType, FilterType, PngEncoder};
 use image::{DynamicImage, ImageEncoder, RgbaImage};
 
-use crate::config::Config;
+use crate::config::{Config, Folder};
 use crate::i18n::Strings;
 
-fn folder(base: Option<PathBuf>, fallback: &str, name: &str) -> Result<PathBuf> {
+fn folder(
+    base: Option<PathBuf>,
+    fallback: &str,
+    custom: Option<&str>,
+    name: &str,
+) -> Result<PathBuf> {
     let home = dirs::home_dir().unwrap_or_else(|| PathBuf::from("."));
     let base = base
         .filter(|d| *d != home)
         .unwrap_or_else(|| home.join(fallback));
-    let dir = base.join(name);
+    let dir = custom
+        .and_then(|value| Folder::parse(value).ok())
+        .map_or_else(|| base.join(name), |f| f.under(&home, &base));
     std::fs::create_dir_all(&dir).with_context(|| format!("cannot create {}", dir.display()))?;
     Ok(dir)
 }
@@ -24,7 +31,8 @@ pub fn pictures(config: &Config, t: &Strings) -> Result<PathBuf> {
     folder(
         dirs::picture_dir(),
         "Pictures",
-        config.folders.pictures.as_deref().unwrap_or(t.pictures_dir),
+        config.folders.pictures.as_deref(),
+        t.pictures_dir,
     )
 }
 
@@ -32,7 +40,8 @@ pub fn videos(config: &Config, t: &Strings) -> Result<PathBuf> {
     folder(
         dirs::video_dir(),
         "Videos",
-        config.folders.videos.as_deref().unwrap_or(t.videos_dir),
+        config.folders.videos.as_deref(),
+        t.videos_dir,
     )
 }
 
