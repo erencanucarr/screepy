@@ -25,6 +25,7 @@ pub const APP_ID: &str = "dev.screepy.Screepy";
 pub struct Prefs {
     pub delay: usize,
     pub audio: bool,
+    pub mic: bool,
 }
 
 pub struct App {
@@ -57,6 +58,8 @@ impl App {
     fn new(gtk: gtk4::Application) -> Rc<App> {
         let config = Config::load_noting_unknown();
         let theme = Theme::resolve(&config, true);
+        let audio = config.video.audio;
+        let mic = config.video.mic;
         Rc::new(App {
             gtk,
             config: RefCell::new(config),
@@ -65,7 +68,8 @@ impl App {
             compositor: Arc::from(compositor::detect()),
             prefs: Cell::new(Prefs {
                 delay: 0,
-                audio: true,
+                audio,
+                mic,
             }),
             card: ResultCard::new(),
             pins: Pins::new(),
@@ -86,10 +90,25 @@ impl App {
         if let Some(o) = self.overlay() {
             o.queue_draw();
         }
+        self.recorder.restyle(&self.config.borrow());
     }
 
     pub fn reload_config(&self) -> anyhow::Result<()> {
         let config = Config::try_load_noting_unknown()?;
+        let mut prefs = self.prefs.get();
+        {
+            let old = self.config.borrow();
+            if config.video.audio != old.video.audio {
+                prefs.audio = config.video.audio;
+            }
+            if config.video.mic != old.video.mic {
+                prefs.mic = config.video.mic;
+            }
+            if config.delay.choices != old.delay.choices {
+                prefs.delay = 0;
+            }
+        }
+        self.prefs.set(prefs);
         self.config.replace(config);
         self.refresh_theme();
         for key in &self.theme.borrow().ignored {

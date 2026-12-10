@@ -24,6 +24,8 @@ icons!(
     "gif",
     "highlighter",
     "line",
+    "mic",
+    "mic-off",
     "mute",
     "ocr",
     "open",

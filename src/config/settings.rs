@@ -1,14 +1,17 @@
 use super::{
-    Appearance, Config, Engine, GIF_FPS, GIF_WIDTH, Invert, OCR_DPI, OCR_OEM, OCR_PSM,
-    SCROLL_HEIGHT, SCROLL_INTERVAL, VIDEO_FPS, VIDEO_QUALITY,
+    Appearance, Config, DELAY_CHOICES, DELAY_SECONDS, Engine, Format, GIF_FPS, GIF_WIDTH,
+    Highlight, Invert, JPEG_QUALITY, OCR_DPI, OCR_OEM, OCR_PSM, RECORD_DIM, SCROLL_HEIGHT,
+    SCROLL_INTERVAL, VIDEO_FPS, VIDEO_QUALITY,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     Bool,
     Int { range: (u32, u32) },
+    Ints { range: (u32, u32), most: usize },
     Enum(&'static [&'static str]),
     Folder,
+    Name,
     Dir,
     List,
     Map,
@@ -50,7 +53,7 @@ const fn int(range: (u32, u32)) -> Kind {
     Kind::Int { range }
 }
 
-pub const SETTINGS: [Setting; 23] = [
+pub const SETTINGS: [Setting; 33] = [
     setting(
         "appearance",
         Kind::Enum(&Appearance::NAMES),
@@ -68,6 +71,33 @@ pub const SETTINGS: [Setting; 23] = [
         Kind::Folder,
         "Where recordings go: a name inside your videos folder, an absolute path, or ~/path.",
         "cfg-folders-videos",
+    ),
+    setting(
+        "folders.fileName",
+        Kind::Name,
+        "Name of saved files, without the extension: strftime codes such as %Y, plus {kind}.",
+        "cfg-folders-filename",
+    ),
+    setting(
+        "delay.choices",
+        Kind::Ints {
+            range: DELAY_SECONDS,
+            most: DELAY_CHOICES,
+        },
+        "Countdowns in seconds that t steps through, from the first.",
+        "cfg-delay-choices",
+    ),
+    setting(
+        "screenshot.format",
+        Kind::Enum(&Format::NAMES),
+        "File format of saved screenshots; the clipboard always gets a PNG.",
+        "cfg-screenshot-format",
+    ),
+    setting(
+        "screenshot.quality",
+        int(JPEG_QUALITY),
+        "JPEG quality; higher looks better and makes bigger files.",
+        "cfg-screenshot-quality",
     ),
     setting(
         "video.enable",
@@ -88,6 +118,30 @@ pub const SETTINGS: [Setting; 23] = [
         "cfg-video-quality",
     ),
     setting(
+        "video.highlight",
+        Kind::Enum(&Highlight::NAMES),
+        "Marks the recorded area: dim the rest, or a border around it.",
+        "cfg-video-highlight",
+    ),
+    setting(
+        "video.dim",
+        int(RECORD_DIM),
+        "How dark the rest gets with highlight \"dim\", in percent; 0 turns it off.",
+        "cfg-video-dim",
+    ),
+    setting(
+        "video.audio",
+        Kind::Bool,
+        "Record the sound your computer plays; press a in the overlay to switch it.",
+        "cfg-video-audio",
+    ),
+    setting(
+        "video.mic",
+        Kind::Bool,
+        "Record the microphone too; press m in the overlay to switch it.",
+        "cfg-video-mic",
+    ),
+    setting(
         "gif.enable",
         Kind::Bool,
         "Offer GIF recording in the capture bar.",
@@ -99,6 +153,18 @@ pub const SETTINGS: [Setting; 23] = [
         int(GIF_WIDTH),
         "Widest a GIF can be, in pixels; wider recordings are scaled down.",
         "cfg-gif-maxwidth",
+    ),
+    setting(
+        "gif.highlight",
+        Kind::Enum(&Highlight::NAMES),
+        "Marks the recorded area: dim the rest, or a border around it.",
+        "cfg-gif-highlight",
+    ),
+    setting(
+        "gif.dim",
+        int(RECORD_DIM),
+        "How dark the rest gets with highlight \"dim\", in percent; 0 turns it off.",
+        "cfg-gif-dim",
     ),
     setting(
         "ocr.enable",
@@ -265,7 +331,9 @@ mod tests {
             Kind::Int { range } => V::Integer(i64::from(range.1) - 1),
             Kind::Enum(choices) => V::String(choices[choices.len() - 1].into()),
             Kind::Folder => V::String("Sample".into()),
+            Kind::Name => V::String("Sample-%H".into()),
             Kind::Dir => V::String("/sample/dir".into()),
+            Kind::Ints { range, .. } => V::Array(vec![V::Integer(i64::from(range.1) - 1)]),
             Kind::List => V::Array(vec![V::String("deu".into())]),
             Kind::Map => {
                 let mut map = toml::Table::new();
@@ -290,23 +358,38 @@ mod tests {
 
     fn full() -> Config {
         use crate::config::{
-            Appearance, Engine, Folders, Gif, Invert, Ocr, Qr, Scroll, ThemeOverrides, Video,
+            Appearance, Delay, Engine, Folders, Format, Gif, Highlight, Invert, Ocr, Qr,
+            Screenshot, Scroll, ThemeOverrides, Video,
         };
         Config {
             appearance: Appearance::Auto,
             folders: Folders {
                 pictures: Some("Shots".into()),
                 videos: Some("Clips".into()),
+                file_name: "Sample-%H".into(),
+            },
+            delay: Delay {
+                choices: vec![0, 3, 10],
+            },
+            screenshot: Screenshot {
+                format: Format::Webp,
+                quality: 90,
             },
             video: Video {
                 enable: true,
                 fps: 60,
                 quality: 20,
+                highlight: Highlight::Border,
+                dim: 50,
+                audio: true,
+                mic: true,
             },
             gif: Gif {
                 enable: true,
                 fps: 15,
                 max_width: 960,
+                highlight: Highlight::Border,
+                dim: 50,
             },
             ocr: Ocr {
                 enable: true,
@@ -360,7 +443,10 @@ mod tests {
     #[test]
     fn every_entry_is_a_real_config_key() {
         for s in all() {
-            let value = sample(s.kind);
+            let value = match lookup(&defaults(), s.key) {
+                Some(toml::Value::Boolean(on)) => toml::Value::Boolean(!on),
+                _ => sample(s.kind),
+            };
             let text = toml::to_string(&nested(s.key, value.clone())).unwrap();
             let config = Config::parse(&text).unwrap();
             assert_ne!(config, Config::default(), "{} is not read", s.key);
@@ -422,7 +508,7 @@ mod tests {
                 .unwrap();
             assert!((i64::from(lo)..=i64::from(hi)).contains(&default));
         }
-        assert_eq!(seen, 9);
+        assert_eq!(seen, 12);
     }
 
     #[test]
@@ -451,10 +537,23 @@ mod tests {
     fn sections_and_names() {
         assert_eq!(
             sections(),
-            ["folders", "video", "gif", "ocr", "qr", "scroll", "theme"]
+            [
+                "folders",
+                "delay",
+                "screenshot",
+                "video",
+                "gif",
+                "ocr",
+                "qr",
+                "scroll",
+                "theme"
+            ]
         );
         assert_eq!(names_in(""), ["appearance"]);
-        assert_eq!(names_in("gif"), ["enable", "fps", "maxWidth"]);
+        assert_eq!(
+            names_in("gif"),
+            ["enable", "fps", "maxWidth", "highlight", "dim"]
+        );
         assert_eq!(names_in("scroll"), ["interval", "maxHeight"]);
         assert_eq!(find("video.fps").map(|s| s.kind), Some(int(VIDEO_FPS)));
         assert!(find("video.fsp").is_none());

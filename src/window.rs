@@ -2,9 +2,10 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
+use image::RgbImage;
 
 use crate::capture::{self, Toplevel};
-use crate::config::Config;
+use crate::config::{Config, Format};
 use crate::{clipboard, files, i18n};
 
 // ---- request
@@ -118,21 +119,46 @@ pub fn select<'a>(list: &'a [Toplevel], query: &Query) -> Result<&'a Toplevel> {
 
 // ---- output
 
-fn save_in_folder(bytes: &[u8]) -> Result<PathBuf> {
-    let dir = files::pictures(&Config::load(), i18n::t())?;
-    let path = files::reserve(&dir, &files::stamp(), "png")?;
-    files::write_atomic(&path, bytes).inspect_err(|_| {
+fn save_in_folder(rgb: &RgbImage, config: &Config) -> Result<PathBuf> {
+    let dir = files::pictures(config, i18n::t())?;
+    let name = files::name(config, crate::shot::Kind::Photo);
+    let encoded = files::encode_shot(rgb, &config.screenshot)?;
+    let path = files::reserve(&dir, &name, encoded.format.ext())?;
+    files::write_atomic(&path, &encoded.bytes).inspect_err(|_| {
         let _ = std::fs::remove_file(&path);
     })?;
     Ok(path)
 }
 
-fn deliver(bytes: &[u8], output: &Output) -> Result<()> {
+pub fn file_format(path: &Path) -> Format {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .and_then(Format::from_ext)
+        .unwrap_or(Format::Png)
+}
+
+fn save_as(rgb: &RgbImage, path: &Path, config: &Config) -> Result<()> {
+    let format = file_format(path);
+    if files::usable_format(format, rgb.width(), rgb.height()) != format {
+        bail!(
+            "{} is {}x{}, too large for {}; save it as .png instead",
+            path.display(),
+            rgb.width(),
+            rgb.height(),
+            format.name()
+        );
+    }
+    let bytes = files::encode(rgb, format, config.screenshot.quality)?;
+    files::write_atomic(path, &bytes)
+}
+
+fn deliver(rgb: &RgbImage, output: &Output) -> Result<()> {
+    let config = Config::load();
     let mut out = std::io::stdout().lock();
     match output {
-        Output::Folder => writeln!(out, "{}", save_in_folder(bytes)?.display())?,
-        Output::Stdout => out.write_all(bytes)?,
-        Output::File(path) => files::write_atomic(path, bytes)?,
+        Output::Folder => writeln!(out, "{}", save_in_folder(rgb, &config)?.display())?,
+        Output::Stdout => out.write_all(&files::encode(rgb, Format::Png, 100)?)?,
+        Output::File(path) => save_as(rgb, path, &config)?,
     }
     out.flush().context("cannot write to standard output")
 }
@@ -146,10 +172,10 @@ fn capture(query: &Query, output: &Output, copy: bool) -> Result<()> {
     let img = capture::grab_toplevel(&target.id)
         .with_context(|| format!("cannot capture window {}", target.id))
         .inspect_err(logged)?;
-    let bytes = files::encode_png(&img)?;
-    deliver(&bytes, output)?;
+    let rgb = files::opaque(&img);
+    deliver(&rgb, output)?;
     if copy {
-        clipboard::copy_png_detached(bytes)?;
+        clipboard::copy_png_detached(files::encode(&rgb, Format::Png, 100)?)?;
     }
     Ok(())
 }

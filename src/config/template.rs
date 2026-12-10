@@ -29,6 +29,10 @@ pub fn unset_example(key: &str) -> Option<&'static str> {
 fn allowed(kind: Kind) -> Option<String> {
     match kind {
         Kind::Int { range: (lo, hi) } => Some(format!("{lo} to {hi}.")),
+        Kind::Ints {
+            range: (lo, hi),
+            most,
+        } => Some(format!("Up to {most} values, {lo} to {hi} each.")),
         Kind::Enum(_) => Some(format!("One of {}.", expects(kind))),
         _ => None,
     }
@@ -189,6 +193,8 @@ mod tests {
             headers,
             [
                 "[folders]",
+                "[delay]",
+                "[screenshot]",
                 "[video]",
                 "[gif]",
                 "[ocr]",

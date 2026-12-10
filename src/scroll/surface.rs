@@ -163,8 +163,15 @@ pub fn install_css(theme: &Theme) {
     };
     let css = format!(
         ".screepy .pill.hot {{ background-color: {}; }}\n\
+         .screepy button.tool.mic-live, .screepy button.tool.mic-live:hover {{ color: {}; }}\n\
+         .screepy button.tool.mic-off {{ color: {}; }}\n\
+         .screepy button.tool.locked {{ opacity: {}; }}\n\
+         .screepy button.tool.locked:hover, .screepy button.tool.locked:active {{ background-color: transparent; transform: none; }}\n\
          .screepy .clock {{ font-family: \"{}\"; font-size: {}px; font-weight: 600; color: {}; padding: 0 6px; }}\n",
         theme.c("hot").css(),
+        theme.c("hot").css(),
+        theme.c("dim").css(),
+        theme.m.disabled,
         theme.mono,
         theme.m.size,
         theme.c("text").css(),

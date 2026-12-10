@@ -29,13 +29,24 @@ impl Appearance {
     pub const NAMES: [&'static str; 3] = ["auto", "light", "dark"];
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
 pub struct Folders {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pictures: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub videos: Option<String>,
+    pub file_name: String,
+}
+
+impl Default for Folders {
+    fn default() -> Self {
+        Self {
+            pictures: None,
+            videos: None,
+            file_name: crate::files::NAME_DEFAULT.to_owned(),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -44,6 +55,10 @@ pub struct Video {
     pub enable: bool,
     pub fps: u32,
     pub quality: u32,
+    pub highlight: Highlight,
+    pub dim: u32,
+    pub audio: bool,
+    pub mic: bool,
 }
 
 impl Default for Video {
@@ -52,6 +67,10 @@ impl Default for Video {
             enable: true,
             fps: 60,
             quality: 20,
+            highlight: Highlight::Dim,
+            dim: 50,
+            audio: true,
+            mic: false,
         }
     }
 }
@@ -62,6 +81,8 @@ pub struct Gif {
     pub enable: bool,
     pub fps: u32,
     pub max_width: u32,
+    pub highlight: Highlight,
+    pub dim: u32,
 }
 
 impl Default for Gif {
@@ -70,6 +91,81 @@ impl Default for Gif {
             enable: true,
             fps: 15,
             max_width: 960,
+            highlight: Highlight::Dim,
+            dim: 50,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Highlight {
+    #[default]
+    Dim,
+    Border,
+    Off,
+}
+
+impl Highlight {
+    pub const ALL: [Self; 3] = [Self::Dim, Self::Border, Self::Off];
+    pub const NAMES: [&'static str; 3] = ["dim", "border", "off"];
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Format {
+    #[default]
+    Png,
+    Jpeg,
+    Webp,
+}
+
+impl Format {
+    pub const ALL: [Self; 3] = [Self::Png, Self::Jpeg, Self::Webp];
+    pub const NAMES: [&'static str; 3] = ["png", "jpeg", "webp"];
+
+    pub fn name(self) -> &'static str {
+        Self::NAMES[self as usize]
+    }
+
+    pub fn ext(self) -> &'static str {
+        match self {
+            Self::Png => "png",
+            Self::Jpeg => "jpg",
+            Self::Webp => "webp",
+        }
+    }
+
+    pub fn largest_side(self) -> u32 {
+        match self {
+            Self::Png => u32::MAX,
+            Self::Jpeg => 65_535,
+            Self::Webp => 16_383,
+        }
+    }
+
+    pub fn from_ext(ext: &str) -> Option<Self> {
+        match ext.to_ascii_lowercase().as_str() {
+            "png" => Some(Self::Png),
+            "jpg" | "jpeg" => Some(Self::Jpeg),
+            "webp" => Some(Self::Webp),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Screenshot {
+    pub format: Format,
+    pub quality: u32,
+}
+
+impl Default for Screenshot {
+    fn default() -> Self {
+        Self {
+            format: Format::Png,
+            quality: 90,
         }
     }
 }
@@ -167,6 +263,20 @@ impl Default for Scroll {
     }
 }
 
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Delay {
+    pub choices: Vec<u32>,
+}
+
+impl Default for Delay {
+    fn default() -> Self {
+        Self {
+            choices: vec![0, 3, 10],
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ThemeOverrides {
@@ -189,6 +299,8 @@ impl ThemeOverrides {
 pub struct Config {
     pub appearance: Appearance,
     pub folders: Folders,
+    pub delay: Delay,
+    pub screenshot: Screenshot,
     pub video: Video,
     pub gif: Gif,
     pub ocr: Ocr,
@@ -200,6 +312,7 @@ pub struct Config {
 
 pub const VIDEO_FPS: (u32, u32) = (1, 240);
 pub const VIDEO_QUALITY: (u32, u32) = (0, 51);
+pub const RECORD_DIM: (u32, u32) = (0, 100);
 pub const GIF_FPS: (u32, u32) = (1, 50);
 pub const GIF_WIDTH: (u32, u32) = (16, 7680);
 pub const SCROLL_INTERVAL: (u32, u32) = (30, 2000);
@@ -207,9 +320,26 @@ pub const SCROLL_HEIGHT: (u32, u32) = (500, 200_000);
 pub const OCR_PSM: (u32, u32) = (1, 13);
 pub const OCR_OEM: (u32, u32) = (0, 3);
 pub const OCR_DPI: (u32, u32) = (70, 2400);
+pub const DELAY_SECONDS: (u32, u32) = (0, 60);
+pub const DELAY_CHOICES: usize = 6;
+pub const JPEG_QUALITY: (u32, u32) = (1, 100);
 
 fn clamp(v: &mut u32, (lo, hi): (u32, u32)) {
     *v = (*v).clamp(lo, hi);
+}
+
+pub(crate) fn delay_choices(given: &[u32]) -> Vec<u32> {
+    let (lo, hi) = DELAY_SECONDS;
+    let mut out: Vec<u32> = Vec::new();
+    for s in given.iter().map(|s| (*s).clamp(lo, hi)) {
+        if !out.contains(&s) && out.len() < DELAY_CHOICES {
+            out.push(s);
+        }
+    }
+    if out.is_empty() {
+        out = Delay::default().choices;
+    }
+    out
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -268,6 +398,20 @@ fn folder(key: &str, value: Option<String>, notes: &mut Vec<String>) -> Option<S
     }
 }
 
+pub(crate) fn name_note(value: &str, why: &str) -> String {
+    format!("ignoring folders.fileName = {value:?}: {why}; using the default name")
+}
+
+fn file_name(value: String, notes: &mut Vec<String>) -> String {
+    match crate::files::check_name(&value) {
+        Ok(()) => value.trim().to_owned(),
+        Err(why) => {
+            notes.push(name_note(&value, why));
+            crate::files::NAME_DEFAULT.to_owned()
+        }
+    }
+}
+
 pub(crate) fn dir_ok(dir: &str) -> bool {
     let dir = dir.trim();
     (dir.starts_with('/') || dir.starts_with("~/")) && !dir.chars().any(char::is_control)
@@ -322,12 +466,17 @@ impl Config {
         let mut notes = Vec::new();
         clamp(&mut self.video.fps, VIDEO_FPS);
         clamp(&mut self.video.quality, VIDEO_QUALITY);
+        clamp(&mut self.video.dim, RECORD_DIM);
+        clamp(&mut self.gif.dim, RECORD_DIM);
         clamp(&mut self.gif.fps, GIF_FPS);
         clamp(&mut self.gif.max_width, GIF_WIDTH);
         clamp(&mut self.scroll.interval, SCROLL_INTERVAL);
         clamp(&mut self.scroll.max_height, SCROLL_HEIGHT);
+        self.delay.choices = delay_choices(&self.delay.choices);
+        clamp(&mut self.screenshot.quality, JPEG_QUALITY);
         self.folders.pictures = folder("pictures", self.folders.pictures.take(), &mut notes);
         self.folders.videos = folder("videos", self.folders.videos.take(), &mut notes);
+        self.folders.file_name = file_name(std::mem::take(&mut self.folders.file_name), &mut notes);
         self.ocr.languages.retain(|l| language_ok(l));
         self.ocr.languages.dedup();
         if self.ocr.languages.is_empty() {
@@ -363,6 +512,23 @@ impl Config {
             Kind::Text => self.ocr.enable,
             Kind::Qr => self.qr.enable,
         }
+    }
+
+    pub fn highlight(&self, kind: Kind) -> Highlight {
+        match kind {
+            Kind::Video => self.video.highlight,
+            Kind::Gif => self.gif.highlight,
+            _ => Highlight::Off,
+        }
+    }
+
+    pub fn dim(&self, kind: Kind) -> f64 {
+        let percent = match kind {
+            Kind::Video => self.video.dim,
+            Kind::Gif => self.gif.dim,
+            _ => 0,
+        };
+        f64::from(percent.min(RECORD_DIM.1)) / f64::from(RECORD_DIM.1)
     }
 
     pub fn kinds(&self) -> Vec<Kind> {
@@ -492,13 +658,29 @@ mod tests {
         let inverts = |v: Invert| match v {
             Invert::Auto | Invert::Always | Invert::Never => 3,
         };
+        let highlights = |v: Highlight| match v {
+            Highlight::Dim | Highlight::Border | Highlight::Off => 3,
+        };
+        let formats = |v: Format| match v {
+            Format::Png | Format::Jpeg | Format::Webp => 3,
+        };
         assert_eq!(Appearance::ALL.len(), appearances(Appearance::default()));
         assert_eq!(Engine::ALL.len(), engines(Engine::default()));
         assert_eq!(Invert::ALL.len(), inverts(Invert::default()));
+        assert_eq!(Format::ALL.len(), formats(Format::default()));
+        assert_eq!(Highlight::ALL.len(), highlights(Highlight::default()));
+        assert_eq!(Highlight::ALL.map(name), Highlight::NAMES);
         assert_eq!(Appearance::ALL.map(name), Appearance::NAMES);
         assert_eq!(Engine::ALL.map(name), Engine::NAMES);
         assert_eq!(Invert::ALL.map(name), Invert::NAMES);
-        for names in [Appearance::NAMES, Engine::NAMES, Invert::NAMES] {
+        assert_eq!(Format::ALL.map(name), Format::NAMES);
+        for names in [
+            Appearance::NAMES,
+            Engine::NAMES,
+            Invert::NAMES,
+            Format::NAMES,
+            Highlight::NAMES,
+        ] {
             let mut unique = names.to_vec();
             unique.sort_unstable();
             unique.dedup();
@@ -516,9 +698,43 @@ mod tests {
         assert_eq!((d.scroll.interval, d.scroll.max_height), (150, 30000));
         assert!(d.ocr.enable && d.qr.enable);
         assert!(d.video.enable && d.gif.enable);
+        assert_eq!((d.video.dim, d.gif.dim), (50, 50));
+        assert_eq!((d.dim(Kind::Video), d.dim(Kind::Photo)), (0.5, 0.0));
+        let c = Config::parse("[video]\ndim = 0\n[gif]\ndim = 250\n").unwrap();
+        assert_eq!((c.dim(Kind::Video), c.dim(Kind::Gif)), (0.0, 1.0));
+        assert_eq!(c.gif.dim, 100);
+        assert!(Config::parse("[video]\ndim = true\n").is_err());
         assert_eq!(d.kinds(), Kind::ALL);
         assert_eq!(d.ocr.languages, ["eng"]);
         assert_eq!(d.folders, Folders::default());
+    }
+
+    #[test]
+    fn delay_choices_keep_their_order_within_limits() {
+        assert_eq!(Config::default().delay.choices, [0, 3, 10]);
+        let read = |text: &str| Config::parse(text).unwrap().delay.choices;
+        assert_eq!(read("[delay]\nchoices = [3, 10, 0]\n"), [3, 10, 0]);
+        assert_eq!(read("[delay]\nchoices = [5]\n"), [5]);
+        assert_eq!(read("[delay]\nchoices = [90, 5, 5, 60]\n"), [60, 5]);
+        assert_eq!(
+            read("[delay]\nchoices = [1, 2, 3, 4, 5, 6, 7]\n"),
+            [1, 2, 3, 4, 5, 6]
+        );
+        assert_eq!(read("[delay]\nchoices = []\n"), [0, 3, 10]);
+        assert!(Config::parse("[delay]\nchoices = [-1]\n").is_err());
+        assert!(Config::parse("[delay]\nchoices = 3\n").is_err());
+    }
+
+    #[test]
+    fn recordings_can_start_muted() {
+        assert!(Config::default().video.audio);
+        assert!(!Config::default().video.mic);
+        assert!(Config::parse("[video]\nmic = true\n").unwrap().video.mic);
+        assert!(Config::parse("[video]\nmic = \"on\"").is_err());
+        let c = Config::parse("[video]\naudio = false\n").unwrap();
+        assert!(!c.video.audio);
+        assert_eq!(c.video.fps, Video::default().fps);
+        assert!(Config::parse("[video]\naudio = \"off\"").is_err());
     }
 
     #[test]
@@ -590,7 +806,9 @@ bar = "#F2151C25"
             Gif {
                 enable: true,
                 fps: 15,
-                max_width: 640
+                max_width: 640,
+                highlight: Highlight::Dim,
+                dim: 50,
             }
         );
         assert!(c.ocr.enable);

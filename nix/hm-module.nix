@@ -78,18 +78,34 @@ in
           folders = {
             pictures = opt types.str "Folder for screenshots: an absolute or `~/` path, or a name inside the XDG pictures directory (default `Screenshots`, localised).";
             videos = opt types.str "Folder for recordings and GIFs: an absolute or `~/` path, or a name inside the XDG videos directory (default `Screen Recordings`, localised).";
+            fileName = opt types.str "Name of saved files without the extension: strftime codes, plus `{kind}` for screenshot, scroll, video or gif (default `%Y-%m-%d_%H-%M-%S`).";
+          };
+
+          delay = {
+            choices = opt (types.listOf (types.ints.between 0 60)) "Countdown choices in seconds, up to 6; `t` in the overlay cycles through them, starting at the first (default `[ 0 3 10 ]`).";
+          };
+
+          screenshot = {
+            format = opt (types.enum [ "png" "jpeg" "webp" ]) "File format of saved screenshots; webp is lossless, and the clipboard always gets a PNG (default `png`).";
+            quality = opt (types.ints.between 1 100) "JPEG quality; higher looks better and makes bigger files (default 90).";
           };
 
           video = {
             enable = opt types.bool "Whether the video kind is offered (default true).";
             fps = opt (types.ints.between 1 240) "Frame rate of video recordings (default 60).";
             quality = opt (types.ints.between 0 51) "x264 CRF; lower means higher quality and larger files (default 20).";
+            highlight = opt (types.enum [ "dim" "border" "off" ]) "How the recorded area is marked: `dim` darkens the rest of the screen, `border` draws a thin line around it (default `dim`).";
+            dim = opt (types.ints.between 0 100) "With `highlight = \"dim\"`, how dark the rest of the screen gets while an area or window is recorded, in percent; 0 hides it (default 50).";
+            audio = opt types.bool "Whether recordings start with sound; `a` in the overlay switches it (default true).";
+            mic = opt types.bool "Whether recordings start with the microphone on; `m` in the overlay switches it (default false).";
           };
 
           gif = {
             enable = opt types.bool "Whether the GIF kind is offered (default true).";
             fps = opt (types.ints.between 1 50) "Frame rate of GIF recordings (default 15).";
             maxWidth = opt (types.ints.between 16 7680) "Maximum GIF width in pixels (default 960).";
+            highlight = opt (types.enum [ "dim" "border" "off" ]) "How the recorded area is marked: `dim` darkens the rest of the screen, `border` draws a thin line around it (default `dim`).";
+            dim = opt (types.ints.between 0 100) "With `highlight = \"dim\"`, how dark the rest of the screen gets while an area or window is recorded, in percent; 0 hides it (default 50).";
           };
 
           scroll = {

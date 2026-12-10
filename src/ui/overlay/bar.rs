@@ -3,7 +3,7 @@ use std::rc::Rc;
 use gtk4::prelude::*;
 
 use crate::i18n::Strings;
-use crate::shot::{DELAYS, Kind, Mode};
+use crate::shot::{Kind, Mode};
 use crate::ui::widgets::{ToolButton, ToolGroup, Toolbar, pill_label};
 
 #[derive(Clone, Copy, Debug)]
@@ -12,14 +12,16 @@ pub enum BarAction {
     Mode(Mode),
     Delay,
     Audio,
+    Mic,
 }
 
 #[derive(Clone, Copy, Debug)]
 pub struct BarState {
     pub kind: Kind,
     pub mode: Mode,
-    pub delay: usize,
+    pub delay: u32,
     pub audio: bool,
+    pub mic: bool,
 }
 
 pub struct CaptureBar {
@@ -29,6 +31,7 @@ pub struct CaptureBar {
     extra: ToolGroup,
     timer: ToolButton,
     audio: ToolButton,
+    mic: ToolButton,
     hint: gtk4::Label,
     has_windows: bool,
     t: &'static Strings,
@@ -101,8 +104,12 @@ impl CaptureBar {
         timer.on_click(move || o(BarAction::Delay));
         extra.add(&timer.button);
         let audio = ToolButton::new("audio", t.audio_on, "A");
-        audio.on_click(move || on(BarAction::Audio));
+        let o = on.clone();
+        audio.on_click(move || o(BarAction::Audio));
         extra.add(&audio.button);
+        let mic = ToolButton::new("mic-off", t.mic_off, "M");
+        mic.on_click(move || on(BarAction::Mic));
+        extra.add(&mic.button);
 
         let hint = pill_label("");
         hint.set_halign(gtk4::Align::Center);
@@ -116,6 +123,7 @@ impl CaptureBar {
             extra,
             timer,
             audio,
+            mic,
             hint,
             has_windows,
             t,
@@ -131,7 +139,7 @@ impl CaptureBar {
         }
         let timed = s.kind.takes_delay();
         self.timer.button.set_visible(timed);
-        let d = DELAYS[s.delay % DELAYS.len()];
+        let d = s.delay;
         self.timer.set_label(&if d > 0 {
             (self.t.seconds)(d)
         } else {
@@ -149,6 +157,11 @@ impl CaptureBar {
             "A",
         );
         self.audio.set_active(s.audio);
+        self.mic.button.set_visible(s.kind == Kind::Video);
+        self.mic.set_icon(if s.mic { "mic" } else { "mic-off" });
+        self.mic
+            .set_tip(if s.mic { self.t.mic_on } else { self.t.mic_off }, "M");
+        self.mic.set_active(s.mic);
         self.extra.set_visible(timed || s.kind == Kind::Video);
         self.hint
             .set_text(&hint_text(self.t, s.kind, self.has_windows));

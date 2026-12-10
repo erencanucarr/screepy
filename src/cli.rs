@@ -6,8 +6,8 @@ use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
 use clap_complete::Shell;
 
 use crate::config::{
-    Config, GIF_FPS, GIF_WIDTH, OCR_DPI, OCR_OEM, OCR_PSM, SCROLL_HEIGHT, SCROLL_INTERVAL,
-    VIDEO_FPS, VIDEO_QUALITY,
+    Config, DELAY_CHOICES, DELAY_SECONDS, GIF_FPS, GIF_WIDTH, Highlight, JPEG_QUALITY, OCR_DPI,
+    OCR_OEM, OCR_PSM, RECORD_DIM, SCROLL_HEIGHT, SCROLL_INTERVAL, VIDEO_FPS, VIDEO_QUALITY,
 };
 use crate::ipc::{self, Invocation};
 use crate::setup::{Choice, Target};
@@ -25,7 +25,7 @@ keys in your compositor, for example `bind = , Print, exec, screepy open` on Hyp
 `bindsym Print exec screepy open` on Sway; `screepy setup` prints the bindings for yours.
 
 Overlay keys: drag selects an area, Space toggles window mode, Tab and Shift+Tab cycle \
-area/window/screen, Ctrl+A selects every display, r cycles the kind, t cycles the delay (0, 3, 10 s), a toggles audio for \
+area/window/screen, Ctrl+A selects every display, r cycles the kind, t cycles the delay (0, 3, 10 s by default), a toggles audio for \
 recordings, Enter captures, Esc cancels.";
 
 #[derive(Debug, Parser)]
@@ -281,8 +281,8 @@ for example Hyprland or Sway 1.12."
             long,
             value_name = "FILE",
             value_hint = clap::ValueHint::FilePath,
-            help = "Write the PNG to this file, or to standard output with `-` \
-(default: the screenshots folder, printing the path)"
+            help = "Write the image to this file, as PNG, JPEG or WebP by its extension, or a PNG to \
+standard output with `-` (default: the screenshots folder in screenshot.format, printing the path)"
         )]
         output: Option<PathBuf>,
         #[arg(long, help = "Also copy the PNG to the clipboard")]
@@ -369,14 +369,32 @@ fn config_section() -> String {
                     inside the XDG pictures directory (default \"Screenshots\", localised)
   videos            where recordings are saved: an absolute or ~/ path, or a folder
                     inside the XDG videos directory (default \"Screen Recordings\", localised)
+  fileName          name of saved files without the extension: strftime codes plus
+                    {{kind}} for screenshot, scroll, video or gif (default \"{name}\")
+  [delay]
+  choices           countdown choices in seconds, up to {dm} values, {dlr} each (default {dc});
+                    t in the overlay cycles through them in order, starting at the first
+  [screenshot]
+  format            png | jpeg | webp (default {sf}); webp is lossless, and an image too large
+                    for jpeg or webp is saved as png; the clipboard always gets a png
+  quality           jpeg quality, {sqr} (default {sq})
   [video]
   enable            offer the video kind (default {video})
   fps               recording frame rate, {vfr} (default {vfps})
   quality           x264 CRF, {vqr}, lower is better (default {vq})
+  highlight         {hn} (default {vh}): how the recorded area is marked
+  dim               with highlight dim, how dark the rest gets in percent, {dr}, 0 hides it
+                    (default {vd})
+  audio             start recordings with sound; a in the overlay switches it (default {va})
+  mic               start recordings with the microphone; m in the overlay switches it
+                    (default {vm})
   [gif]
   enable            offer the GIF kind (default {gif})
   fps               GIF frame rate, {gfr} (default {gfps})
   maxWidth          maximum GIF width in pixels, {gwr} (default {gw})
+  highlight         {hn} (default {gh}): how the recorded area is marked
+  dim               with highlight dim, how dark the rest gets in percent, {dr}, 0 hides it
+                    (default {gd})
   [ocr]
   enable            offer the text kind (default {ocr})
   languages         tesseract language codes, models must be installed (default [\"{lang}\"])
@@ -416,11 +434,28 @@ fn config_section() -> String {
     [theme.light]
     accent = \"#2B8AA3\"",
         appearance = "auto",
+        name = d.folders.file_name,
         video = d.video.enable,
         vfr = range(VIDEO_FPS),
         vfps = d.video.fps,
         vqr = range(VIDEO_QUALITY),
         vq = d.video.quality,
+        dr = range(RECORD_DIM),
+        vd = d.video.dim,
+        hn = Highlight::NAMES.join(" | "),
+        vh = Highlight::NAMES[d.video.highlight as usize],
+        gh = Highlight::NAMES[d.gif.highlight as usize],
+        gd = d.gif.dim,
+        va = d.video.audio,
+        vm = d.video.mic,
+        dm = DELAY_CHOICES,
+        sf = d.screenshot.format.name(),
+        sqr = range(JPEG_QUALITY),
+        sq = d.screenshot.quality,
+        dlr = range(DELAY_SECONDS),
+        dc = toml::Value::try_from(d.delay.choices.clone())
+            .map(|v| v.to_string())
+            .unwrap_or_default(),
         gif = d.gif.enable,
         gfr = range(GIF_FPS),
         gfps = d.gif.fps,

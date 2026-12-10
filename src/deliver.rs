@@ -8,7 +8,7 @@ use image::RgbaImage;
 use crate::app::App;
 use crate::capture;
 use crate::compositor::OutputInfo;
-use crate::config::Config;
+use crate::config::{Config, Format};
 use crate::files;
 use crate::geom::PixelRect;
 use crate::i18n::Strings;
@@ -35,19 +35,32 @@ pub fn store_photo(
     config: &Config,
     t: &Strings,
 ) -> Result<PathBuf> {
+    let rgb = files::opaque(img);
+    let encoded = if copy_only {
+        files::Encoded {
+            format: Format::Png,
+            bytes: files::encode(&rgb, Format::Png, 100)?,
+        }
+    } else {
+        files::encode_shot(&rgb, &config.screenshot)?
+    };
     let path = if copy_only {
         let stem = format!("screepy-clip-{}", files::stamp());
         files::reserve(&files::runtime_dir(), &stem, "png")?
     } else {
-        files::reserve(&files::pictures(config, t)?, &files::stamp(), "png")?
+        files::reserve(
+            &files::pictures(config, t)?,
+            &files::name(config, crate::shot::Kind::Photo),
+            encoded.format.ext(),
+        )?
     };
-    let bytes = files::write_png(&path, img).inspect_err(|_| {
+    files::write_atomic(&path, &encoded.bytes).inspect_err(|_| {
         let _ = std::fs::remove_file(&path);
     })?;
+    let bytes = encoded.png(&rgb)?;
     if copy_only {
         clear_clips(&path);
-    }
-    if !copy_only {
+    } else {
         clipboard::snapshot("image/png", &bytes);
     }
     clipboard::copy_png(bytes)?;

@@ -37,6 +37,13 @@ pub struct Strings {
     pub seconds: fn(u32) -> String,
     pub audio_on: &'static str,
     pub audio_off: &'static str,
+    pub mic_on: &'static str,
+    pub mic_off: &'static str,
+    pub mic_live: &'static str,
+    pub mic_idle: &'static str,
+    pub mic_no_track: &'static str,
+    pub mic_fixed: &'static str,
+    pub mic_gone: &'static str,
     pub read_text: &'static str,
     pub read_qr: &'static str,
     pub scan_hint: fn(&str) -> String,
@@ -67,6 +74,7 @@ pub struct Strings {
     pub edit_failed: &'static str,
     pub rec_failed: &'static str,
     pub rec_no_audio: &'static str,
+    pub rec_no_mic: &'static str,
     pub menu: Menu,
     pub save: &'static str,
     pub cancel: &'static str,
@@ -225,6 +233,13 @@ pub static EN: Strings = Strings {
     seconds: |n| format!("{n} s"),
     audio_on: "Audio on",
     audio_off: "Audio off",
+    mic_on: "Microphone on",
+    mic_off: "Microphone off",
+    mic_live: "Microphone on · click to turn it off",
+    mic_idle: "Microphone off · click to turn it on",
+    mic_no_track: "The microphone can't be added to this recording; turn it on before you start",
+    mic_fixed: "The microphone can't be switched in this recording",
+    mic_gone: "The microphone was lost",
     read_text: "read text",
     read_qr: "read QR",
     scan_hint: |a| {
@@ -233,7 +248,11 @@ pub static EN: Strings = Strings {
     rec_hint: |audio| {
         format!(
             "drag  area     space  window     r  kind     t  delay{}     ↵  start recording     esc  cancel",
-            if audio { "     a  audio" } else { "" }
+            if audio {
+                "     a  audio     m  mic"
+            } else {
+                ""
+            }
         )
     },
     window_key: "space  window",
@@ -268,6 +287,7 @@ pub static EN: Strings = Strings {
     edit_failed: "Could not save the edit",
     rec_failed: "Could not save the recording",
     rec_no_audio: "Recorded without audio",
+    rec_no_mic: "Recorded without the microphone",
     menu: Menu {
         copy: "Copy",
         save_as: "Save as…",
@@ -378,6 +398,13 @@ pub static TR: Strings = Strings {
     seconds: |n| format!("{n} sn"),
     audio_on: "Ses açık",
     audio_off: "Ses kapalı",
+    mic_on: "Mikrofon açık",
+    mic_off: "Mikrofon kapalı",
+    mic_live: "Mikrofon açık · kapatmak için tıkla",
+    mic_idle: "Mikrofon kapalı · açmak için tıkla",
+    mic_no_track: "Mikrofon bu kayda eklenemez; kayda başlamadan önce aç",
+    mic_fixed: "Mikrofon bu kayıtta açılıp kapatılamaz",
+    mic_gone: "Mikrofon bağlantısı koptu",
     read_text: "yazıyı oku",
     read_qr: "QR oku",
     scan_hint: |a| {
@@ -388,7 +415,11 @@ pub static TR: Strings = Strings {
     rec_hint: |audio| {
         format!(
             "sürükle  alan     boşluk  pencere     r  tür     t  gecikme{}     ↵  kaydı başlat     esc  iptal",
-            if audio { "     a  ses" } else { "" }
+            if audio {
+                "     a  ses     m  mikrofon"
+            } else {
+                ""
+            }
         )
     },
     window_key: "boşluk  pencere",
@@ -417,6 +448,7 @@ pub static TR: Strings = Strings {
     edit_failed: "Düzenleme kaydedilemedi",
     rec_failed: "Kayıt kaydedilemedi",
     rec_no_audio: "Ses olmadan kaydedildi",
+    rec_no_mic: "Mikrofon olmadan kaydedildi",
     menu: Menu {
         copy: "Kopyala",
         save_as: "Farklı kaydet…",
@@ -485,6 +517,13 @@ mod tests {
             qr_code,
             audio_on,
             audio_off,
+            mic_on,
+            mic_off,
+            mic_live,
+            mic_idle,
+            mic_no_track,
+            mic_fixed,
+            mic_gone,
             read_text,
             read_qr,
             window_key,
@@ -511,6 +550,7 @@ mod tests {
             edit_failed,
             rec_failed,
             rec_no_audio,
+            rec_no_mic,
             save,
             cancel,
             save_failed,
@@ -594,6 +634,7 @@ mod tests {
         assert_eq!((EN.lines)(2, 1), "2 lines · 1 character");
         assert_eq!((TR.seconds)(3), "3 sn");
         assert_eq!((TR.missing)("tesseract"), "tesseract yüklü değil");
-        assert!((EN.rec_hint)(true).contains("a  audio"));
+        assert!((EN.rec_hint)(true).contains("a  audio     m  mic"));
+        assert!(!(EN.rec_hint)(false).contains("mic"));
     }
 }

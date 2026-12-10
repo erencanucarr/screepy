@@ -282,7 +282,7 @@ install -Dm755 target/release/screepy ~/.local/bin/screepy</pre></div>
           <tr><td><code>tesseract</code></td><td>text recognition, with a language pack</td></tr>
           <tr><td><code>zbarimg</code></td><td>QR codes</td></tr>
           <tr><td><code>wf-recorder</code> <code>ffmpeg</code></td><td>video and GIF recording; on COSMIC and KDE Plasma only <code>ffmpeg</code> is needed</td></tr>
-          <tr><td><code>wireplumber</code></td><td>desktop audio in recordings</td></tr>
+          <tr><td><code>wireplumber</code></td><td>desktop audio and microphone in recordings</td></tr>
           <tr><td><code>grim</code></td><td>capture on older compositors</td></tr>
           <tr><td><code>notify-send</code> <code>xdg-open</code></td><td>notifications, opening files</td></tr>
         </table>
@@ -429,7 +429,7 @@ riverctl map normal Super+Shift Q spawn "screepy qr"</pre></div>
     <ol class="walk">
       <li><span class="n">1</span><div><h4>Press your key</h4><p>Press <kbd>Print</kbd>, or whatever you <a href="#keys">bound</a> to <code>screepy open</code>. The screen freezes and the overlay opens on every monitor, so what you select is exactly what you get.</p></div></li>
       <li><span class="n">2</span><div><h4>Drag a box</h4><p>Drag across the part you want. A loupe follows the pointer for pixel-exact edges and a small label shows the width and height. When you let go, the selection gets handles to move or resize it, and the <a href="#annotate">annotation toolbar</a> appears.</p></div></li>
-      <li><span class="n">3</span><div><h4>Press Enter</h4><p><kbd>Enter</kbd> saves the PNG to <code>~/Pictures/Screenshots</code> and copies it to your clipboard. <kbd>Ctrl</kbd><kbd>C</kbd> copies without saving, and <kbd>Esc</kbd> cancels.</p></div></li>
+      <li><span class="n">3</span><div><h4>Press Enter</h4><p><kbd>Enter</kbd> saves the PNG (or <a href="#cfg-screenshot-format">JPEG or WebP</a>) to <code>~/Pictures/Screenshots</code> and copies it to your clipboard. <kbd>Ctrl</kbd><kbd>C</kbd> copies without saving, and <kbd>Esc</kbd> cancels.</p></div></li>
       <li><span class="n">4</span><div><h4>Use the result card</h4><p>A card with a thumbnail appears in the bottom-right corner. Click it to open the file, or use its buttons, described <a href="#result-card">below</a>. It goes away by itself after a few seconds.</p></div></li>
     </ol>
 
@@ -456,7 +456,7 @@ riverctl map normal Super+Shift Q spawn "screepy qr"</pre></div>
     </table></div>
 
     <h3 id="delay">Capture after a delay</h3>
-    <p>Press <kbd>T</kbd> to step the delay through 0, 3 and 10 seconds. With a delay, the overlay closes when you confirm and the same area is captured again once the time is up, which leaves you time to open a menu or hover something. Recordings count down before they start. Text, QR and scrolling capture have no delay.</p>
+    <p>Press <kbd>T</kbd> to step the delay through 0, 3 and 10 seconds, or through your own list in <a href="#cfg-delay-choices"><code>delay.choices</code></a>. With a delay, the overlay closes when you confirm and the same area is captured again once the time is up, which leaves you time to open a menu or hover something. Recordings count down before they start. Text, QR and scrolling capture have no delay.</p>
 
     <h3 id="result-card">The result card</h3>
     <p>Every capture ends with a card in the bottom-right corner of the screen.</p>
@@ -499,7 +499,7 @@ screepy screen --all</pre></div></div>
     <p>The overlay opens on every monitor and a selection can span displays; <kbd>Ctrl</kbd><kbd>A</kbd> selects them all. Displays with different scales are captured sharp: a selection on one display keeps its native resolution, and a spanning selection uses the highest scale it touches.</p>
 
     <h3 id="files">Where screenshots go</h3>
-    <p>Screenshots are saved as PNG files named after the date and time, in <code>Screenshots</code> inside your pictures directory, and copied to the clipboard at the same moment. Change the folder with <a href="#cfg-folders-pictures"><code>folders.pictures</code></a>. If the copy replaced something you still needed, press Delete on the <a href="#result-card">result card</a> or run <code>screepy restore-clipboard</code>.</p>
+    <p>Screenshots are saved as PNG files named after the date and time, in <code>Screenshots</code> inside your pictures directory, and copied to the clipboard at the same moment. Change the folder with <a href="#cfg-folders-pictures"><code>folders.pictures</code></a> and the name with <a href="#cfg-folders-filename"><code>folders.fileName</code></a>. If the copy replaced something you still needed, press Delete on the <a href="#result-card">result card</a> or run <code>screepy restore-clipboard</code>.</p>
 
     <h3 id="compositors">Compositor support</h3>
     <p>screepy runs on any compositor with layer-shell. Window mode and hiding the pointer depend on the compositor.</p>
@@ -660,27 +660,31 @@ languages = ["eng", "jpn"]   <span class="c"># jpn, chi_sim, chi_tra, kor</span>
 
   <section id="recording" data-related="config kde help">
     <h2>Recording</h2>
-    <p class="sub">Record an area, a window or a screen as an MP4 video or a GIF, with desktop audio if you want it.</p>
+    <p class="sub">Record an area, a window or a screen as an MP4 video or a GIF, with desktop audio and your microphone if you want them.</p>
 
     <figure class="figure"><img src="../docs/screenshots/record-dark.png" width="1600" height="900" alt="A running recording with its indicator and stop button" loading="lazy"><figcaption><b>Recording</b>MP4 (H.264) or GIF of an area or a screen, with optional desktop audio.</figcaption></figure>
 
     <h3 id="record-start">Start and stop</h3>
     <ol class="walk">
       <li><span class="n">1</span><div><h4>Open the overlay for a recording</h4><p><code>screepy record</code> for a video, <code>screepy gif</code> for a GIF. From an open overlay, <kbd>R</kbd> steps to the video and gif kinds.</p></div></li>
-      <li><span class="n">2</span><div><h4>Select and press Enter</h4><p>Select as you would for a <a href="#modes">screenshot</a>. <kbd>A</kbd> turns audio on or off for a video, and <kbd>T</kbd> sets a 3 or 10 second countdown. <kbd>Enter</kbd> starts the recording.</p></div></li>
-      <li><span class="n">3</span><div><h4>Stop it</h4><p>A small indicator shows the elapsed time and a stop button. Click it, or press your recording key again: while a recording runs, <code>screepy record</code>, <code>gif</code>, <code>open</code> and <code>stop</code> all end it and save the file.</p></div></li>
+      <li><span class="n">2</span><div><h4>Select and press Enter</h4><p>Select as you would for a <a href="#modes">screenshot</a>. <kbd>A</kbd> turns the computer's sound on or off for a video, <kbd>M</kbd> the microphone, and <kbd>T</kbd> sets a countdown, 3 or 10 seconds by default. <kbd>Enter</kbd> starts the recording.</p></div></li>
+      <li><span class="n">3</span><div><h4>Stop it</h4><p>The rest of the monitor dims so the recorded area stands out (or, with <a href="#cfg-video-highlight"><code>highlight = "border"</code></a>, a thin line goes around it), and a small indicator shows the elapsed time, a <a href="#record-audio">microphone button</a> for videos, and a stop button. Neither is part of the recording. Click the stop button, or press your recording key again: while a recording runs, <code>screepy record</code>, <code>gif</code>, <code>open</code> and <code>stop</code> all end it and save the file.</p></div></li>
     </ol>
-    <p>The file is saved in <code>Screen Recordings</code> inside your videos directory and the <a href="#result-card">result card</a> appears; click it to play the recording. A video's file is copied to the clipboard, ready to paste into a chat or a file manager, and a GIF is copied as well. Change the folder with <a href="#cfg-folders-videos"><code>folders.videos</code></a>.</p>
+    <p>The file is saved in <code>Screen Recordings</code> inside your videos directory and the <a href="#result-card">result card</a> appears; click it to play the recording. A video's file is copied to the clipboard, ready to paste into a chat or a file manager, and a GIF is copied as well. Change the folder with <a href="#cfg-folders-videos"><code>folders.videos</code></a> and the name with <a href="#cfg-folders-filename"><code>folders.fileName</code></a>.</p>
     <p class="note">A recording stays on one monitor. If the selection spans several, the monitor holding most of it is recorded.</p>
 
     <h3 id="record-formats">MP4 or GIF</h3>
     <div class="cols">
       <div class="card">
         <div class="title"><h4>MP4</h4><span class="meta">screepy record</span></div>
-        <div class="body"><p>H.264 video at 60 frames per second, with desktop audio when you turn it on. Best for anything longer than a few seconds.</p></div>
+        <div class="body"><p>H.264 video at 60 frames per second, with desktop audio and the microphone when you turn them on. Best for anything longer than a few seconds.</p></div>
         <table>
           <tr><td><a href="#cfg-video-fps"><code>video.fps</code></a></td><td>frames per second, default <code>60</code>; 30 is plenty for most screen recordings</td></tr>
           <tr><td><a href="#cfg-video-quality"><code>video.quality</code></a></td><td>x264 quality, default <code>20</code>; lower is better and bigger</td></tr>
+          <tr><td><a href="#cfg-video-highlight"><code>video.highlight</code></a></td><td>how the recorded area is marked: <code>"dim"</code> (default), <code>"border"</code> or <code>"off"</code></td></tr>
+          <tr><td><a href="#cfg-video-dim"><code>video.dim</code></a></td><td>how dark the rest of the screen gets while recording, default <code>50</code> percent; <code>0</code> turns it off</td></tr>
+          <tr><td><a href="#cfg-video-audio"><code>video.audio</code></a></td><td>set to <code>false</code> to start recordings without sound</td></tr>
+          <tr><td><a href="#cfg-video-mic"><code>video.mic</code></a></td><td>set to <code>true</code> to start recordings with the microphone on</td></tr>
           <tr><td><a href="#cfg-video-enable"><code>video.enable</code></a></td><td>set to <code>false</code> to turn video recording off</td></tr>
         </table>
       </div>
@@ -690,6 +694,8 @@ languages = ["eng", "jpn"]   <span class="c"># jpn, chi_sim, chi_tra, kor</span>
         <table>
           <tr><td><a href="#cfg-gif-fps"><code>gif.fps</code></a></td><td>frames per second, default <code>15</code>; 10–15 is a good range</td></tr>
           <tr><td><a href="#cfg-gif-maxwidth"><code>gif.maxWidth</code></a></td><td>widest a GIF can be, default <code>960</code> px; wider recordings are scaled down</td></tr>
+          <tr><td><a href="#cfg-gif-highlight"><code>gif.highlight</code></a></td><td>how the recorded area is marked: <code>"dim"</code> (default), <code>"border"</code> or <code>"off"</code></td></tr>
+          <tr><td><a href="#cfg-gif-dim"><code>gif.dim</code></a></td><td>how dark the rest of the screen gets while recording, default <code>50</code> percent; <code>0</code> turns it off</td></tr>
           <tr><td><a href="#cfg-gif-enable"><code>gif.enable</code></a></td><td>set to <code>false</code> to turn GIF recording off</td></tr>
         </table>
       </div>
@@ -703,7 +709,24 @@ fps = 10
 maxWidth = 720</pre></div></div>
 
     <h3 id="record-audio">Audio</h3>
-    <p>Press <kbd>A</kbd> in the overlay to record what your computer is playing along with a video. screepy asks <code>wireplumber</code> for your default output, so the sound you hear is the sound that is recorded. The microphone is not recorded, and GIFs have no sound.</p>
+    <p>Press <kbd>A</kbd> in the overlay to record what your computer is playing along with a video. Recordings start with sound on; set <a href="#cfg-video-audio"><code>video.audio = false</code></a> to start them muted. screepy asks <code>wireplumber</code> for your default output, so the sound you hear is the sound that is recorded. GIFs have no sound.</p>
+    <p>Press <kbd>M</kbd> to record your microphone as well. The two switches are independent, so a video can have the computer's sound, your voice, both, or neither. The microphone is off until you turn it on; set <a href="#cfg-video-mic"><code>video.mic = true</code></a> to start with it on. screepy records the default input of <code>wireplumber</code>, the one your desktop's sound settings show, and a mono microphone is heard on both sides. </p>
+    <p>The recording indicator has a microphone button too, so you can switch your voice on and off while the video keeps running: a red microphone means it is being recorded, a dim crossed-out one means it is not. It also works during the countdown. Nothing is cut or restarted; the sound track simply carries your voice only for the parts where the button was on.</p>
+    <div class="card"><table>
+      <tr><th>The recording started with</th><th>The microphone button</th></tr>
+      <tr><td>the computer's sound, with or without the microphone</td><td>switches the microphone on and off</td></tr>
+      <tr><td>the microphone only</td><td>switches it on and off; the track is silent while it is off</td></tr>
+      <tr><td>no sound at all</td><td>is greyed out: the file has no sound track to add your voice to, so turn the microphone on before you start</td></tr>
+    </table></div>
+    <p class="note">On COSMIC and KDE Plasma, where <code>ffmpeg</code> records, the button only switches a microphone that was on when the recording started; it cannot add one later. If the microphone is unplugged while it is on, the button turns off and greys out, and the recording continues without it.</p>
+    <div class="card"><table>
+      <tr><th><kbd>A</kbd></th><th><kbd>M</kbd></th><th>The video has</th></tr>
+      <tr><td>on</td><td>off</td><td>what the computer plays (the default)</td></tr>
+      <tr><td>off</td><td>on</td><td>your microphone only</td></tr>
+      <tr><td>on</td><td>on</td><td>both, mixed into one track</td></tr>
+      <tr><td>off</td><td>off</td><td>no sound</td></tr>
+    </table></div>
+    <p class="note">With both on, the microphone is mixed in at its own level, so set it in your sound settings as you would for a call. Nothing permanent is added to your sound setup for this. With <code>wf-recorder</code>, screepy connects the microphone to the recorder's own input and disconnects it again (<code>pw-link</code>, from <code>pipewire</code>); a recording of the microphone alone also gets a silent helper stream (<code>pw-loopback</code>) that keeps the sound track running while the microphone is off. Both disappear with the recorder. With <code>ffmpeg</code>, the two are mixed inside <code>ffmpeg</code>, with a limiter so loud moments do not clip, and the button mutes <code>ffmpeg</code>'s own microphone stream, never the microphone itself.</p>
 
     <h3 id="record-tools">What it needs</h3>
     <p>The packages install everything. With a tarball or a source build, add the <a href="#tools">runtime tools</a>.</p>
@@ -715,7 +738,7 @@ maxWidth = 720</pre></div></div>
     </table></div>
     <div class="card callout"><span class="dot warn"></span><div><b>Fedora.</b> Recording encodes with libx264, which Fedora's <code>ffmpeg-free</code> leaves out. If video and GIF recording fail there, install <code>ffmpeg</code> from <a href="https://rpmfusion.org/Howto/Multimedia">RPM Fusion</a>.</div></div>
     <p class="note">On COSMIC and KDE Plasma, audio also needs an <code>ffmpeg</code> that can read from PulseAudio or PipeWire's pulse server. Any <code>ffmpeg</code> from 5 on works.</p>
-    <p class="note">Sound never stops a recording. When the audio can't be opened (no default output, an <code>ffmpeg</code> without pulse input, a sound server that doesn't answer), the video is recorded without it, and a <b>Recorded without audio</b> notification gives the reason once the file is saved. When the recorder itself fails, the <b>Could not save the recording</b> notification quotes the last lines <code>ffmpeg</code> or <code>wf-recorder</code> printed; the full text is in the <a href="#report">log</a>.</p>
+    <p class="note">Sound never stops a recording. When the audio can't be opened (no default output, an <code>ffmpeg</code> without pulse input, a sound server that doesn't answer), the video is recorded without it, and a <b>Recorded without audio</b> notification gives the reason once the file is saved. The microphone works the same way: when there is no default input or it cannot be connected, the recording goes on with what is left and a <b>Recorded without the microphone</b> notification says why. A muted microphone records silence and is noted in the log. When the recorder itself fails, the <b>Could not save the recording</b> notification quotes the last lines <code>ffmpeg</code> or <code>wf-recorder</code> printed; the full text is in the <a href="#report">log</a>.</p>
   </section>
 
   <section id="pins" data-related="annotate commands shortcuts">
@@ -795,7 +818,7 @@ screepy cancel   <span class="c"># throw it away</span></pre></div></div>
 
   <section id="window-script" data-related="commands kde">
     <h2>Capture a window from a script</h2>
-    <p class="sub"><code>screepy window</code> captures one window's own contents as a PNG: no overlay, no focus change, and nothing that covers the window on screen.</p>
+    <p class="sub"><code>screepy window</code> captures one window's own contents as an image: no overlay, no focus change, and nothing that covers the window on screen.</p>
 
     <p>It is made for scripts and AI agents that need to look at an app under test while you keep working in another window. The window is not raised or focused, the cursor is not painted, and a window that is covered or on another workspace is captured all the same. The command runs on its own and needs no daemon.</p>
 
@@ -817,7 +840,7 @@ screepy window --id &lt;identifier&gt; --copy       <span class="c"># save in th
     <h3 id="window-output">Choose where the image goes</h3>
     <div class="card"><table>
       <tr><td>no option</td><td>save in the screenshots folder and print the path</td></tr>
-      <tr><td><code>-o &lt;file&gt;</code></td><td>write the PNG to this file</td></tr>
+      <tr><td><code>-o &lt;file&gt;</code></td><td>write the image to this file; <code>.jpg</code>, <code>.jpeg</code> and <code>.webp</code> give that format, anything else a PNG</td></tr>
       <tr><td><code>-o -</code></td><td>write the PNG to standard output</td></tr>
       <tr><td><code>--copy</code></td><td>also copy the PNG to the clipboard</td></tr>
     </table></div>
@@ -1031,8 +1054,9 @@ screepy completions fish &gt; ~/.config/fish/completions/screepy.fish</pre></div
         <tr><td><kbd>Tab</kbd> <kbd>Shift</kbd><kbd>Tab</kbd></td><td>area → window → screen</td></tr>
         <tr><td><kbd>Ctrl</kbd><kbd>A</kbd></td><td>select every display</td></tr>
         <tr><td><kbd>R</kbd></td><td>photo, scroll, video, GIF, text, QR</td></tr>
-        <tr><td><kbd>T</kbd></td><td>delay 0, 3 or 10 s</td></tr>
+        <tr><td><kbd>T</kbd></td><td>delay 0, 3 or 10 s, or <a href="#cfg-delay-choices">your own</a></td></tr>
         <tr><td><kbd>A</kbd></td><td>audio on or off</td></tr>
+        <tr><td><kbd>M</kbd></td><td>microphone on or off</td></tr>
         <tr><td><kbd>Enter</kbd> <kbd>Esc</kbd></td><td>capture, cancel</td></tr>
       </table></div>
       <div class="card"><div class="title"><h4>Editor</h4></div><table>
@@ -1106,7 +1130,7 @@ accent = "#5FB3C8"</pre></div>
     <p class="cfg-also">Colours, sizes and fonts have their own page, <a href="#theme">Theme</a>. With Nix, set the same keys through <a href="#nix">Home Manager</a>.</p>
 
     <nav class="cfg-toc" aria-label="Settings groups"><div class="seg boot" role="group" aria-label="Settings groups"><span class="seg-pill" aria-hidden="true"></span>
-      <button type="button" data-group="cfg-general">General</button><button type="button" data-group="cfg-folders">Folders</button><button type="button" data-group="cfg-video">Video</button><button type="button" data-group="cfg-gif">GIF</button><button type="button" data-group="cfg-ocr">Text recognition</button><button type="button" data-group="cfg-qr">QR</button><button type="button" data-group="cfg-scroll">Scrolling capture</button>
+      <button type="button" data-group="cfg-general">General</button><button type="button" data-group="cfg-folders">Folders</button><button type="button" data-group="cfg-delay">Delay</button><button type="button" data-group="cfg-screenshot">Screenshots</button><button type="button" data-group="cfg-video">Video</button><button type="button" data-group="cfg-gif">GIF</button><button type="button" data-group="cfg-ocr">Text recognition</button><button type="button" data-group="cfg-qr">QR</button><button type="button" data-group="cfg-scroll">Scrolling capture</button>
     </div></nav>
 
     <div class="cfg-group" id="cfg-general">
@@ -1127,6 +1151,38 @@ accent = "#5FB3C8"</pre></div>
         <div class="k"><code>folders.videos</code><span class="def">default <code>"Screen Recordings"</code></span><span class="vals">folder name · path</span></div>
         <div class="d"><p>Where MP4 and GIF recordings are saved. A plain name is a folder inside your videos directory (<code>$XDG_VIDEOS_DIR</code>, usually <code>~/Videos</code>); absolute and <code>~/</code> paths are used as given. Same rules as <code>folders.pictures</code>. In Turkish the default is <code>"Ekran Kayıtları"</code>.</p></div>
       </div>
+      <div class="setting" id="cfg-folders-filename">
+        <div class="k"><code>folders.fileName</code><span class="def">default <code>"%Y-%m-%d_%H-%M-%S"</code></span><span class="vals">pattern</span></div>
+        <div class="d"><p>The name every saved screenshot, scrolling capture, video and GIF gets, without the extension; screepy adds <code>.png</code>, <code>.mp4</code> or <code>.gif</code> itself. The default gives names like <code>2026-12-04_10-00-05.png</code>. Date and time are written with <code>strftime</code> codes, and <code>{kind}</code> stands for what was captured.</p>
+        <table>
+          <tr><td><code>%Y</code> <code>%m</code> <code>%d</code></td><td>year, month and day, as <code>2026</code>, <code>12</code>, <code>04</code></td></tr>
+          <tr><td><code>%H</code> <code>%M</code> <code>%S</code></td><td>hour, minute and second, as <code>10</code>, <code>00</code>, <code>05</code></td></tr>
+          <tr><td><code>%b</code> <code>%a</code> <code>%j</code> <code>%s</code></td><td>month name, weekday, day of the year, seconds since 1970; every date and time code of <code>strftime</code> works</td></tr>
+          <tr><td><code>%%</code></td><td>a plain <code>%</code></td></tr>
+          <tr><td><code>{kind}</code></td><td><code>screenshot</code>, <code>scroll</code>, <code>video</code> or <code>gif</code></td></tr>
+        </table>
+        <p>For example, <code>fileName = "{kind}-%Y%m%d-%H%M%S"</code> saves <code>screenshot-20261204-100005.png</code> and <code>video-20261204-100005.mp4</code>. When a file with that name exists already, <code>-2</code>, <code>-3</code> and so on are added, so a pattern without a time in it still never overwrites anything. The name cannot contain <code>/</code>, be empty or only dots, or be longer than 180 bytes; a pattern that breaks these rules or has an unknown <code>%</code> code is ignored with a warning in the <a href="#report-log">log</a>, and the default is used. Files that are only copied, not saved, keep their own temporary names.</p></div>
+      </div>
+    </div>
+
+    <div class="cfg-group" id="cfg-delay">
+      <div class="cfg-head"><h3>Delay</h3><code>[delay]</code></div>
+      <div class="setting" id="cfg-delay-choices">
+        <div class="k"><code>delay.choices</code><span class="def">default <code>[0, 3, 10]</code></span><span class="vals">up to 6 values, 0–60 each</span></div>
+        <div class="d"><p>The countdowns, in seconds, that <kbd>T</kbd> steps through in the overlay. The overlay starts at the first one, so <code>[3, 10, 0]</code> starts every capture with a 3 second countdown, and <code>[0, 5]</code> gives just one countdown of 5 seconds. Repeated values are skipped, and values above 60 become 60. The delay you pick is remembered until the daemon restarts or you change this list.</p></div>
+      </div>
+    </div>
+
+    <div class="cfg-group" id="cfg-screenshot">
+      <div class="cfg-head"><h3>Screenshots</h3><code>[screenshot]</code></div>
+      <div class="setting" id="cfg-screenshot-format">
+        <div class="k"><code>screenshot.format</code><span class="def">default <code>"png"</code></span><span class="vals">"png" · "jpeg" · "webp"</span></div>
+        <div class="d"><p>The file format of saved screenshots, scrolling captures and <code>screepy window</code> files in the screenshots folder. <code>"png"</code> keeps every pixel. <code>"jpeg"</code> makes much smaller files, with some loss around sharp text; set its quality with <a href="#cfg-screenshot-quality"><code>screenshot.quality</code></a>. <code>"webp"</code> is lossless like PNG and usually smaller. The clipboard always gets a PNG, since every app can paste one. JPEG allows at most 65,535 pixels per side and WebP 16,383, so a taller scrolling capture is saved as a PNG, with a note in <code>screepy log</code>.</p></div>
+      </div>
+      <div class="setting" id="cfg-screenshot-quality">
+        <div class="k"><code>screenshot.quality</code><span class="def">default <code>90</code></span><span class="vals">1–100</span></div>
+        <div class="d"><p>JPEG quality, used only when <code>screenshot.format</code> is <code>"jpeg"</code>. Higher looks better and makes bigger files. Around 90 keeps text crisp; below 75 the edges of letters start to blur.</p></div>
+      </div>
     </div>
 
     <div class="cfg-group" id="cfg-video">
@@ -1143,6 +1199,22 @@ accent = "#5FB3C8"</pre></div>
         <div class="k"><code>video.quality</code><span class="def">default <code>20</code></span><span class="vals">0–51</span></div>
         <div class="d"><p>The x264 quality level (CRF). <b>Lower means better quality and bigger files.</b> Around 18 looks almost identical to the screen, 23 is x264's usual default, and 28 or more gives small files with visible loss on fine text.</p></div>
       </div>
+      <div class="setting" id="cfg-video-highlight">
+        <div class="k"><code>video.highlight</code><span class="def">default <code>"dim"</code></span><span class="vals">"dim" · "border" · "off"</span></div>
+        <div class="d"><p>How the area or window being recorded is marked on screen. <code>"dim"</code> darkens the rest of the monitor, as strongly as <a href="#cfg-video-dim"><code>video.dim</code></a> says. <code>"border"</code> leaves the screen as it is and draws a thin line around the area instead, in the <code>frame</code> colour during the countdown and in <code>hot</code> while recording, so you can keep reading and using what is around it. <code>"off"</code> shows neither. Both marks stay a few pixels outside the area and never end up in the video. A thin dark edge outside the line keeps it visible over content of the same colour. Changing this setting while recording switches the mark at once, in either direction. Thanks to <a href="https://github.com/Comahar">@Comahar</a> for the idea.</p></div>
+      </div>
+      <div class="setting" id="cfg-video-dim">
+        <div class="k"><code>video.dim</code><span class="def">default <code>50</code></span><span class="vals">0–100 %</span></div>
+        <div class="d"><p>With <a href="#cfg-video-highlight"><code>video.highlight = "dim"</code></a>, the rest of the monitor is darkened while an area or a window is recorded, so you can see what ends up in the video. This is how dark it gets, in percent: <code>100</code> hides the rest of the screen completely, <code>0</code> turns the darkening off. The value means the same in the light and the dark appearance. The darkening is never part of the recording, and other monitors and full-screen recordings are left alone. Its colour is the theme key <a href="#cfg-theme"><code>scrimRecord</code></a>; an alpha in that colour is ignored. A change applies to a running recording as soon as you save the file, including going back from <code>0</code>.</p></div>
+      </div>
+      <div class="setting" id="cfg-video-audio">
+        <div class="k"><code>video.audio</code><span class="def">default <code>true</code></span><span class="vals">true · false</span></div>
+        <div class="d"><p>Whether recordings start with sound. <kbd>A</kbd> in the overlay still switches it, and screepy remembers that choice until the daemon restarts or you change this setting. GIFs never have sound.</p></div>
+      </div>
+      <div class="setting" id="cfg-video-mic">
+        <div class="k"><code>video.mic</code><span class="def">default <code>false</code></span><span class="vals">true · false</span></div>
+        <div class="d"><p>Whether recordings start with the microphone on. It is off by default, so your voice is only recorded when you ask for it. <kbd>M</kbd> in the overlay still switches it, and screepy remembers that choice until the daemon restarts or you change this setting. The microphone is the default input of your sound server, and it can be recorded alone or <a href="#record-audio">together with the computer's sound</a>.</p></div>
+      </div>
     </div>
 
     <div class="cfg-group" id="cfg-gif">
@@ -1158,6 +1230,14 @@ accent = "#5FB3C8"</pre></div>
       <div class="setting" id="cfg-gif-maxwidth">
         <div class="k"><code>gif.maxWidth</code><span class="def">default <code>960</code></span><span class="vals">16–7680 px</span></div>
         <div class="d"><p>The widest a GIF can be. Wider recordings are scaled down to this width, keeping their proportions; narrower ones keep their size.</p></div>
+      </div>
+      <div class="setting" id="cfg-gif-highlight">
+        <div class="k"><code>gif.highlight</code><span class="def">default <code>"dim"</code></span><span class="vals">"dim" · "border" · "off"</span></div>
+        <div class="d"><p>The same as <a href="#cfg-video-highlight"><code>video.highlight</code></a>, for GIF recordings.</p></div>
+      </div>
+      <div class="setting" id="cfg-gif-dim">
+        <div class="k"><code>gif.dim</code><span class="def">default <code>50</code></span><span class="vals">0–100 %</span></div>
+        <div class="d"><p>The same as <a href="#cfg-video-dim"><code>video.dim</code></a>, for GIF recordings: how dark the rest of the monitor gets while an area or a window is recorded, in percent. <code>0</code> turns it off.</p></div>
       </div>
     </div>
 
@@ -1312,6 +1392,20 @@ Edit again, save anyway or discard? [E/s/d]</pre></div>
 # The default name follows the system language.
 # videos = "Screen Recordings"
 
+# Name of saved files, without the extension: strftime codes such as %Y, plus {kind}.
+# fileName = "%Y-%m-%d_%H-%M-%S"
+
+[delay]
+# Countdowns in seconds that t steps through, from the first. Up to 6 values, 0 to 60 each.
+# choices = [0, 3, 10]
+
+[screenshot]
+# File format of saved screenshots; the clipboard always gets a PNG. One of "png", "jpeg" or "webp".
+# format = "png"
+
+# JPEG quality; higher looks better and makes bigger files. 1 to 100.
+# quality = 90
+
 [video]
 # Offer video recording in the capture bar.
 # enable = true
@@ -1322,6 +1416,18 @@ Edit again, save anyway or discard? [E/s/d]</pre></div>
 # x264 quality (CRF); lower looks better and makes bigger files. 0 to 51.
 # quality = 20
 
+# Marks the recorded area: dim the rest, or a border around it. One of "dim", "border" or "off".
+# highlight = "dim"
+
+# How dark the rest gets with highlight "dim", in percent; 0 turns it off. 0 to 100.
+# dim = 50
+
+# Record the sound your computer plays; press a in the overlay to switch it.
+# audio = true
+
+# Record the microphone too; press m in the overlay to switch it.
+# mic = false
+
 [gif]
 # Offer GIF recording in the capture bar.
 # enable = true
@@ -1331,6 +1437,12 @@ Edit again, save anyway or discard? [E/s/d]</pre></div>
 
 # Widest a GIF can be, in pixels; wider recordings are scaled down. 16 to 7680.
 # maxWidth = 960
+
+# Marks the recorded area: dim the rest, or a border around it. One of "dim", "border" or "off".
+# highlight = "dim"
+
+# How dark the rest gets with highlight "dim", in percent; 0 turns it off. 0 to 100.
+# dim = 50
 
 [ocr]
 # Offer text recognition in the capture bar.
@@ -1440,6 +1552,7 @@ Edit again, save anyway or discard? [E/s/d]</pre></div>
 # handleEdge = "#2B8AA3"
 # scrim = "#8C0D1117"
 # scrimIdle = "#400D1117"
+# scrimRecord = "#0D1117"
 # guide = "#59FFFFFF"
 # textSel = "#5C2B8AA3"
 # shadow = "#400D1117"
@@ -1479,6 +1592,7 @@ Edit again, save anyway or discard? [E/s/d]</pre></div>
 # handleEdge = "#5FB3C8"
 # scrim = "#B8000000"
 # scrimIdle = "#59000000"
+# scrimRecord = "#000000"
 # guide = "#40FFFFFF"
 # textSel = "#665FB3C8"
 # shadow = "#8C000000"
@@ -1601,6 +1715,10 @@ accent = "#8E44AD"</pre></div>
       </div></details>
       <details open class="qa" id="q-recording-audio"><summary>"Recorded without audio"<svg><use href="#i-chev"/></svg></summary><div class="detail">
         <p>Audio was on, but it couldn't be opened, so screepy kept the video and left the sound out. The notification and <code>screepy log</code> say why: <code>ffmpeg</code> was built without pulse input (COSMIC and KDE Plasma need it), or the recorder stopped at once when asked for audio. When <code>wpctl</code> finds no default output at all, screepy records silently and only notes it in <code>screepy log</code>. Press <kbd>A</kbd> in the overlay to record without sound on purpose.</p>
+      </div></details>
+      <details class="qa" id="q-recording-mic"><summary>"Recorded without the microphone"<svg><use href="#i-chev"/></svg></summary><div class="detail">
+        <p>The microphone was on, but it couldn't be recorded, so screepy kept the video and whatever other sound there was. The notification and <code>screepy log</code> say why: <code>wpctl</code> found no default input, the microphone could not be connected to the recorder (<code>pw-dump</code> and <code>pw-link</code> from <code>pipewire</code> do that), or the recorder stopped at once when asked for it. If the recording is silent instead, check that the microphone is not muted in your sound settings; the log notes that too.</p>
+        <p>When the microphone button in the recording indicator is greyed out, its tooltip says why: the recording started without any sound, the microphone was lost, or this recording cannot switch it (<code>pw-loopback</code> is missing, for example; <code>screepy log</code> has the reason).</p>
       </div></details>
       <details open class="qa" id="q-recording-ffmpeg"><summary>"Could not save the recording" with a message from ffmpeg<svg><use href="#i-chev"/></svg></summary><div class="detail">
         <p>The notification quotes what <code>ffmpeg</code> or <code>wf-recorder</code> printed before it stopped, and <code>screepy log</code> has every line. An <code>ffmpeg</code> that rejects <code>-thread_queue_size</code> with "cannot be applied to input url" needs a newer screepy: update to the latest release. For anything else, attach <code>screepy log --report</code> to an issue.</p>
@@ -2118,7 +2236,7 @@ screepy log --path       <span class="c"># where the file is</span></pre></div><
     ["text", "normal text and icons", "#E3E8EF", "#1D2631"],
     ["bright", "headings and icons under the pointer", "#F5F7FA", "#0D1117"],
     ["dim", "secondary text such as hints and sizes", "#8794A6", "#5D6A7B"],
-    ["hot", "delete and stop buttons, the recording dot, errors", "#E06C75", "#C9424F"],
+    ["hot", "delete and stop buttons, the recording dot and border, errors", "#E06C75", "#C9424F"],
     ["ok", "success marks, such as copied text", "#6CC490", "#2F9460"],
     ["ground", "background of the result card, pins and the scrolling capture panel", "#0D1117", "#EEF1F5"],
     ["raised", "background of popovers and menus", "#18202A", "#FBFCFD"],
@@ -2134,12 +2252,13 @@ screepy log --path       <span class="c"># where the file is</span></pre></div><
     ["active", "background of the chosen tool, kind or mode", "#2E5FB3C8", "#262B8AA3"],
     ["activeText", "icon and label of the chosen tool, kind or mode", "#8FD3E3", "#1A6F86"],
     ["sel", "background of selected items in lists and the editor", "#13BED2EB", "#1A2B8AA3"],
-    ["frame", "outline of the selection and of pins", "#5FB3C8", "#2B8AA3"],
+    ["frame", "outline of the selection and of pins, and of the recorded area during a countdown", "#5FB3C8", "#2B8AA3"],
     ["handle", "fill of the resize handles", "#F5F7FA", "#FFFFFF"],
     ["handleEdge", "border of the resize handles", "#5FB3C8", "#2B8AA3"],
     ["scrim", "darkening outside the selection", "#B8000000", "#8C0D1117"],
     ["scrimIdle", "lighter darkening before you start selecting", "#59000000", "#400D1117"],
-    ["guide", "crosshair lines that follow the pointer", "#40FFFFFF", "#59FFFFFF"],
+    ["scrimRecord", "colour of the darkening around the area being recorded, and of the thin edge behind the recording border; how strong the darkening is comes from video.dim and gif.dim, so an alpha given here is ignored", "#000000", "#0D1117"],
+    ["guide", "crosshair lines that follow the pointer, and the hairline around the area being recorded", "#40FFFFFF", "#59FFFFFF"],
     ["textSel", "highlight over words you select in text recognition", "#665FB3C8", "#5C2B8AA3"],
     ["pill", "background of the hint pill under the toolbar", "#E60A0E13", "#F21D2631"],
     ["pillText", "text of the hint pill", "#F5F7FA", "#F5F7FA"],

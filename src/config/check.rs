@@ -4,7 +4,7 @@ use toml::Spanned;
 use toml::de::{DeString, DeTable, DeValue};
 
 use super::settings::{self, Kind, Setting, THEME, THEME_VARIANTS};
-use super::{Config, Folder, Ocr, dir_ok, folder_note, language_ok, option_ok};
+use super::{Config, Delay, Folder, Ocr, dir_ok, folder_note, language_ok, name_note, option_ok};
 use crate::theme::{self, Slot, Theme};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -127,8 +127,9 @@ pub fn expects(kind: Kind) -> String {
     match kind {
         Kind::Bool => "true or false".to_owned(),
         Kind::Int { .. } => "a whole number".to_owned(),
+        Kind::Ints { .. } => "a list of whole numbers like [0, 3, 10]".to_owned(),
         Kind::Enum(list) => choices(list),
-        Kind::Folder | Kind::Dir => "a string in quotes".to_owned(),
+        Kind::Folder | Kind::Name | Kind::Dir => "a string in quotes".to_owned(),
         Kind::List => "a list like [\"eng\", \"tur\"]".to_owned(),
         Kind::Map => "a table of name = \"value\" lines".to_owned(),
     }
@@ -279,6 +280,11 @@ impl Checker<'_> {
                     self.warn(at, Topic::Rejected, folder_note(setting.name(), s, why));
                 }
             }
+            (Kind::Name, DeValue::String(s)) => {
+                if let Err(why) = crate::files::check_name(s) {
+                    self.warn(at, Topic::Rejected, name_note(s, why));
+                }
+            }
             (Kind::Dir, DeValue::String(s)) => {
                 if !dir_ok(s) {
                     self.warn(
@@ -288,6 +294,69 @@ impl Checker<'_> {
                             "ignoring {name} = {:?}: it is not an absolute or ~/ path; using the default",
                             s.as_ref()
                         ),
+                    );
+                }
+            }
+            (Kind::Ints { range, most }, DeValue::Array(items)) => {
+                let (lo, hi) = range;
+                let mut kept: Vec<u32> = Vec::new();
+                for item in items {
+                    let spot = item.span().start;
+                    let DeValue::Integer(i) = item.get_ref() else {
+                        self.error(
+                            spot,
+                            format!(
+                                "{name} must be a list of whole numbers, found {} in it",
+                                shown(item.get_ref())
+                            ),
+                        );
+                        continue;
+                    };
+                    let Some(n) = i128::from_str_radix(i.as_str(), i.radix())
+                        .ok()
+                        .and_then(|n| u32::try_from(n).ok())
+                    else {
+                        self.error(
+                            spot,
+                            format!("{name} must hold whole numbers from {lo} to {hi}, found {i}"),
+                        );
+                        continue;
+                    };
+                    let used = n.clamp(lo, hi);
+                    if used != n {
+                        self.warn(
+                            spot,
+                            Topic::Range,
+                            format!(
+                                "{n} in {name} is out of range {}; {used} will be used",
+                                settings::range_text(range)
+                            ),
+                        );
+                    }
+                    if kept.contains(&used) {
+                        self.warn(
+                            spot,
+                            Topic::Rejected,
+                            format!("ignoring {used} in {name}: it is already in the list"),
+                        );
+                    } else if kept.len() == most {
+                        self.warn(
+                            spot,
+                            Topic::Rejected,
+                            format!("ignoring {used} in {name}: it holds at most {most} values"),
+                        );
+                    } else {
+                        kept.push(used);
+                    }
+                }
+                if items.is_empty() {
+                    let default = toml::Value::try_from(Delay::default().choices)
+                        .map(|v| v.to_string())
+                        .unwrap_or_default();
+                    self.warn(
+                        at,
+                        Topic::Rejected,
+                        format!("{name} is empty; {default} will be used"),
                     );
                 }
             }
@@ -701,6 +770,35 @@ mod tests {
             ["line 2: ocr.psm = 2 is not supported; 3 will be used"]
         );
         assert_eq!(Config::parse("[ocr]\npsm = 2\n").unwrap().ocr.psm, 3);
+    }
+
+    #[test]
+    fn delay_choices_are_checked_one_by_one() {
+        assert!(check("[delay]\nchoices = [3, 10, 0]\n").is_empty());
+        assert_eq!(
+            lines("[delay]\nchoices = [5, 90, 5]\n"),
+            [
+                "line 2: 90 in delay.choices is out of range 0..=60; 60 will be used",
+                "line 2: ignoring 5 in delay.choices: it is already in the list"
+            ]
+        );
+        assert_eq!(
+            lines("[delay]\nchoices = [1, 2, 3, 4, 5, 6, 7]\n"),
+            ["line 2: ignoring 7 in delay.choices: it holds at most 6 values"]
+        );
+        assert_eq!(
+            lines("[delay]\nchoices = []\n"),
+            ["line 2: delay.choices is empty; [0, 3, 10] will be used"]
+        );
+        for text in [
+            "[delay]\nchoices = [-1]\n",
+            "[delay]\nchoices = [\"3\"]\n",
+            "[delay]\nchoices = 3\n",
+        ] {
+            let d = one(text);
+            assert_eq!((d.line, d.severity), (2, Severity::Error), "{text}");
+            assert!(Config::parse(text).is_err(), "{text}");
+        }
     }
 
     #[test]

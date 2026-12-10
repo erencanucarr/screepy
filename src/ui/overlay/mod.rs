@@ -13,7 +13,7 @@ use crate::app::App;
 use crate::capture::{self, Frame};
 use crate::compositor::OutputInfo;
 use crate::geom::{self, Handle, PixelRect, Point, Rect};
-use crate::shot::{Area, DELAYS, Kind, Mode};
+use crate::shot::{Area, Kind, Mode};
 use crate::ui::paint::PaintArea;
 use crate::{deliver, editor, ocr, qr, record, scroll};
 
@@ -37,6 +37,7 @@ struct State {
     mode: Mode,
     delay: usize,
     audio: bool,
+    mic: bool,
     drag: Rect,
     mouse: Point,
     phase: Phase,
@@ -69,6 +70,7 @@ pub struct Inner {
     desk: RefCell<Option<(f64, Frame, gdk::Texture)>>,
     windows: Vec<Rect>,
     kinds: Vec<Kind>,
+    delays: Vec<u32>,
     st: RefCell<State>,
     layer: RefCell<Option<Rc<dyn OverlayLayer>>>,
     closed: Cell<bool>,
@@ -163,6 +165,7 @@ impl Overlay {
             .collect();
 
         let kinds = app.config.borrow().kinds();
+        let delays = app.config.borrow().delay.choices.clone();
         let prefs = app.prefs.get();
 
         let slot: Rc<RefCell<Option<WeakOverlay>>> = Rc::new(RefCell::new(None));
@@ -183,11 +186,13 @@ impl Overlay {
             desk: RefCell::new(None),
             windows,
             kinds,
+            delays,
             st: RefCell::new(State {
                 kind,
                 mode: Mode::Region,
                 delay: prefs.delay,
                 audio: prefs.audio,
+                mic: prefs.mic,
                 drag: Rect::default(),
                 mouse: Point::new(-1000.0, -1000.0),
                 phase: Phase::Aim,
@@ -625,6 +630,7 @@ impl Overlay {
             let st = self.0.st.borrow();
             prefs.delay = st.delay;
             prefs.audio = st.audio;
+            prefs.mic = st.mic;
         }
         self.0.app.prefs.set(prefs);
         for s in &self.0.surfaces {
@@ -649,18 +655,24 @@ impl Overlay {
     // ---- actions
 
     fn sync_bar(&self) {
-        let (kind, mode, delay, audio, phase) = {
+        let (kind, mode, delay, audio, mic, phase) = {
             let st = self.0.st.borrow();
-            (st.kind, st.mode, st.delay, st.audio, st.phase)
+            (st.kind, st.mode, st.delay, st.audio, st.mic, st.phase)
         };
         self.0.bar.sync(BarState {
             kind,
             mode,
-            delay,
+            delay: self.seconds(delay),
             audio,
+            mic,
         });
         let layered = self.0.layer.borrow().is_some();
         self.0.bar.root.set_visible(phase == Phase::Aim && !layered);
+    }
+
+    fn seconds(&self, delay: usize) -> u32 {
+        let d = &self.0.delays;
+        d.get(delay % d.len().max(1)).copied().unwrap_or(0)
     }
 
     fn bar_action(&self, a: BarAction) {
@@ -669,8 +681,9 @@ impl Overlay {
             match a {
                 BarAction::Kind(k) => st.kind = k,
                 BarAction::Mode(m) => st.mode = m,
-                BarAction::Delay => st.delay = (st.delay + 1) % DELAYS.len(),
+                BarAction::Delay => st.delay = (st.delay + 1) % self.0.delays.len().max(1),
                 BarAction::Audio => st.audio = !st.audio,
+                BarAction::Mic => st.mic = !st.mic,
             }
         }
         self.sync_bar();
@@ -733,7 +746,7 @@ impl Overlay {
         }
         let (kind, mode, delay) = {
             let st = self.0.st.borrow();
-            (st.kind, st.mode, DELAYS[st.delay % DELAYS.len()])
+            (st.kind, st.mode, self.seconds(st.delay))
         };
         if mode == Mode::Window && self.hover_window().is_none() {
             return;
@@ -758,6 +771,7 @@ impl Overlay {
                     full: mode == Mode::Screen,
                     delay,
                     audio: self.0.st.borrow().audio,
+                    mic: self.0.st.borrow().mic,
                 };
                 self.close();
                 app.recorder.start(&app, req);
@@ -871,6 +885,9 @@ impl Overlay {
             }
             gdk::Key::a | gdk::Key::A if self.kind() == Kind::Video => {
                 self.bar_action(BarAction::Audio)
+            }
+            gdk::Key::m | gdk::Key::M if self.kind() == Kind::Video => {
+                self.bar_action(BarAction::Mic)
             }
             _ => return false,
         }

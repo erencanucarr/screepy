@@ -12,8 +12,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, bail};
 use gtk4::{gdk, glib, gsk, prelude::*};
 use gtk4_layer_shell::{KeyboardMode, LayerShell};
-use image::codecs::png::{CompressionType, FilterType, PngEncoder};
-use image::{ImageEncoder, RgbImage, RgbaImage};
+use image::{RgbImage, RgbaImage};
 
 use crate::app::{self, App};
 use crate::compositor::OutputInfo;
@@ -166,24 +165,22 @@ fn save(
 ) -> Result<(PathBuf, u32, u32)> {
     let cancelled = || ctl.load(Ordering::Relaxed) == CANCEL;
     let dir = files::pictures(config, t)?;
-    let mut bytes = Vec::new();
-    PngEncoder::new_with_quality(&mut bytes, CompressionType::Fast, FilterType::Adaptive)
-        .write_image(
-            img.as_raw(),
-            img.width(),
-            img.height(),
-            image::ExtendedColorType::Rgb8,
-        )?;
+    let encoded = files::encode_shot(img, &config.screenshot)?;
     if cancelled() {
         bail!("cancelled");
     }
-    let path = files::reserve(&dir, &files::stamp(), "png")?;
-    let written = files::write_atomic(&path, &bytes);
+    let path = files::reserve(
+        &dir,
+        &files::name(config, Kind::Scroll),
+        encoded.format.ext(),
+    )?;
+    let written = files::write_atomic(&path, &encoded.bytes);
     if written.is_err() || cancelled() {
         let _ = std::fs::remove_file(&path);
         written?;
         bail!("cancelled");
     }
+    let bytes = encoded.png(img)?;
     clipboard::snapshot("image/png", &bytes);
     clipboard::copy_png(bytes)?;
     Ok((path, img.width(), img.height()))

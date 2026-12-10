@@ -55,7 +55,7 @@ turn on the remaining features. If one is missing, the feature that needs it say
 | `tesseract` + language data | text recognition |
 | `zbar` (`zbarimg`) | QR codes |
 | `wf-recorder`, `ffmpeg` | video and GIF recording (`wf-recorder` is not needed on COSMIC, KDE Plasma and other compositors without `wlr-screencopy`) |
-| `wireplumber`, `pipewire` | desktop audio in recordings |
+| `wireplumber`, `pipewire` | desktop audio and microphone in recordings |
 | `grim` | capture on compositors without the screencopy protocols |
 | `libnotify`, `xdg-utils` | notifications, opening files |
 

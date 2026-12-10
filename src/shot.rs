@@ -87,8 +87,6 @@ impl Mode {
     }
 }
 
-pub const DELAYS: [u32; 3] = [0, 3, 10];
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ResultKind {
     Photo,

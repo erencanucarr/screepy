@@ -28,7 +28,7 @@ that area as a video or GIF.
 - **Capture** an area, a window or the whole screen, across every monitor, from a frozen frame.
 - **Annotate** with pen, arrows, shapes, numbered steps, text, pixelate and a solid redact box.
 - **Copy text off the screen** (OCR), Japanese, Chinese and Korean included, or read QR codes.
-- **Record** MP4 or GIF, with optional desktop audio.
+- **Record** MP4 or GIF, with optional desktop audio and microphone; the rest of the screen dims around the recorded area.
 - **Pin** any shot or image above your windows.
 - **Scrolling capture** stitches a long page into one image.
 - **Capture a window from a script**, even when it's covered: `screepy window --app-id firefox`.
