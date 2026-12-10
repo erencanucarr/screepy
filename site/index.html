@@ -61,7 +61,7 @@
 <nav class="side" id="side" aria-label="Navigation">
   <a class="brand-block tip" data-tip="screepy" href="#overview">
     <span class="mark"><img src="../assets/logo/screepy.svg" alt=""></span>
-    <span class="brand-text fades"><b>screepy</b><small>v0.1.14 · for Wayland</small></span>
+    <span class="brand-text fades"><b>screepy</b><small>v0.1.15 · for Wayland</small></span>
   </a>
   <span class="side-pill" aria-hidden="true"></span>
   <div class="group">
@@ -1793,7 +1793,19 @@ screepy log --path       <span class="c"># where the file is</span></pre></div><
       <li>
         <span class="dot ok"></span>
         <div class="card">
-          <div class="title"><h4>v0.1.14</h4><span class="badge ok"><svg><use href="#i-check"/></svg>latest</span><span class="meta">9 Dec 2026</span></div>
+          <div class="title"><h4>v0.1.15</h4><span class="badge ok"><svg><use href="#i-check"/></svg>latest</span><span class="meta">10 Dec 2026</span></div>
+          <div class="body"><ul>
+            <li>While an area or a window is recorded, the rest of the monitor dims so you can see what is captured, or a thin line goes around it: <a href="#cfg-video-highlight"><code>video.highlight</code></a> picks <code>"dim"</code>, <code>"border"</code> or <code>"off"</code>, and <a href="#cfg-video-dim"><code>video.dim</code></a> how dark it gets. Thanks to <a href="https://github.com/Comahar">@Comahar</a> for the idea.</li>
+            <li><a href="#record-audio">Record your microphone</a>, alone or with the computer's sound: <kbd>M</kbd> in the overlay, or <a href="#cfg-video-mic"><code>video.mic</code></a>. The microphone button on the recording indicator turns it on and off while you record.</li>
+            <li><a href="#cfg-video-audio"><code>video.audio</code></a> sets whether recordings start with sound, and <a href="#cfg-delay-choices"><code>delay.choices</code></a> the countdowns <kbd>T</kbd> steps through.</li>
+            <li>Save screenshots as PNG, JPEG or WebP with <a href="#cfg-screenshot-format"><code>screenshot.format</code></a>, and name files your way with <a href="#cfg-folders-filename"><code>folders.fileName</code></a>.</li>
+          </ul></div>
+        </div>
+      </li>
+      <li>
+        <span class="dot"></span>
+        <div class="card">
+          <div class="title"><h4>v0.1.14</h4><span class="meta">9 Dec 2026</span></div>
           <div class="body"><ul>
             <li>On KDE Plasma, the overlay, result card, pins and the scrolling and recording frames appear at once instead of zooming in from the middle. Thanks to <a href="https://github.com/Comahar">@Comahar</a>.</li>
           </ul></div>
