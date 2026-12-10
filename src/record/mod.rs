@@ -146,6 +146,16 @@ pub fn native_args(
     a
 }
 
+const RING_GAP: f64 = 2.0;
+const RING_WIDTH: f64 = 2.0;
+
+pub fn ring(area: &Rect) -> Rect {
+    let d = RING_GAP + RING_WIDTH;
+    let (x, y) = (area.x.floor() - d, area.y.floor() - d);
+    let (r, b) = (area.right().ceil() + d, area.bottom().ceil() + d);
+    Rect::new(x, y, r - x, b - y)
+}
+
 pub fn stream_crop(req: &RecordRequest, w: u32, h: u32) -> Option<PixelRect> {
     let (ow, oh) = (req.output.width, req.output.height);
     let area = if req.full {
@@ -686,10 +696,15 @@ struct Session {
     plan: RefCell<Option<Plan>>,
     worker: RefCell<Option<JoinHandle<()>>>,
     indicator: Option<Indicator>,
+    outline: Option<Outline>,
 }
 
 impl Session {
     fn sync(&self, t: &Strings) {
+        if let Some(o) = &self.outline {
+            o.window.set_visible(self.phase.get() != Phase::Saving);
+            o.frame.queue_draw();
+        }
         let Some(ind) = &self.indicator else {
             return;
         };
@@ -732,7 +747,43 @@ impl Session {
         if let Some(ind) = &self.indicator {
             ind.window.destroy();
         }
+        if let Some(o) = &self.outline {
+            o.window.destroy();
+        }
     }
+}
+
+struct Outline {
+    window: gtk4::Window,
+    frame: PaintArea,
+}
+
+fn outline(app: &Rc<App>, req: &RecordRequest, live: Rc<Cell<Phase>>) -> Option<Outline> {
+    if req.full {
+        return None;
+    }
+    let scr = ui::monitor_named(&req.output.name)?;
+    let window = surface::layer_window(app, &scr, KeyboardMode::None);
+    surface::fullscreen(&window);
+    surface::click_through(&window);
+    let frame = PaintArea::new();
+    frame.set_can_target(false);
+    window.set_child(Some(&frame));
+    let ring = ring(&req.area);
+    let app_w = Rc::downgrade(app);
+    frame.set_draw(move |_, s, _, _| {
+        let Some(app) = app_w.upgrade() else {
+            return;
+        };
+        let t = app.theme.borrow();
+        let c = match live.get() {
+            Phase::Countdown => t.c("frame"),
+            _ => t.c("hot"),
+        };
+        draw::border(s, &ring, 0.0, RING_WIDTH, c);
+    });
+    window.present();
+    Some(Outline { window, frame })
 }
 
 fn indicator(app: &Rc<App>, req: &RecordRequest, live: Rc<Cell<Phase>>) -> Option<Indicator> {
@@ -848,6 +899,7 @@ impl Recorder {
         self.epoch.set(epoch);
         let phase = Rc::new(Cell::new(Phase::Countdown));
         let ind = indicator(app, &req, phase.clone());
+        let outline = outline(app, &req, phase.clone());
         let delay = req.delay;
         let se = Rc::new(Session {
             epoch,
@@ -861,6 +913,7 @@ impl Recorder {
             plan: RefCell::new(None),
             worker: RefCell::new(None),
             indicator: ind,
+            outline,
         });
         se.sync(app.t);
         let app_w = Rc::downgrade(app);
@@ -1227,6 +1280,34 @@ mod tests {
                 h: 1080
             })
         );
+    }
+
+    #[test]
+    fn ring_stays_clear_of_the_recorded_pixels() {
+        let r = ring(&Rect::new(100.0, 50.0, 300.0, 200.0));
+        assert_eq!(r, Rect::new(96.0, 46.0, 308.0, 208.0));
+        let a = Rect::new(100.5, 50.5, 300.6, 200.6);
+        let r = ring(&a);
+        let inner = Rect::new(
+            r.x + RING_WIDTH,
+            r.y + RING_WIDTH,
+            r.w - 2.0 * RING_WIDTH,
+            r.h - 2.0 * RING_WIDTH,
+        );
+        let mut q = req(false, 1.0);
+        q.area = a;
+        q.crop = geom::crop(&a, 1920.0, 1080.0, 1920, 1080).unwrap();
+        let t = target(&q);
+        let (xy, wh) = t[1].split_once(' ').unwrap();
+        let (x, y) = xy.split_once(',').unwrap();
+        let (w, h) = wh.split_once('x').unwrap();
+        let [x, y, w, h] = [x, y, w, h].map(|v| v.parse::<f64>().unwrap());
+        let (x, y) = (x - q.output.x, y - q.output.y);
+        assert!(
+            inner.x + 1.0 <= x && inner.y + 1.0 <= y,
+            "{inner:?} vs {t:?}"
+        );
+        assert!(inner.right() >= x + w + 1.0 && inner.bottom() >= y + h + 1.0);
     }
 
     #[test]
