@@ -667,7 +667,11 @@ impl Overlay {
             mic,
         });
         let layered = self.0.layer.borrow().is_some();
-        self.0.bar.root.set_visible(phase == Phase::Aim && !layered);
+        let selecting = matches!(self.0.st.borrow().op, Some(Op::New(_)));
+        self.0
+            .bar
+            .root
+            .set_visible(phase == Phase::Aim && !layered && !selecting);
     }
 
     fn seconds(&self, delay: usize) -> u32 {
@@ -996,6 +1000,7 @@ impl Overlay {
         st.op = Some(Op::New(p));
         st.drag = Rect::new(p.x, p.y, 0.0, 0.0);
         drop(st);
+        self.sync_bar();
         self.queue_draw();
     }
 
@@ -1052,6 +1057,7 @@ impl Overlay {
                 self.follow_selection();
             }
             Some(Op::New(_)) => {
+                self.sync_bar();
                 let (phase, mode, drag) = {
                     let st = self.0.st.borrow();
                     (st.phase, st.mode, st.drag)
