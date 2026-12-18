@@ -738,6 +738,7 @@ maxWidth = 720</pre></div></div>
     <div class="card"><table>
       <tr><th>Compositor</th><th>Tools</th><th>How frames are captured</th></tr>
       <tr><td>Hyprland, Sway, niri, river</td><td><code>wf-recorder</code> <code>ffmpeg</code></td><td><code>wf-recorder</code> records through <code>wlr-screencopy</code></td></tr>
+      <tr><td>The same, on a rotated or flipped monitor</td><td><code>wf-recorder</code> <code>ffmpeg</code></td><td>screepy captures the frames itself where the compositor offers <code>ext-image-copy-capture</code>, so the recording comes out upright; otherwise <code>wf-recorder</code> turns them</td></tr>
       <tr><td>COSMIC and others without <code>wlr-screencopy</code></td><td><code>ffmpeg</code></td><td>screepy captures the frames itself and <code>ffmpeg</code> encodes them</td></tr>
       <tr><td>KDE Plasma</td><td><code>ffmpeg</code></td><td>screepy asks KWin for every frame, which costs more CPU than elsewhere</td></tr>
     </table></div>

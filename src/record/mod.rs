@@ -17,6 +17,7 @@ use gtk4_layer_shell::{KeyboardMode, LayerShell};
 use rustix::process::Signal;
 
 use crate::app::{self, App};
+use crate::capture::Transform;
 use crate::compositor::OutputInfo;
 use crate::config::{Config, Highlight};
 use crate::geom::{self, PixelRect, Point, Rect};
@@ -193,6 +194,20 @@ pub fn target(req: &RecordRequest) -> Vec<String> {
     vec!["-g".into(), format!("{x},{y} {w}x{h}")]
 }
 
+pub fn wf_turn(t: Transform) -> Vec<String> {
+    let filter = match t {
+        Transform::_90 => "transpose=clock",
+        Transform::_180 => "hflip,vflip",
+        Transform::_270 => "transpose=cclock",
+        Transform::Flipped => "hflip",
+        Transform::Flipped90 => "transpose=clock,hflip",
+        Transform::Flipped180 => "vflip",
+        Transform::Flipped270 => "transpose=cclock,hflip",
+        _ => return Vec::new(),
+    };
+    vec!["-F".into(), filter.into()]
+}
+
 pub fn wf_args(target: &[String], fps: u32, crf: u32, audio: &Audio, file: &Path) -> Vec<String> {
     let mut a = vec!["-y".to_owned()];
     a.extend(target.iter().cloned());
@@ -303,9 +318,16 @@ pub fn stream_crop(req: &RecordRequest, w: u32, h: u32) -> Option<PixelRect> {
     (c.w > 0 && c.h > 0).then_some(c)
 }
 
-fn use_native() -> bool {
+pub fn prefers_native(ext: bool, wlr: bool, kwin: bool, turned: bool) -> bool {
+    if wlr { ext && turned } else { ext || kwin }
+}
+
+fn use_native(transform: Transform) -> bool {
     match capture::support() {
-        Ok(s) => !s.wlr && (s.ext || crate::kwin::present()),
+        Ok(s) => {
+            let kwin = !s.wlr && !s.ext && crate::kwin::present();
+            prefers_native(s.ext, s.wlr, kwin, transform != Transform::Normal)
+        }
         Err(_) => false,
     }
 }
@@ -706,6 +728,7 @@ struct Plan {
     file: PathBuf,
     req: RecordRequest,
     native: bool,
+    transform: Transform,
     config: Config,
     t: &'static Strings,
     pid: Arc<AtomicU32>,
@@ -1051,13 +1074,9 @@ so the screen cannot be recorded"
     }
     let mut announced = false;
     loop {
-        let args = wf_args(
-            &target(&plan.req),
-            fps,
-            plan.config.video.quality,
-            &audio,
-            &plan.file,
-        );
+        let mut aim = target(&plan.req);
+        aim.extend(wf_turn(plan.transform));
+        let args = wf_args(&aim, fps, plan.config.video.quality, &audio, &plan.file);
         let began = Instant::now();
         let mut command = Command::new("wf-recorder");
         if audio.anchor.is_some() {
@@ -1858,7 +1877,8 @@ impl Recorder {
         let config = app.config.borrow().clone();
         let stamp = files::stamp();
         let name = files::name(&config, se.req.kind);
-        let native = use_native();
+        let transform = capture::output_transform(&se.req.output.name);
+        let native = use_native(transform);
         se.mic.set(se.mic.get().at_begin(native));
         se.sync(app.t);
         let file = if se.req.kind == Kind::Gif {
@@ -1882,6 +1902,7 @@ impl Recorder {
             file,
             req: se.req.clone(),
             native,
+            transform,
             config,
             t: app.t,
             pid: Arc::new(AtomicU32::new(0)),
@@ -2129,6 +2150,53 @@ mod tests {
     fn target_is_global_and_even() {
         assert_eq!(target(&req(false, 2.0)), ["-g", "2021,50 302x202"]);
         assert_eq!(target(&req(true, 2.0)), ["-o", "DP-2"]);
+    }
+
+    #[test]
+    fn turned_outputs_record_natively_when_frames_say_how() {
+        assert!(!prefers_native(true, true, false, false));
+        assert!(prefers_native(true, true, false, true));
+        assert!(!prefers_native(false, true, false, true));
+        assert!(prefers_native(true, false, false, false));
+        assert!(prefers_native(false, false, true, false));
+        assert!(!prefers_native(false, false, false, true));
+    }
+
+    #[test]
+    fn recorder_filter_turns_frames_upright() {
+        use image::imageops;
+        assert!(wf_turn(Transform::Normal).is_empty());
+        let mut raw = image::RgbaImage::new(3, 2);
+        for (i, p) in raw.pixels_mut().enumerate() {
+            *p = image::Rgba([i as u8, 0, 0, 255]);
+        }
+        for t in [
+            Transform::_90,
+            Transform::_180,
+            Transform::_270,
+            Transform::Flipped,
+            Transform::Flipped90,
+            Transform::Flipped180,
+            Transform::Flipped270,
+        ] {
+            let args = wf_turn(t);
+            assert_eq!(args[0], "-F");
+            let mut img = raw.clone();
+            for step in args[1].split(',') {
+                img = match step {
+                    "hflip" => imageops::flip_horizontal(&img),
+                    "vflip" => imageops::flip_vertical(&img),
+                    "transpose=clock" => imageops::rotate90(&img),
+                    "transpose=cclock" => imageops::rotate270(&img),
+                    other => panic!("unknown filter {other}"),
+                };
+            }
+            assert_eq!(
+                img,
+                crate::capture::pixels::untransform(raw.clone(), t),
+                "{t:?}"
+            );
+        }
     }
 
     #[test]

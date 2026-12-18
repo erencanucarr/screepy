@@ -39,20 +39,20 @@ pub fn to_rgba(data: &[u8], l: &Layout) -> Result<RgbaImage> {
 }
 
 pub fn untransform(img: RgbaImage, t: Transform) -> RgbaImage {
-    let flipped = matches!(
-        t,
-        Transform::Flipped | Transform::Flipped90 | Transform::Flipped180 | Transform::Flipped270
-    );
-    let img = if flipped {
-        imageops::flip_horizontal(&img)
-    } else {
-        img
-    };
-    match t {
+    let img = match t {
         Transform::_90 | Transform::Flipped90 => imageops::rotate90(&img),
         Transform::_180 | Transform::Flipped180 => imageops::rotate180(&img),
         Transform::_270 | Transform::Flipped270 => imageops::rotate270(&img),
         _ => img,
+    };
+    let flipped = matches!(
+        t,
+        Transform::Flipped | Transform::Flipped90 | Transform::Flipped180 | Transform::Flipped270
+    );
+    if flipped {
+        imageops::flip_horizontal(&img)
+    } else {
+        img
     }
 }
 
@@ -190,5 +190,20 @@ mod tests {
         let img = RgbaImage::new(4, 2);
         let r = untransform(img, Transform::_90);
         assert_eq!(r.dimensions(), (2, 4));
+    }
+
+    #[test]
+    fn flipped_frames_turn_before_they_mirror() {
+        let mut img = RgbaImage::new(2, 1);
+        img.put_pixel(0, 0, image::Rgba([1, 0, 0, 255]));
+        img.put_pixel(1, 0, image::Rgba([2, 0, 0, 255]));
+        let top = |t| untransform(img.clone(), t).get_pixel(0, 0).0[0];
+        assert_eq!(top(Transform::_90), 1);
+        assert_eq!(top(Transform::Flipped90), 1);
+        assert_eq!(top(Transform::_270), 2);
+        assert_eq!(top(Transform::Flipped270), 2);
+        assert_eq!(top(Transform::Flipped), 2);
+        assert_eq!(top(Transform::_180), 2);
+        assert_eq!(top(Transform::Flipped180), 1);
     }
 }

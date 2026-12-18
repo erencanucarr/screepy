@@ -4,7 +4,8 @@ mod span;
 mod wayland;
 
 pub use span::{bounds, compose, scale_of, sharpest};
-pub use wayland::{Toplevel, offered, support};
+pub use wayland::{Toplevel, offered, output_transform, support};
+pub use wayland_client::protocol::wl_output::Transform;
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;

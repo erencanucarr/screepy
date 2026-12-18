@@ -121,6 +121,19 @@ pub fn support() -> Result<Support> {
     })
 }
 
+pub fn output_transform(output: &str) -> wl_output::Transform {
+    connect()
+        .ok()
+        .and_then(|(_conn, _queue, state, _g)| {
+            state
+                .names
+                .iter()
+                .find(|(_, n, _)| n.as_deref() == Some(output))
+                .map(|e| e.2)
+        })
+        .unwrap_or(wl_output::Transform::Normal)
+}
+
 pub fn offered(wanted: &[&'static str]) -> Result<Vec<(&'static str, bool)>> {
     let conn = Connection::connect_to_env().context("no wayland connection")?;
     let (globals, _queue) = registry_queue_init::<State>(&conn)?;
