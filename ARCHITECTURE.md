@@ -61,6 +61,7 @@ target/debug/screepy quit
 | `src/ui/widgets.rs` | `Icon`, `ToolButton`, `Toolbar`, `ToolGroup`, `attach_tip`, `pill_label` |
 | `src/ui/anim.rs` | `Anim` (timed easing), `Timer` (restartable one-shot), easing curves |
 | `src/ui/kit.rs` | Full-screen click-through layer windows, input regions, RGBA textures, CSS for pins/card/menu |
+| `src/ui/keys.rs` | `latin`: maps a key pressed in a non-Latin layout to the Latin key of another layout group, or of its position, so shortcuts work in every layout |
 | `src/ui/overlay/` | Capture overlay: `Overlay`, `OverlayLayer` trait, capture bar, frame/scrim/loupe drawing |
 | `src/editor/` | Annotation editor hook (feature A) |
 | `src/ocr/` | Text recognition hook (feature B) |

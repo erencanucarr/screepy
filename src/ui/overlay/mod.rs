@@ -278,8 +278,10 @@ impl Overlay {
 
             let keys = gtk4::EventControllerKey::new();
             let weak = self.downgrade();
-            keys.connect_key_pressed(move |_, key, _, mods| match weak.upgrade() {
-                Some(o) if o.key(key, mods) => glib::Propagation::Stop,
+            keys.connect_key_pressed(move |_, key, code, mods| match weak.upgrade() {
+                Some(o) if o.key(crate::ui::keys::latin(key, code), mods) => {
+                    glib::Propagation::Stop
+                }
                 _ => glib::Propagation::Proceed,
             });
             surface.window.add_controller(keys);

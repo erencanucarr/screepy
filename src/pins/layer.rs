@@ -354,10 +354,11 @@ impl PinLayer {
 
         let keys = gtk4::EventControllerKey::new();
         let w = self.weak();
-        keys.connect_key_pressed(move |_, key, _, mods| {
+        keys.connect_key_pressed(move |_, key, code, mods| {
             let Some(l) = w.upgrade() else {
                 return glib::Propagation::Proceed;
             };
+            let key = crate::ui::keys::latin(key, code);
             let hot = l.hover.borrow().clone();
             match hot {
                 Some(pin) if l.key(&pin, key, mods) => glib::Propagation::Stop,
