@@ -172,7 +172,6 @@ pub fn screen(app: &Rc<App>) {
     });
 }
 
-// `screepy screen --output`: runs in the calling process, so it needs no daemon and shows no card.
 pub fn screen_to(all: bool, output: &Output, copy: bool) -> Result<()> {
     let frame = grab_screen(all).inspect_err(|e| {
         crate::log::record(crate::log::Level::Error, &format!("screen: {e:#}"));
@@ -181,7 +180,6 @@ pub fn screen_to(all: bool, output: &Output, copy: bool) -> Result<()> {
 }
 
 fn grab_screen(all: bool) -> Result<capture::Frame> {
-    // Without this GTK falls back to X11 and could capture another desktop.
     gtk4::gdk::set_allowed_backends("wayland");
     gtk4::init().context("cannot connect to the display")?;
     let outputs: Vec<OutputInfo> = ui::monitors().iter().map(ui::output_info).collect();
@@ -195,7 +193,6 @@ fn grab_screen(all: bool) -> Result<capture::Frame> {
         let frames = capture::grab_outputs(&outputs, &focused.name, Some(comp.as_ref()))?;
         Ok(capture::desktop(&outputs, &frames, None))
     } else {
-        // The KWin portal fallback crops the desktop to this output by the layout.
         crate::kwin::set_layout(&outputs);
         capture::grab_output(&focused.name, comp.as_ref())
     }

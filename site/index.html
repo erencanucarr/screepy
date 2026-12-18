@@ -494,6 +494,11 @@ screepy mode screen          <span class="c"># switch the open overlay</span></p
     <p><code>screepy screen</code> saves and copies the focused screen right away. Add <code>--all</code> for every display in one image, scaled to the sharpest one.</p>
     <div class="card"><div class="code"><pre>screepy screen
 screepy screen --all</pre></div></div>
+    <p>With <code>-o &lt;file&gt;</code> the screen is captured in the calling process instead: no daemon, no result card, and the clipboard is left alone unless you add <code>--copy</code>. The command exits once the file is written, so scripts and AI agents can read it right away. The format follows the extension (PNG, JPEG or WebP), and <code>-o -</code> writes a PNG to standard output.</p>
+    <div class="card"><div class="code"><pre>screepy screen -o shot.png             <span class="c"># the focused screen, written before the command exits</span>
+screepy screen --all -o desk.webp      <span class="c"># every display in one image</span>
+screepy screen -o - | …                <span class="c"># PNG on standard output</span>
+screepy screen -o shot.png --copy      <span class="c"># also copy it</span></pre></div></div>
 
     <h3 id="monitors">Several monitors</h3>
     <p>The overlay opens on every monitor and a selection can span displays; <kbd>Ctrl</kbd><kbd>A</kbd> selects them all. Displays with different scales are captured sharp: a selection on one display keeps its native resolution, and a spanning selection uses the highest scale it touches.</p>
@@ -993,6 +998,7 @@ accent = "#2B8AA3"      };</pre></div>
       <tr><td><code>screepy open --mode window</code></td><td>open straight in window mode; <code>--mode</code> also works with <code>record</code>, <code>gif</code>, <code>text</code>, <code>qr</code> and <code>scroll</code></td></tr>
       <tr><td><code>screepy screen</code></td><td>save and copy the focused screen right away</td></tr>
       <tr><td><code>screepy screen --all</code></td><td>save and copy every display in one image</td></tr>
+      <tr><td><code>screepy screen -o &lt;file&gt;</code></td><td>write the screen to a file (or <code>-</code> for standard output) without the daemon, and exit when it is written; made for scripts and AI agents (also <code>--all</code>, <code>--copy</code>)</td></tr>
       <tr><td><code>screepy record</code> <code>gif</code></td><td>start a recording, or stop the running one</td></tr>
       <tr><td><code>screepy scroll</code></td><td>scrolling (long) screenshot</td></tr>
       <tr><td><code>screepy text</code></td><td>recognise text in an area</td></tr>
