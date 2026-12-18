@@ -80,6 +80,15 @@ fn main() -> ExitCode {
                 ExitCode::FAILURE
             }
         },
+        Ok(Action::Screen { all, output, copy }) => {
+            match screepy::deliver::screen_to(all, &output, copy) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(e) => {
+                    eprintln!("screepy: {e:#}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
         Ok(Action::ServeClipboard { mime, sensitive }) => {
             let mut data = Vec::new();
             if let Err(e) = std::io::Read::read_to_end(&mut std::io::stdin(), &mut data) {

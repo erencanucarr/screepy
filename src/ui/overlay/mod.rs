@@ -780,10 +780,7 @@ impl Overlay {
                 let Some((output, area, _, _)) = self.single_output(&r) else {
                     return;
                 };
-                let req = scroll::ScrollRequest {
-                    output,
-                    area,
-                };
+                let req = scroll::ScrollRequest { output, area };
                 self.close();
                 app.scroller.start(&app, req);
             }

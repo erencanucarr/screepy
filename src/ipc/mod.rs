@@ -178,7 +178,6 @@ pub fn parse_args(args: &[String]) -> Result<Invocation, String> {
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;

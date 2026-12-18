@@ -152,7 +152,7 @@ fn save_as(rgb: &RgbImage, path: &Path, config: &Config) -> Result<()> {
     files::write_atomic(path, &bytes)
 }
 
-fn deliver(rgb: &RgbImage, output: &Output) -> Result<()> {
+pub fn deliver(rgb: &RgbImage, output: &Output, copy: bool) -> Result<()> {
     let config = Config::load();
     let mut out = std::io::stdout().lock();
     match output {
@@ -160,7 +160,11 @@ fn deliver(rgb: &RgbImage, output: &Output) -> Result<()> {
         Output::Stdout => out.write_all(&files::encode(rgb, Format::Png, 100)?)?,
         Output::File(path) => save_as(rgb, path, &config)?,
     }
-    out.flush().context("cannot write to standard output")
+    out.flush().context("cannot write to standard output")?;
+    if copy {
+        clipboard::copy_png_detached(files::encode(rgb, Format::Png, 100)?)?;
+    }
+    Ok(())
 }
 
 fn capture(query: &Query, output: &Output, copy: bool) -> Result<()> {
@@ -173,11 +177,7 @@ fn capture(query: &Query, output: &Output, copy: bool) -> Result<()> {
         .with_context(|| format!("cannot capture window {}", target.id))
         .inspect_err(logged)?;
     let rgb = files::opaque(&img);
-    deliver(&rgb, output)?;
-    if copy {
-        clipboard::copy_png_detached(files::encode(&rgb, Format::Png, 100)?)?;
-    }
-    Ok(())
+    deliver(&rgb, output, copy)
 }
 
 pub fn run(request: &Request) -> Result<()> {

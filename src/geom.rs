@@ -71,7 +71,6 @@ impl Rect {
     pub fn translate(&self, dx: f64, dy: f64) -> Rect {
         Rect::new(self.x + dx, self.y + dy, self.w, self.h)
     }
-
 }
 
 pub fn crop(sel: &Rect, view_w: f64, view_h: f64, frame_w: u32, frame_h: u32) -> Option<PixelRect> {

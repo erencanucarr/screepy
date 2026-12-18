@@ -18,9 +18,10 @@ const ABOUT: &str = "Screenshot, screen recording, OCR and QR tool for Wayland";
 const LONG_ABOUT: &str = "Screenshot, screen recording, OCR and QR tool for Hyprland, Sway and \
 other layer-shell Wayland compositors.
 
-`screepy daemon` keeps a small GTK service running; every other command talks to it over a \
+`screepy daemon` keeps a small GTK service running; most other commands talk to it over a \
 Unix socket in $XDG_RUNTIME_DIR. The capture commands, `pin` and `restore-clipboard` start it \
-when it is not running; the others fail with exit status 1 instead. Bind the commands to \
+when it is not running; the others fail with exit status 1 instead. `window` and \
+`screen --output` capture in the calling process without it. Bind the commands to \
 keys in your compositor, for example `bind = , Print, exec, screepy open` on Hyprland or \
 `bindsym Print exec screepy open` on Sway; `screepy setup` prints the bindings for yours.
 
@@ -85,13 +86,36 @@ time of the first capture. Exits with status 1 when a daemon already runs on thi
         #[arg(long, value_enum, help = MODE_HELP)]
         mode: Option<ModeArg>,
     },
-    #[command(about = "Save and copy the whole focused screen without the overlay")]
+    #[command(
+        about = "Save and copy the whole focused screen without the overlay",
+        long_about = "Save and copy the whole focused screen without the overlay. The daemon \
+saves it in the screenshots folder, copies it to the clipboard and shows the result card.
+
+With --output the screen is captured in the calling process instead, without the daemon, the \
+result card or the clipboard (unless --copy is given). The command exits once the file is \
+written, so scripts and AI agents can read it right away."
+    )]
     Screen {
         #[arg(
             long,
             help = "Capture every display in one image, scaled to the sharpest one"
         )]
         all: bool,
+        #[arg(
+            short,
+            long,
+            value_name = "FILE",
+            value_hint = clap::ValueHint::FilePath,
+            help = "Write the image to this file, as PNG, JPEG or WebP by its extension, or a PNG to \
+standard output with `-`, without the daemon"
+        )]
+        output: Option<PathBuf>,
+        #[arg(
+            long,
+            requires = "output",
+            help = "With --output, also copy the PNG to the clipboard"
+        )]
+        copy: bool,
     },
     #[command(about = "Open the overlay for a scrolling (long) screenshot")]
     Scroll {
@@ -545,8 +569,8 @@ fn words(cmd: &Cmd) -> Vec<String> {
     match cmd {
         Cmd::Daemon => w("daemon"),
         Cmd::Open { mode } => with_mode("open", *mode),
-        Cmd::Screen { all: false } => w("screen"),
-        Cmd::Screen { all: true } => vec!["screen".into(), "--all".into()],
+        Cmd::Screen { all: false, .. } => w("screen"),
+        Cmd::Screen { all: true, .. } => vec!["screen".into(), "--all".into()],
         Cmd::Scroll { mode } => with_mode("scroll", *mode),
         Cmd::Record { mode } => with_mode("record", *mode),
         Cmd::Gif { mode } => with_mode("gif", *mode),
@@ -592,6 +616,11 @@ pub enum Action {
     Log(crate::log::Request),
     Config(crate::config::edit::Request),
     Window(Request),
+    Screen {
+        all: bool,
+        output: Output,
+        copy: bool,
+    },
     Manpage(Option<PathBuf>),
     ServeClipboard {
         mime: String,
@@ -635,6 +664,15 @@ pub fn action(cli: &Cli) -> Result<Action, String> {
             };
             window_request(*list, query, output.as_deref(), *copy).map(Action::Window)
         }
+        Cmd::Screen {
+            all,
+            output: Some(output),
+            copy,
+        } => Ok(Action::Screen {
+            all: *all,
+            output: Output::from_arg(Some(output)),
+            copy: *copy,
+        }),
         Cmd::Completions { shell } => Ok(Action::Completions(*shell)),
         Cmd::Models { install } => Ok(Action::Models { install: *install }),
         Cmd::OcrWorker {
@@ -902,6 +940,36 @@ mod tests {
         assert!(parse("window --list --app-id foot").is_err());
         assert!(parse("window --list -o a.png").is_err());
         assert!(parse("window foot").is_err());
+    }
+
+    #[test]
+    fn parses_screen() {
+        assert!(matches!(
+            parse("screen"),
+            Ok(Action::Run(Invocation::Send(Command::Screen)))
+        ));
+        assert!(matches!(
+            parse("screen --all"),
+            Ok(Action::Run(Invocation::Send(Command::ScreenAll)))
+        ));
+        match parse("screen -o -") {
+            Ok(Action::Screen { all, output, copy }) => {
+                assert!(!all);
+                assert_eq!(output, Output::Stdout);
+                assert!(!copy);
+            }
+            _ => panic!("screen -o -"),
+        }
+        match parse("screen --all --output /tmp/a.webp --copy") {
+            Ok(Action::Screen { all, output, copy }) => {
+                assert!(all);
+                assert_eq!(output, Output::File(PathBuf::from("/tmp/a.webp")));
+                assert!(copy);
+            }
+            _ => panic!("screen --all --output"),
+        }
+        assert!(parse("screen --copy").is_err());
+        assert!(parse("screen --all --copy").is_err());
     }
 
     #[test]
