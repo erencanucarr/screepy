@@ -61,7 +61,7 @@
 <nav class="side" id="side" aria-label="Navigation">
   <a class="brand-block tip" data-tip="screepy" href="#overview">
     <span class="mark"><img src="../assets/logo/screepy.svg" alt=""></span>
-    <span class="brand-text fades"><b>screepy</b><small>v0.1.18 · for Wayland</small></span>
+    <span class="brand-text fades"><b>screepy</b><small>v0.1.19 · for Wayland</small></span>
   </a>
   <span class="side-pill" aria-hidden="true"></span>
   <div class="group">
@@ -1832,7 +1832,19 @@ screepy log --path       <span class="c"># where the file is</span></pre></div><
       <li>
         <span class="dot ok"></span>
         <div class="card">
-          <div class="title"><h4>v0.1.18</h4><span class="badge ok"><svg><use href="#i-check"/></svg>latest</span><span class="meta">18 Dec 2026</span></div>
+          <div class="title"><h4>v0.1.19</h4><span class="badge ok"><svg><use href="#i-check"/></svg>latest</span><span class="meta">20 Dec 2026</span></div>
+          <div class="body"><ul>
+            <li><a href="#cfg-overlay-hints"><code>overlay.hints = false</code></a> hides the line of shortcut hints under the capture bar.</li>
+            <li><a href="#cfg-card-enable"><code>card.enable = false</code></a> skips the result card after screenshots, scrolling captures, videos and GIFs; they are still saved and copied.</li>
+            <li>The test suite passes in a narrow terminal too, so building the AUR package no longer fails in <code>cli::tests</code>.</li>
+            <li>Thanks to <a href="https://github.com/simplemachine-zz">@simplemachine-zz</a> for the report and both ideas (<a href="https://github.com/erencanucarr/screepy/issues/20">#20</a>).</li>
+          </ul></div>
+        </div>
+      </li>
+      <li>
+        <span class="dot"></span>
+        <div class="card">
+          <div class="title"><h4>v0.1.18</h4><span class="meta">18 Dec 2026</span></div>
           <div class="body"><ul>
             <li><code>screepy screen -o &lt;file&gt;</code> writes the screen to a file, or a PNG to standard output with <code>-</code>, without the daemon, and exits once it is written; <code>--copy</code> also copies it. Made for <a href="#whole-screen">scripts and AI agents</a>, like <code>screepy window</code>. Thanks to <a href="https://github.com/ErenEksen">@ErenEksen</a> (<a href="https://github.com/erencanucarr/screepy/pull/16">#16</a>).</li>
             <li>Shortcuts work in every keyboard layout: with Russian, Greek or another non-Latin layout active, the keys of the overlay, the annotation editor and pins answer by their position, so there is no need to switch layouts first. Thanks to <a href="https://github.com/demiddr">@demiddr</a> for reporting it (<a href="https://github.com/erencanucarr/screepy/issues/17">#17</a>).</li>
