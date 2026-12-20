@@ -53,12 +53,24 @@ const fn int(range: (u32, u32)) -> Kind {
     Kind::Int { range }
 }
 
-pub const SETTINGS: [Setting; 34] = [
+pub const SETTINGS: [Setting; 36] = [
     setting(
         "appearance",
         Kind::Enum(&Appearance::NAMES),
         "Light or dark interface; \"auto\" follows the desktop.",
         "cfg-appearance",
+    ),
+    setting(
+        "overlay.hints",
+        Kind::Bool,
+        "Show the shortcut hints under the capture bar.",
+        "cfg-overlay-hints",
+    ),
+    setting(
+        "card.enable",
+        Kind::Bool,
+        "Show the result card after a screenshot or recording; off, captures are still saved and copied.",
+        "cfg-card-enable",
     ),
     setting(
         "folders.pictures",
@@ -364,11 +376,13 @@ mod tests {
 
     fn full() -> Config {
         use crate::config::{
-            Appearance, Delay, Engine, Folders, Format, Gif, Highlight, Invert, Ocr, Qr,
-            Screenshot, Scroll, ThemeOverrides, Video,
+            Appearance, Card, Delay, Engine, Folders, Format, Gif, Highlight, Invert, Ocr, Overlay,
+            Qr, Screenshot, Scroll, ThemeOverrides, Video,
         };
         Config {
             appearance: Appearance::Auto,
+            overlay: Overlay { hints: false },
+            card: Card { enable: false },
             folders: Folders {
                 pictures: Some("Shots".into()),
                 videos: Some("Clips".into()),
@@ -549,6 +563,8 @@ mod tests {
         assert_eq!(
             sections(),
             [
+                "overlay",
+                "card",
                 "folders",
                 "delay",
                 "screenshot",

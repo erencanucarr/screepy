@@ -197,6 +197,8 @@ mod tests {
         assert_eq!(
             headers,
             [
+                "[overlay]",
+                "[card]",
                 "[folders]",
                 "[delay]",
                 "[screenshot]",

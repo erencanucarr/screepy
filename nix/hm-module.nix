@@ -75,6 +75,14 @@ in
             "dark"
           ]) "Colour scheme of the interface; `auto` follows the desktop (default `auto`).";
 
+          overlay = {
+            hints = opt types.bool "Whether the line of shortcut hints under the capture bar is shown (default true).";
+          };
+
+          card = {
+            enable = opt types.bool "Whether the result card appears after screenshots, scrolling captures, videos and GIFs; captures are saved and copied either way, and text and QR results keep their card (default true).";
+          };
+
           folders = {
             pictures = opt types.str "Folder for screenshots: an absolute or `~/` path, or a name inside the XDG pictures directory (default `Screenshots`, localised).";
             videos = opt types.str "Folder for recordings and GIFs: an absolute or `~/` path, or a name inside the XDG videos directory (default `Screen Recordings`, localised).";

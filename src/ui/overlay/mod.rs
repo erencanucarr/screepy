@@ -166,6 +166,7 @@ impl Overlay {
 
         let kinds = app.config.borrow().kinds();
         let delays = app.config.borrow().delay.choices.clone();
+        let hints = app.config.borrow().overlay.hints;
         let prefs = app.prefs.get();
 
         let slot: Rc<RefCell<Option<WeakOverlay>>> = Rc::new(RefCell::new(None));
@@ -175,7 +176,7 @@ impl Overlay {
                 o.bar_action(a);
             }
         });
-        let bar = CaptureBar::new(app.t, &kinds, app.compositor.has_windows(), on_bar);
+        let bar = CaptureBar::new(app.t, &kinds, app.compositor.has_windows(), hints, on_bar);
         surfaces[home].stage.add_overlay(&bar.root);
 
         let inner = Rc::new(Inner {

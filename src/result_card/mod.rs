@@ -95,6 +95,14 @@ impl ResultCard {
 
     pub fn show(&self, app: &Rc<App>, result: ShotResult) {
         self.hide();
+        if !app.config.borrow().card.enable
+            && matches!(
+                result.kind,
+                ResultKind::Photo | ResultKind::Copy | ResultKind::Video | ResultKind::Gif
+            )
+        {
+            return;
+        }
         let generation = self.generation.get();
         let monitor = result
             .area

@@ -61,6 +61,7 @@ impl CaptureBar {
         t: &'static Strings,
         kinds: &[Kind],
         has_windows: bool,
+        hints: bool,
         on: Rc<dyn Fn(BarAction)>,
     ) -> Self {
         let root = gtk4::Box::new(gtk4::Orientation::Vertical, 10);
@@ -114,6 +115,7 @@ impl CaptureBar {
         let hint = pill_label("");
         hint.set_halign(gtk4::Align::Center);
         hint.set_opacity(0.92);
+        hint.set_visible(hints);
         root.append(&hint);
 
         Self {

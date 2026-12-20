@@ -279,6 +279,30 @@ impl Default for Scroll {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Overlay {
+    pub hints: bool,
+}
+
+impl Default for Overlay {
+    fn default() -> Self {
+        Self { hints: true }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Card {
+    pub enable: bool,
+}
+
+impl Default for Card {
+    fn default() -> Self {
+        Self { enable: true }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Delay {
@@ -314,6 +338,8 @@ impl ThemeOverrides {
 #[serde(default)]
 pub struct Config {
     pub appearance: Appearance,
+    pub overlay: Overlay,
+    pub card: Card,
     pub folders: Folders,
     pub delay: Delay,
     pub screenshot: Screenshot,

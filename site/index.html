@@ -459,7 +459,7 @@ riverctl map normal Super+Shift Q spawn "screepy qr"</pre></div>
     <p>Press <kbd>T</kbd> to step the delay through 0, 3 and 10 seconds, or through your own list in <a href="#cfg-delay-choices"><code>delay.choices</code></a>. With a delay, the overlay closes when you confirm and the same area is captured again once the time is up, which leaves you time to open a menu or hover something. Recordings count down before they start. Text, QR and scrolling capture have no delay.</p>
 
     <h3 id="result-card">The result card</h3>
-    <p>Every capture ends with a card in the bottom-right corner of the screen.</p>
+    <p>Every capture ends with a card in the bottom-right corner of the screen. If you would rather not see it, set <a href="#cfg-card-enable"><code>card.enable = false</code></a>; captures are still saved and copied.</p>
     <figure class="figure"><img src="../docs/screenshots/card-dark.png" width="1600" height="900" alt="The result card in the corner of the screen after a capture" loading="lazy"><figcaption><b>Result card</b>Open, copy, pin or delete the file, and undo the clipboard change.</figcaption></figure>
     <div class="card"><table>
       <tr><td>click the card</td><td>open the screenshot or recording</td></tr>
@@ -1148,6 +1148,22 @@ accent = "#5FB3C8"</pre></div>
       </div>
     </div>
 
+    <div class="cfg-group" id="cfg-overlay">
+      <div class="cfg-head"><h3>Overlay</h3><code>[overlay]</code></div>
+      <div class="setting" id="cfg-overlay-hints">
+        <div class="k"><code>overlay.hints</code><span class="def">default <code>true</code></span><span class="vals">true · false</span></div>
+        <div class="d"><p>Set to <code>false</code> to hide the line of shortcut hints under the capture bar. The shortcuts keep working, and each button still shows its key in its tooltip.</p></div>
+      </div>
+    </div>
+
+    <div class="cfg-group" id="cfg-card">
+      <div class="cfg-head"><h3>Result card</h3><code>[card]</code></div>
+      <div class="setting" id="cfg-card-enable">
+        <div class="k"><code>card.enable</code><span class="def">default <code>true</code></span><span class="vals">true · false</span></div>
+        <div class="d"><p>Set to <code>false</code> to skip the <a href="#result-card">result card</a> after screenshots, scrolling captures, videos and GIFs. They are still saved and copied as usual; only the card with its edit, pin and delete buttons stays away. Text and QR results keep their card, since it is where their result is shown.</p></div>
+      </div>
+    </div>
+
     <div class="cfg-group" id="cfg-folders">
       <div class="cfg-head"><h3>Folders</h3><code>[folders]</code></div>
       <div class="setting" id="cfg-folders-pictures">
@@ -1393,6 +1409,14 @@ Edit again, save anyway or discard? [E/s/d]</pre></div>
 
 # Light or dark interface; "auto" follows the desktop. One of "auto", "light" or "dark".
 # appearance = "auto"
+
+[overlay]
+# Show the shortcut hints under the capture bar.
+# hints = true
+
+[card]
+# Show the result card after a screenshot or recording; off, captures are still saved and copied.
+# enable = true
 
 [folders]
 # Where screenshots go: a name inside your pictures folder, an absolute path, or ~/path.
