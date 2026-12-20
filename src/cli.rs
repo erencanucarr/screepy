@@ -739,6 +739,20 @@ mod tests {
     use crate::ipc::Command;
     use crate::shot::{Kind, Mode};
 
+    fn long_help(sub: Option<&str>) -> String {
+        let mut cmd = command().term_width(1000);
+        match sub {
+            Some(name) => cmd
+                .find_subcommand_mut(name)
+                .unwrap()
+                .clone()
+                .term_width(1000)
+                .render_long_help()
+                .to_string(),
+            None => cmd.render_long_help().to_string(),
+        }
+    }
+
     fn parse(line: &str) -> Result<Action, String> {
         let args = std::iter::once("screepy").chain(line.split_whitespace());
         let cli = Cli::try_parse_from(args).map_err(|e| e.to_string())?;
@@ -846,19 +860,11 @@ mod tests {
         ));
         assert!(parse("config reload").is_err());
         assert!(parse("config check extra").is_err());
-        let help = command().render_help().to_string();
+        let help = command().term_width(1000).render_help().to_string();
         assert!(help.contains("  config "));
-        let reload = command()
-            .find_subcommand_mut("reload")
-            .unwrap()
-            .render_long_help()
-            .to_string();
+        let reload = long_help(Some("reload"));
         assert!(reload.contains("screepy config"));
-        let config = command()
-            .find_subcommand_mut("config")
-            .unwrap()
-            .render_long_help()
-            .to_string();
+        let config = long_help(Some("config"));
         for word in ["edit", "check", "path", "$VISUAL", "Home Manager"] {
             assert!(config.contains(word), "{word}");
         }
@@ -1004,7 +1010,7 @@ mod tests {
 
     #[test]
     fn help_documents_config() {
-        let help = command().render_long_help().to_string();
+        let help = long_help(None);
         assert!(help.contains("config.toml"));
         assert!(help.contains("maxWidth"));
         assert!(help.contains("default 960"));
